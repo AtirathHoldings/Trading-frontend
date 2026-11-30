@@ -1,0 +1,643 @@
+/* tradeagreement.css */
+
+.ta-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ta-btn-outline {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1e3a8a;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ta-btn-outline-blue {
+  background-color: #ffffff;
+  border: 1px solid #2563eb;
+  color: #2563eb;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ta-btn-icon-only {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ta-status-badge {
+  background-color: #dcfce7;
+  color: #16a34a;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Status Banner */
+.ta-banner {
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  border: 1px solid #f1f5f9;
+  margin-bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 20px 24px;
+}
+
+.ta-banner-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  flex: 1;
+}
+
+.ta-banner-id {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ta-badge-green {
+  background-color: #dcfce7;
+  color: #16a34a;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ta-banner-date {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.ta-banner-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  flex: 2;
+  padding: 0 24px;
+}
+
+.ta-party-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ta-party-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #16a34a; /* default for buyer */
+}
+
+.ta-party-label.seller {
+  color: #1e3a8a;
+}
+
+.ta-party-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ta-party-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ta-party-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.ta-party-sub {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.ta-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #16a34a;
+  background-color: #f0fdf4;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  margin-top: 4px;
+  width: fit-content;
+}
+
+.ta-banner-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  padding-left: 24px;
+}
+
+.ta-status-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e3a8a;
+}
+
+.ta-status-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ta-status-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #dcfce7;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ta-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ta-status-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #16a34a;
+}
+
+.ta-status-desc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Main Grid Layout */
+.ta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+/* Left Column */
+.ta-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Card General */
+.ta-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  border: 1px solid #f1f5f9;
+  padding: 20px;
+}
+
+.ta-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ta-card-header h3 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #1e3a8a;
+  margin: 0;
+}
+
+/* Terms Table */
+.ta-terms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ta-terms-table td {
+  padding: 10px 12px;
+  color: #0f172a;
+}
+
+.ta-terms-table td:first-child {
+  color: #475569;
+  width: 40%;
+}
+
+.ta-terms-table tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+
+/* Parties Grid */
+.ta-parties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.ta-party-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.ta-party-badge {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.ta-party-card .ta-party-info {
+  align-items: flex-start;
+}
+
+.ta-contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: #475569;
+  margin-top: 4px;
+}
+
+/* Bottom Actions */
+.ta-bottom-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+}
+
+.ta-btn-decline {
+  background-color: #ffffff;
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ta-btn-confirm {
+  background-color: #004ae0;
+  color: #ffffff;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Right Column */
+.ta-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Document Card */
+.ta-doc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.ta-doc-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ta-doc-icon {
+  background-color: #ef4444;
+  color: #ffffff;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ta-doc-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.ta-doc-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.ta-doc-meta {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.ta-doc-note {
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+
+/* Checkboxes */
+.ta-checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ta-checkbox-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.ta-checkbox-box {
+  width: 18px;
+  height: 18px;
+  background-color: #2563eb;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ta-checkbox-text {
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.4;
+}
+
+/* Next Steps */
+.ta-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ta-step-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 8.5px 12px;
+  border-radius: 6px;
+}
+
+.ta-step-item:nth-child(odd) {
+  background-color: #f8fafc;
+}
+
+.ta-step-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #475569;
+}
+
+.ta-step-num {
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e3a8a;
+}
+
+.ta-step-right {
+  font-weight: 600;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ta-step-item.active .ta-step-left {
+  color: #1e3a8a;
+  font-weight: 600;
+}
+
+.ta-step-item.active .ta-step-right {
+  color: #16a34a;
+}
+
+/* ==========================================================================
+   Responsive Overhauls for Tablet & Mobile (Trade Agreement)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .ta-banner {
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .ta-banner-center {
+    padding: 12px 0;
+    border-top: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f1f5f9;
+    flex-direction: row;
+    justify-content: space-around;
+  }
+
+  .ta-banner-right {
+    padding-left: 0;
+  }
+
+  .ta-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .ta-left-col,
+  .ta-right-col {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .ta-page-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .ta-header-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .ta-status-badge {
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .ta-btn-outline,
+  .ta-btn-outline-blue {
+    flex: 1;
+    min-width: 90px;
+    justify-content: center;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    box-sizing: border-box;
+  }
+
+  .ta-banner {
+    padding: 14px 12px;
+    border-radius: 10px;
+  }
+
+  .ta-banner-center {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .ta-card {
+    padding: 16px 14px;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .ta-parties-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ta-party-card {
+    padding: 14px 12px;
+  }
+
+  .ta-party-badge {
+    position: static;
+    margin-top: 6px;
+  }
+
+  .ta-bottom-actions {
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .ta-btn-decline,
+  .ta-btn-confirm {
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+    padding: 11px 16px;
+    box-sizing: border-box;
+  }
+
+  .ta-terms-table td {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .ta-terms-table td:first-child {
+    width: 45%;
+  }
+}
+
+@media (max-width: 480px) {
+  .ta-banner-id {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ta-doc-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .ta-doc-item .ta-btn-outline {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ta-step-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .ta-step-right {
+    padding-left: 32px;
+  }
+}

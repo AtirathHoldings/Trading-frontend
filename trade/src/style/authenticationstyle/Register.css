@@ -1,0 +1,577 @@
+.register-container {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+/* LEFT PANEL */
+.register-left {
+  position: relative;
+  width: 35%;
+  height: 100%;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 3.5rem;
+  z-index: 1;
+  border-right: 1px solid #f1f5f9;
+}
+
+.register-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: auto;
+}
+
+.register-main-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 24px;
+}
+
+.header-divider-dark {
+  width: 1px;
+  height: 25px;
+  background-color: #cbd5e1;
+}
+
+.header-tagline-dark {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--grey-text);
+}
+
+.register-left-content {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.register-headline {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-blue);
+  margin-bottom: 1rem;
+}
+
+.register-subtext {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--grey-text);
+  margin-bottom: 2.5rem;
+}
+
+.register-features {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.reg-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.reg-feature-icon {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background-color: #f0f7ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.reg-feature-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.reg-feature-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-blue);
+}
+
+.reg-feature-desc {
+  font-size: 0.75rem;
+  color: var(--grey-text);
+}
+
+.register-left-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.reg-footer-line {
+  width: 40px;
+  height: 3px;
+  background-color: var(--accent-blue);
+  border-radius: 2px;
+}
+
+.reg-footer-stack {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  color: var(--grey-text);
+  font-weight: 600;
+}
+
+.reg-footer-copy {
+  font-size: 0.7rem;
+  color: var(--grey-text);
+  margin-top: 1rem;
+}
+
+/* RIGHT PANEL */
+.register-right {
+  position: relative;
+  width: 65%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8fafc;
+  padding: 2rem 2rem 4rem 2rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.right-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  margin-bottom: 2rem;
+}
+
+.already-acc {
+  color: var(--grey-text);
+}
+
+.btn-link {
+  color: var(--accent-blue);
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.register-card {
+  background-color: white;
+  border-radius: 16px;
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto auto auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+}
+
+.register-card h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-blue);
+  margin-bottom: 0.5rem;
+}
+
+.register-subtitle {
+  color: var(--grey-text);
+  font-size: 0.95rem;
+  margin-bottom: 2rem;
+}
+
+/* Stepper */
+.stepper-container {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+  position: relative;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 1;
+}
+
+.step-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.step.active .step-circle {
+  background-color: var(--accent-blue);
+  color: white;
+}
+
+.step-label {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.step.active .step-label {
+  color: var(--accent-blue);
+}
+
+.step-line {
+  flex: 1;
+  height: 2px;
+  background-color: #e2e8f0;
+  margin-top: 15px;
+}
+
+/* Account Type Box */
+.account-type-container {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.account-type-box {
+  flex: 1;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  background-color: white;
+}
+
+.account-type-box.active {
+  border-color: var(--accent-blue);
+  background-color: #f0f7ff;
+}
+
+.acc-radio {
+  display: flex;
+  align-items: center;
+}
+
+.acc-icon-container {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background-color: #e6f0ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.acc-icon-container.grey-bg {
+  background-color: #f1f5f9;
+}
+
+.acc-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.acc-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-blue);
+}
+
+.acc-desc {
+  font-size: 0.75rem;
+  color: var(--grey-text);
+}
+
+/* Form Grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.full-width {
+  grid-column: span 2;
+}
+
+.reg-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reg-input-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-blue);
+}
+
+.text-red {
+  color: #ef4444;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: white;
+  transition: border-color 0.2s;
+}
+
+.input-wrapper:focus-within {
+  border-color: var(--accent-blue);
+}
+
+.input-wrapper.has-error {
+  border-color: #ef4444 !important;
+}
+
+.reg-error-text {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  display: block;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.reg-input-field {
+  width: 100%;
+  padding: 1rem 1rem 1rem 3rem;
+  border: none;
+  background: transparent;
+  font-size: 0.9rem;
+  color: var(--text-blue);
+  outline: none;
+}
+
+.reg-input-field::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+/* Suppress browser aggressive autofill background tint */
+.reg-input-field:-webkit-autofill,
+.reg-input-field:-webkit-autofill:hover, 
+.reg-input-field:-webkit-autofill:focus, 
+.reg-input-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 50px white inset !important;
+  -webkit-text-fill-color: var(--text-blue) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.phone-input {
+  padding-left: 1rem;
+}
+
+.country-code {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 3rem;
+  font-size: 0.9rem;
+  color: var(--text-blue);
+  font-weight: 500;
+}
+
+.flag-placeholder {
+  width: 18px;
+  height: 12px;
+  background: linear-gradient(to bottom, #ff9933 33%, #ffffff 33%, #ffffff 66%, #138808 66%);
+  border: 1px solid #e2e8f0;
+  border-radius: 2px;
+}
+
+.vertical-sep {
+  width: 1px;
+  height: 20px;
+  background-color: #e2e8f0;
+  margin: 0 0.5rem;
+}
+
+/* Checkbox */
+.terms-checkbox {
+  margin-bottom: 2rem;
+}
+
+.custom-check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  cursor: pointer;
+}
+
+.custom-check-label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  margin-top: 0.1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.custom-check-label input[type="checkbox"]:hover {
+  border-color: var(--accent-blue);
+}
+
+.custom-check-label input[type="checkbox"]:checked {
+  border-color: var(--accent-blue);
+  background-color: #ffffff;
+}
+
+.custom-check-label input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 8px;
+  border: solid var(--accent-blue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+
+.check-text {
+  font-size: 0.85rem;
+  color: var(--text-blue);
+}
+
+.check-text a {
+  color: var(--accent-blue);
+  text-decoration: none;
+}
+
+.reg-btn {
+  width: 100%;
+}
+
+@media (max-width: 1024px) {
+  .register-container {
+    height: auto !important;
+    min-height: 100vh;
+    overflow-y: visible !important;
+    overflow-x: hidden;
+    display: block;
+  }
+  .register-left {
+    display: none;
+  }
+  .register-curve {
+    display: none;
+  }
+  .register-right {
+    width: 100% !important;
+    min-height: 100vh;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 2rem 1.5rem 5rem 1.5rem !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start !important;
+    align-items: center;
+  }
+  .register-card {
+    margin: 1rem auto 3rem auto !important;
+    max-width: 760px;
+    width: 100%;
+  }
+  .right-header {
+    width: 100%;
+    max-width: 760px;
+    margin-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .register-right {
+    padding: 1.5rem 1rem 5rem 1rem !important;
+    min-height: 100vh;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .register-card {
+    padding: 1.75rem 1.25rem;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    margin: 0.5rem auto 2.5rem auto !important;
+  }
+  .register-card h2 {
+    font-size: 1.6rem;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .full-width {
+    grid-column: span 1;
+  }
+  .account-type-container {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .stepper-container {
+    margin-bottom: 2rem;
+  }
+  .step-label {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .register-right {
+    padding: 1rem 0.6rem 5rem 0.6rem !important;
+  }
+  .register-card {
+    padding: 1.25rem 0.9rem;
+    margin: 0.25rem auto 2.5rem auto !important;
+  }
+  .register-card h2 {
+    font-size: 1.35rem;
+  }
+  .register-subtitle {
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+  }
+  .step-circle {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+  }
+  .step-label {
+    font-size: 0.65rem;
+  }
+  .step-line {
+    margin-top: 13px;
+  }
+}

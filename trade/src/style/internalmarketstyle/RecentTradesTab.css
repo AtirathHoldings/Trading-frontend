@@ -1,0 +1,554 @@
+/* Reusing Header classes from OrderBookTab via global classes or duplication */
+/* We'll duplicate the header classes for isolation to prevent side-effects, prefixed with rt- */
+
+.rt-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Header Section */
+.rt-header-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rt-company-info {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.rt-company-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #E2E8F0;
+}
+
+.rt-company-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rt-company-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0A1147;
+  margin: 0;
+}
+
+.rt-company-tags {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rt-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.rt-tag.active {
+  color: #10B981;
+  background: #ECFDF5;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.rt-tag.diversified {
+  color: #3B82F6;
+  background: #EFF6FF;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.rt-kpi-group {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.rt-kpi-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rt-kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.rt-kpi-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0A1147;
+}
+
+.rt-kpi-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #10B981;
+}
+
+.rt-chart-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3B82F6;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.rt-chart-btn:hover {
+  background: #F8FAFC;
+}
+
+/* Main Layout Grid */
+.rt-main-grid {
+  display: grid;
+  grid-template-columns: 2.5fr 1fr;
+  gap: 24px;
+}
+
+/* Base Card Styles */
+.rt-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  min-width: 0;
+}
+
+.rt-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.rt-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0A1147;
+  margin: 0;
+}
+
+/* Filters */
+.rt-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rt-filter-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0A1147;
+  background-color: #FFFFFF;
+  cursor: pointer;
+}
+
+.rt-filter-dropdown .icon-color {
+  color: #3B82F6;
+}
+
+.rt-filter-download {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: #3B82F6;
+  font-size: 13px;
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Trades Table */
+.rt-table-container {
+  overflow-x: auto;
+  margin-bottom: 24px;
+}
+
+.rt-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rt-table th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  border-bottom: 1px solid #E2E8F0;
+  white-space: nowrap;
+}
+
+.rt-table td {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0A1147;
+  border-bottom: 1px solid #F1F5F9;
+  white-space: nowrap;
+}
+
+.rt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Backgrounds */
+.rt-table tbody tr:nth-child(even) td {
+  background-color: #F8FAFC;
+}
+
+.text-green { color: #10B981 !important; }
+.text-red { color: #EF4444 !important; }
+
+/* Trade Type Pills */
+.rt-trade-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rt-trade-pill.buy {
+  background-color: #ECFDF5;
+  color: #10B981;
+}
+
+.rt-trade-pill.sell {
+  background-color: #FEF2F2;
+  color: #EF4444;
+}
+
+/* Pagination */
+.rt-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid #E2E8F0;
+}
+
+.rt-page-info {
+  font-size: 13px;
+  color: #64748B;
+}
+
+.rt-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rt-page-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rt-page-btn.active {
+  background-color: #1A56DB;
+  color: white;
+}
+
+.rt-page-btn:hover:not(.active) {
+  background-color: #F1F5F9;
+}
+
+.rt-rows-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #64748B;
+}
+
+.rt-rows-select {
+  padding: 4px 8px;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  color: #0A1147;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+/* Sidebar Stats & Charts */
+.rt-sidebar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rt-summary-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #F1F5F9;
+}
+.rt-summary-item:last-child {
+  border-bottom: none;
+}
+
+.rt-summary-label {
+  font-size: 13px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.rt-summary-val-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rt-summary-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0A1147;
+}
+
+.rt-summary-diff {
+  font-size: 12px;
+  font-weight: 600;
+  color: #10B981;
+}
+
+.rt-view-all {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1A56DB;
+  text-decoration: none;
+}
+
+/* Legend for Donut */
+.rt-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+}
+
+.rt-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rt-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.rt-legend-dot.buy { background-color: #10B981; }
+.rt-legend-dot.sell { background-color: #EF4444; }
+
+.rt-legend-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rt-legend-title {
+  font-size: 13px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.rt-legend-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0A1147;
+}
+
+/* Recent Large Trades */
+.rt-large-trade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #F1F5F9;
+}
+.rt-large-trade:last-child {
+  border-bottom: none;
+}
+
+.rt-lt-time {
+  font-size: 12px;
+  color: #64748B;
+  width: 70px;
+}
+
+.rt-lt-qty {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0A1147;
+  flex: 1;
+}
+
+.rt-lt-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0A1147;
+  text-align: right;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1400px) {
+  .rt-header-card {
+    padding: 16px;
+  }
+  .rt-company-info {
+    gap: 12px;
+  }
+  .rt-company-logo {
+    width: 48px;
+    height: 48px;
+  }
+  .rt-company-name {
+    font-size: 15px;
+  }
+  .rt-kpi-group {
+    gap: 16px;
+  }
+  .rt-kpi-val {
+    font-size: 14px;
+  }
+  .rt-kpi-label {
+    font-size: 10px;
+  }
+  .rt-chart-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .rt-main-grid {
+    grid-template-columns: 1.8fr 1fr;
+  }
+  .rt-table th, .rt-table td {
+    padding: 8px 4px;
+    font-size: 10px;
+  }
+  .rt-trade-pill {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .rt-main-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .rt-header-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+  }
+  .rt-company-info {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .rt-kpi-group {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 12px;
+  }
+  .rt-chart-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .rt-card {
+    padding: 14px;
+    border-radius: 10px;
+  }
+  .rt-card-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .rt-table-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+  .rt-search-box {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .rt-export-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .rt-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+  .rt-table {
+    min-width: 640px;
+  }
+  .rt-pagination-bar {
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+}

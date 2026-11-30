@@ -1,0 +1,259 @@
+.or-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+  background-color: #f8fafc;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+.or-content {
+  padding: 20px 24px;
+  flex: 1;
+  overflow-x: hidden;
+}
+
+/* Header Section */
+.or-header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+.or-title-area .breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #1e3a8a;
+  margin-bottom: 8px;
+}
+.or-title-area .breadcrumb-link {
+  color: #1e3a8a;
+  text-decoration: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.or-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+}
+.or-subtitle {
+  font-size: 14px;
+  color: #475569;
+  margin: 0;
+}
+.or-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.or-back-btn:hover {
+  background-color: #eff6ff;
+}
+
+/* Steps */
+.or-steps { display: flex; justify-content: center; align-items: flex-start; margin: 10px 0 40px 0; position: relative; }
+.or-step { display: flex; flex-direction: column; align-items: center; position: relative; width: 140px; }
+.or-step-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background-color: #f1f5f9; color: #64748b; z-index: 2; border: 4px solid #f8fafc; box-sizing: content-box; }
+.or-step.completed .or-step-circle { background-color: #2563eb; color: white; }
+.or-step.active .or-step-circle { background-color: #2563eb; color: white; }
+.or-step-label { font-size: 12px; font-weight: 600; color: #64748b; text-align: center; margin-top: 8px; white-space: nowrap; }
+.or-step.active .or-step-label, .or-step.completed .or-step-label { color: #2563eb; }
+.or-step-line { flex: 1; height: 2px; background-color: #e2e8f0; margin-top: 20px; z-index: 1; }
+.or-step-line.active { background-color: #2563eb; }
+
+/* Company Info */
+.or-company-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 16px 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  margin-bottom: 24px;
+}
+.or-company-title { font-size: 15px; font-weight: 700; color: #1e3a8a; margin: 0 0 12px 0; }
+.or-company-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.or-company-id { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.or-comp-logo { width: 48px; height: 48px; border-radius: 50%; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background-color: #ffffff; overflow: hidden; }
+.or-comp-logo img { width: 100%; height: 100%; object-fit: contain; }
+.or-comp-info h2 { font-size: 16px; font-weight: 800; color: #1e3a8a; margin: 0 0 4px 0; white-space: nowrap; }
+.or-comp-tags { display: flex; gap: 8px; align-items: center; }
+.or-tag-symbol { font-size: 12px; font-weight: 600; color: #475569; }
+.or-tag-active { font-size: 10px; padding: 2px 6px; background-color: #dcfce7; color: #16a34a; border-radius: 4px; font-weight: 600;}
+.or-tag-div { font-size: 10px; padding: 2px 6px; background-color: #eff6ff; color: #2563eb; border-radius: 4px; font-weight: 600;}
+
+.or-metrics { display: flex; gap: 24px; align-items: center; flex: 1; min-width: 0; justify-content: flex-end; }
+.or-metric-main { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
+.or-metric-main .val { font-size: 18px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+.or-metric-main .change { font-size: 12px; font-weight: 700; color: #16a34a; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.or-metric { display: flex; flex-direction: column; justify-content: center; gap: 4px; flex-shrink: 0; }
+.or-metric .lbl { font-size: 11px; color: #64748b; font-weight: 500; white-space: nowrap; }
+.or-metric .val { font-size: 14px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+
+/* 2-Column Grid */
+.or-layout {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 24px;
+}
+
+.or-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Order Details */
+.or-od-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.or-od-header h3 { font-size: 16px; font-weight: 700; color: #1e3a8a; margin: 0; }
+.or-edit-btn { display: flex; align-items: center; gap: 4px; padding: 6px 12px; background-color: #eff6ff; color: #2563eb; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; }
+
+.or-details-table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: 14px; text-align: left; }
+.or-details-table tr:nth-child(odd) td { background-color: #f8fafc; }
+.or-details-table td { padding: 8px 12px; border: none; text-align: left; }
+.or-details-table td:first-child { color: #475569; font-weight: 500; width: 40%; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.or-details-table td:last-child { color: #0f172a; font-weight: 600; border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.or-details-table td.or-green-text { color: #16a34a; }
+.or-details-table .or-light-text { color: #64748b; font-weight: 500; font-size: 13px; margin-left: 4px; }
+
+/* Info Box */
+.or-info-box { margin-top: 24px; }
+.or-info-title { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #1e3a8a; margin-bottom: 12px; }
+.or-info-list { margin: 0; padding-left: 16px; color: #64748b; font-size: 13px; line-height: 1.6; }
+.or-info-list li::marker { color: #1e3a8a; }
+.or-info-list li { margin-bottom: 4px; }
+.or-link { color: #2563eb; text-decoration: none; font-weight: 500; }
+
+/* Charges Box */
+.or-charges-header h3 { font-size: 16px; font-weight: 700; color: #1e3a8a; margin: 0 0 20px 0; }
+.or-charge-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 12px; color: #64748b; font-weight: 500; }
+.or-charge-row .val { color: #0f172a; font-weight: 600; }
+.or-charge-row.bold { font-weight: 700; color: #0f172a; margin-bottom: 16px; }
+
+.or-total-box { background-color: #f1f5f9; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.or-total-box span:first-child { font-size: 14px; font-weight: 700; color: #1e3a8a; }
+.or-total-box span:last-child { font-size: 18px; font-weight: 800; color: #1e3a8a; }
+
+.or-balance-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 10px; color: #64748b; }
+.or-balance-row .val { color: #0f172a; font-weight: 600; }
+.or-balance-status { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #16a34a; margin-top: 4px; }
+
+/* Actions */
+.or-actions-box { margin-top: 24px; }
+.or-terms-check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #1e3a8a; font-weight: 500; margin-bottom: 20px; line-height: 1.5; cursor: pointer; }
+.custom-checkbox { position: relative; width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.custom-checkbox input { position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0; }
+.custom-checkbox .checkmark { position: absolute; top: 0; left: 0; height: 18px; width: 18px; background-color: #2563eb; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+.custom-checkbox input:checked ~ .checkmark:after { content: ""; display: block; width: 4px; height: 9px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
+
+.or-buttons { display: flex; gap: 12px; }
+.or-btn-cancel { flex: 1; padding: 12px; background-color: #eff6ff; color: #1e3a8a; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+.or-btn-cancel:hover { background-color: #dbeafe; }
+.or-btn-confirm { flex: 2; padding: 12px; background-color: #059669; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+.or-btn-confirm:hover { background-color: #047857; }
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .or-layout {
+    grid-template-columns: 1fr;
+  }
+  .or-company-details {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .or-metrics {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .or-content {
+    padding: 16px 14px;
+  }
+  .or-header-section {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .or-back-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .or-steps {
+    margin: 10px 0 24px 0;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .or-step {
+    width: 100px;
+    flex-shrink: 0;
+  }
+  .or-step-line {
+    width: 40px;
+    flex-shrink: 0;
+  }
+  .or-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .or-title {
+    font-size: 22px;
+  }
+  .or-comp-info h2 {
+    font-size: 14px;
+    white-space: normal;
+  }
+  .or-buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+  .or-btn-cancel,
+  .or-btn-confirm {
+    width: 100%;
+  }
+  .or-details-table {
+    font-size: 13px;
+  }
+  .or-details-table td {
+    padding: 6px 8px;
+  }
+  .or-total-box {
+    padding: 12px;
+  }
+}

@@ -1,0 +1,31 @@
+.main-layout-container {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background-color: #F8FAFC;
+}
+
+.main-layout-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  min-width: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-layout-page-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Allow smooth scroll when viewing KYC review */
+.main-layout-content:has(.kyc-review-container) {
+  overflow-y: auto;
+}

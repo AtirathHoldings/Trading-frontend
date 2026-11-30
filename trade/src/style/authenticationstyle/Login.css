@@ -1,0 +1,579 @@
+.login-container {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #f7f9fc;
+}
+
+/* LEFT PANEL */
+.login-left {
+  position: relative;
+  width: 52%;
+  height: 100%;
+  background: url('/mountain_sunrise_bg.jpg') center bottom / cover no-repeat;
+  background-color: #002288;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 2.2rem 3rem;
+  z-index: 1;
+}
+
+.login-left::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(145deg, rgba(0, 15, 80, 0.9) 0%, rgba(0, 34, 136, 0.5) 50%, rgba(0, 40, 180, 0.1) 100%);
+  z-index: -1;
+}
+
+/* Curve between left and right */
+.login-curve {
+  position: absolute;
+  top: -10%;
+  right: -1px;
+  height: 120%;
+  width: 60px;
+  background-color: #f7f9fc;
+  border-top-left-radius: 100px 50%;
+  border-bottom-left-radius: 100px 50%;
+  z-index: 0;
+}
+
+.login-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: auto;
+  z-index: 2;
+}
+
+.header-logo {
+  width: 40px;
+  height: 40px;
+}
+
+.login-main-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 24px;
+}
+
+.header-title {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-brand {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+}
+
+.header-tagline {
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.header-divider {
+  width: 1px;
+  height: 25px;
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.login-left-content {
+  margin-top: auto;
+  margin-bottom: 1rem;
+  z-index: 2;
+}
+
+.left-headline {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 0.85rem;
+}
+
+.headline-highlight {
+  color: #66b3ff;
+}
+
+.left-subtext {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  opacity: 0.9;
+  max-width: 400px;
+  margin-bottom: 1.5rem;
+}
+
+.left-features {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.feature-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.feature-icon-container {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.feature-title {
+  font-size: 0.72rem;
+  font-weight: 500;
+  max-width: 80px;
+  line-height: 1.25;
+}
+
+.left-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  opacity: 0.7;
+  font-weight: 600;
+  z-index: 2;
+}
+
+
+/* RIGHT PANEL */
+.login-right {
+  position: relative;
+  width: 48%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f7f9fc;
+  padding: 3rem 2rem 4rem 2rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.right-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-blue);
+  margin-bottom: auto;
+}
+
+.right-header a {
+  color: var(--text-blue);
+  text-decoration: none;
+}
+
+.lang-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+
+.right-header-divider {
+  width: 1px;
+  height: 15px;
+  background-color: var(--light-grey);
+}
+
+.login-card {
+  background-color: white;
+  border-radius: 20px;
+  padding: 2.2rem 2.5rem;
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03);
+}
+
+.login-card-logo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+
+.login-card-logo {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.login-card h2 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+  color: var(--text-blue);
+  text-align: center;
+}
+
+.login-subtitle {
+  color: var(--grey-text);
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.input-group {
+  margin-bottom: 1.2rem;
+  position: relative;
+}
+
+.input-field {
+  width: 100%;
+  padding: 1rem 1rem 1rem 3rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  font-size: 0.95rem;
+  color: var(--text-blue);
+  font-family: inherit;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  background-color: white;
+}
+
+.input-label {
+  position: absolute;
+  top: 10px;
+  left: 3rem;
+  font-size: 0.7rem;
+  color: var(--grey-text);
+}
+
+/* Adjust padding for labels inside input visually */
+.input-field {
+  padding-top: 1.6rem;
+  padding-bottom: 0.6rem;
+}
+
+.input-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--grey-text);
+}
+
+.input-action {
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--grey-text);
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.login-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  font-size: 0.85rem;
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-blue);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Custom Checkbox */
+.remember-me input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.remember-me input[type="checkbox"]:hover {
+  border-color: var(--accent-blue);
+}
+
+.remember-me input[type="checkbox"]:checked {
+  background-color: #ffffff;
+  border-color: var(--accent-blue);
+}
+
+.remember-me input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 9px;
+  border: solid var(--accent-blue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+
+.forgot-pwd {
+  color: var(--accent-blue);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 1rem;
+  background-color: var(--accent-blue);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #005ce6;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: 1.5rem 0;
+  color: var(--grey-text);
+  font-size: 0.85rem;
+}
+
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.divider::before {
+  margin-right: 1rem;
+}
+
+.divider::after {
+  margin-left: 1rem;
+}
+
+.sso-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.btn-sso {
+  flex: 1;
+  padding: 0.8rem;
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-blue);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-sso:hover {
+  background-color: #f8fafc;
+}
+
+.btn-sso img {
+  width: 18px;
+  height: 18px;
+}
+
+.create-account {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--grey-text);
+}
+
+.create-account a {
+  color: var(--accent-blue);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.right-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.75rem;
+  color: var(--grey-text);
+  padding-top: 2rem;
+  width: 100%;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.footer-links a {
+  color: var(--grey-text);
+  text-decoration: none;
+}
+
+/* Responsiveness */
+@media (max-width: 1024px) {
+  .login-container {
+    height: auto !important;
+    min-height: 100vh;
+    overflow-y: visible !important;
+    overflow-x: hidden;
+    display: block;
+  }
+  .login-left {
+    display: none;
+  }
+  .login-curve {
+    display: none;
+  }
+  .login-right {
+    width: 100% !important;
+    min-height: 100vh;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 2.5rem 1.5rem 5rem 1.5rem !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start !important;
+    align-items: center;
+  }
+  .login-card {
+    max-width: 480px;
+    width: 100%;
+    margin: 1rem auto 2.5rem auto !important;
+  }
+  .right-header {
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 2rem;
+  }
+  .right-footer {
+    width: 100%;
+    max-width: 480px;
+    margin-top: auto;
+    padding-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .login-right {
+    padding: 1.5rem 1rem 5rem 1rem !important;
+    min-height: 100vh;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .login-card {
+    padding: 1.75rem 1.25rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    margin: 0.5rem auto 2rem auto !important;
+  }
+  .right-header {
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .right-footer {
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-right {
+    padding: 1rem 0.6rem 5rem 0.6rem !important;
+  }
+  .login-card {
+    padding: 1.5rem 1.1rem;
+    border-radius: 16px;
+    margin: 0.25rem auto 2rem auto !important;
+  }
+  .login-card h2 {
+    font-size: 1.5rem;
+  }
+  .login-options {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 1.5rem;
+    font-size: 0.8rem;
+    gap: 0.5rem;
+  }
+  .remember-me {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .forgot-pwd {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .sso-buttons {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .btn-sso {
+    width: 100%;
+  }
+  .footer-links {
+    gap: 0.75rem;
+    font-size: 0.7rem;
+  }
+}

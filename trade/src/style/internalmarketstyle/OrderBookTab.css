@@ -1,0 +1,520 @@
+.ob-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Header Section */
+.ob-header-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 32px 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ob-company-info {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.ob-company-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #E2E8F0;
+}
+
+.ob-company-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-company-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0A1147;
+  margin-bottom: 8px;
+}
+
+.ob-company-tags {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ob-tag {
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.ob-tag.active {
+  color: #10B981;
+  background: #ECFDF5;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.ob-tag.diversified {
+  color: #3B82F6;
+  background: #EFF6FF;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.ob-kpi-group {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.ob-kpi-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ob-kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.ob-kpi-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0A1147;
+}
+
+.ob-kpi-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: #10B981;
+}
+
+.ob-chart-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3B82F6;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ob-chart-btn:hover {
+  background: #F8FAFC;
+}
+
+/* Middle Section */
+.ob-middle-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+}
+
+/* Base Card Styles */
+.ob-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  min-width: 0;
+}
+
+.ob-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.ob-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0A1147;
+  margin: 0;
+}
+
+.ob-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10B981;
+}
+
+.ob-card-subtitle {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.ob-updated-time {
+  font-size: 12px;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Live Order Book Grid */
+.ob-tables-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.ob-table-header-pill {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.ob-buy-pill {
+  background: #ECFDF5;
+}
+
+.ob-buy-pill .pill-title {
+  color: #10B981;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ob-buy-pill .pill-qty {
+  color: #10B981;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.ob-sell-pill {
+  background: #FEF2F2;
+}
+
+.ob-sell-pill .pill-title {
+  color: #EF4444;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ob-sell-pill .pill-qty {
+  color: #EF4444;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+/* Custom Table */
+.ob-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ob-table th {
+  text-align: right;
+  padding: 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0A1147;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.ob-table th:first-child { text-align: left; }
+
+.ob-table td {
+  text-align: right;
+  padding: 12px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0A1147;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.ob-table td:first-child { text-align: left; color: #64748B; }
+
+.ob-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Row backgrounds based on screenshot */
+.ob-table tbody tr:nth-child(even) td {
+  background-color: #F8FAFC;
+}
+
+.text-green { color: #10B981 !important; }
+.text-red { color: #EF4444 !important; }
+
+/* Place Order Form */
+.ob-order-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.ob-btn-buy, .ob-btn-sell {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.2s;
+}
+
+.ob-btn-buy {
+  background-color: #10B981;
+  color: white;
+}
+
+.ob-btn-buy.inactive {
+  background-color: #F1F5F9;
+  color: #64748B;
+}
+
+.ob-btn-sell {
+  background-color: #F1F5F9;
+  color: #64748B;
+}
+
+.ob-btn-sell.active {
+  background-color: #EF4444;
+  color: white;
+}
+
+.ob-form-group {
+  margin-bottom: 20px;
+}
+
+.ob-form-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0A1147;
+  margin-bottom: 8px;
+}
+
+.ob-form-sublabel {
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 400;
+}
+
+.ob-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ob-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #0A1147;
+  outline: none;
+}
+
+.ob-input::placeholder {
+  color: #94A3B8;
+}
+
+.ob-input-icon {
+  position: absolute;
+  right: 16px;
+  color: #94A3B8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ob-form-summary {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid #E2E8F0;
+  margin-bottom: 24px;
+}
+
+.ob-summary-label {
+  font-size: 14px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.ob-summary-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0A1147;
+}
+
+.ob-place-order-btn {
+  width: 100%;
+  background-color: #10B981;
+  color: white;
+  border: none;
+  padding: 16px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Bottom Row */
+.ob-bottom-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+}
+
+/* Order Book Summary */
+.ob-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.ob-summary-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ob-summary-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.ob-summary-item:last-child {
+  border-bottom: none;
+}
+
+.ob-summary-label-text {
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.ob-summary-val-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0A1147;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1400px) {
+  .ob-header-card {
+    padding: 16px;
+  }
+  .ob-company-info {
+    gap: 12px;
+  }
+  .ob-company-logo {
+    width: 48px;
+    height: 48px;
+  }
+  .ob-company-name {
+    font-size: 15px;
+  }
+  .ob-kpi-group {
+    gap: 16px;
+  }
+  .ob-kpi-val {
+    font-size: 14px;
+  }
+  .ob-kpi-label {
+    font-size: 10px;
+  }
+  .ob-chart-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .ob-middle-row {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .ob-bottom-row {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .ob-table th, .ob-table td {
+    padding: 10px 4px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ob-middle-row {
+    grid-template-columns: 1fr;
+  }
+  .ob-bottom-row {
+    grid-template-columns: 1fr;
+  }
+  .ob-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .ob-header-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+  }
+  .ob-company-info {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ob-kpi-group {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 12px;
+  }
+  .ob-chart-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .ob-card {
+    padding: 14px;
+    border-radius: 10px;
+  }
+  .ob-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ob-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .ob-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+}

@@ -1,0 +1,742 @@
+/* ══════════════════════════════════════════════
+   External Access Request — externalaccessrequest.css
+   ══════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ─── Page Layout ─── */
+.ear-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #F8FAFC;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow: hidden;
+}
+
+.ear-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 28px 28px;
+}
+
+/* ─── Breadcrumb ─── */
+.ear-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #64748B;
+  margin-bottom: 16px;
+}
+
+.ear-bc-sep { color: #94A3B8; }
+.ear-bc-active { color: #1A56DB; font-weight: 500; }
+
+/* ─── Body Split ─── */
+.ear-body {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+/* ─── Main Left Panel ─── */
+.ear-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ─── Page Header ─── */
+.ear-page-header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px;
+  line-height: 1.2;
+}
+
+.ear-page-header p {
+  font-size: 14px;
+  color: #64748B;
+  margin: 0;
+}
+
+/* ─── Stepper ─── */
+.ear-stepper {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 18px 20px;
+  gap: 0;
+  overflow-x: auto;
+}
+
+.ear-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  min-width: 90px;
+}
+
+.ear-step-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #CBD5E1;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #94A3B8;
+  transition: all 0.2s ease;
+}
+
+.ear-step.active .ear-step-circle {
+  border-color: #1A56DB;
+  background: #1A56DB;
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(26,86,219,0.12);
+}
+
+.ear-step.completed .ear-step-circle {
+  border-color: #1A56DB;
+  background: #EFF6FF;
+  color: #1A56DB;
+}
+
+.ear-step-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #94A3B8;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ear-step.active .ear-step-label { color: #1A56DB; font-weight: 600; }
+.ear-step.completed .ear-step-label { color: #1A56DB; }
+
+.ear-step-line {
+  flex: 1;
+  height: 2px;
+  background: #E2E8F0;
+  margin: 0 4px;
+  margin-bottom: 20px;
+  transition: background 0.3s;
+  flex-shrink: 0;
+  min-width: 20px;
+}
+
+.ear-step-line.done { background: #1A56DB; }
+
+/* ─── Form Card ─── */
+.ear-form-card {
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+/* ─── Section ─── */
+.ear-section {}
+
+.ear-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.ear-section-title h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+/* ─── Form Grid ─── */
+.ear-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ear-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ear-field-full {
+  grid-column: 1 / -1;
+}
+
+.ear-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.req { color: #EF4444; }
+
+.ear-field input,
+.ear-field select,
+.ear-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #0F172A;
+  background: #fff;
+  transition: border-color 0.2s;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.ear-field input:focus,
+.ear-field select:focus,
+.ear-field textarea:focus {
+  border-color: #1A56DB;
+  box-shadow: 0 0 0 3px rgba(26,86,219,0.08);
+}
+
+.ear-field textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+/* Phone Input */
+.ear-phone-wrapper {
+  display: flex;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.ear-phone-wrapper:focus-within {
+  border-color: #1A56DB;
+  box-shadow: 0 0 0 3px rgba(26,86,219,0.08);
+}
+
+.ear-country-code {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 10px;
+  background: #F8FAFC;
+  border-right: 1.5px solid #E2E8F0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ear-flag { font-size: 16px; }
+
+.ear-phone-input {
+  flex: 1;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: #0F172A;
+  background: transparent;
+  outline: none;
+  font-family: inherit;
+}
+
+/* Input with Right Icon */
+.ear-input-icon-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ear-input-icon-right input {
+  padding-right: 38px;
+}
+
+.ear-icon-right {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+
+.ear-icon-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+
+/* Select wrapper */
+.ear-select-wrapper {
+  position: relative;
+}
+
+.ear-select-wrapper select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.ear-select-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #94A3B8;
+}
+
+/* Textarea with char count */
+.ear-textarea-wrapper {
+  position: relative;
+}
+
+.ear-char-count {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  font-size: 11px;
+  color: #94A3B8;
+}
+
+/* ─── Access Checkboxes ─── */
+.ear-access-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+}
+
+.ear-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #374151;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ear-checkbox-label input[type='checkbox'] {
+  display: none;
+}
+
+.ear-custom-checkbox {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  border: 2px solid #CBD5E1;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  transition: all 0.15s ease;
+  color: #1A56DB;
+}
+
+.ear-checkbox-label input[type='checkbox']:checked + .ear-custom-checkbox {
+  background: #EFF6FF;
+  border-color: #1A56DB;
+}
+
+/* ─── Supporting Documents ─── */
+.ear-docs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ear-upload-box {
+  border: 2px dashed #CBD5E1;
+  border-radius: 10px;
+  padding: 20px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #FAFBFC;
+  transition: border-color 0.2s;
+}
+
+.ear-upload-box:hover { border-color: #1A56DB; }
+
+.ear-upload-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  margin: 0;
+}
+
+.ear-upload-hint {
+  font-size: 11.5px;
+  color: #94A3B8;
+  margin: 0;
+}
+
+.ear-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: 1.5px solid #1A56DB;
+  border-radius: 7px;
+  color: #1A56DB;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-family: inherit;
+}
+
+.ear-upload-btn:hover { background: #EFF6FF; }
+
+/* ─── Review Step ─── */
+.ear-review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ear-review-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.ear-review-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1A56DB;
+  margin: 0 0 12px;
+}
+
+.ear-review-card-full {
+  grid-column: 1 / -1;
+}
+
+.ear-review-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 13px;
+  padding: 5px 0;
+  border-bottom: 1px solid #F1F5F9;
+  gap: 12px;
+}
+
+.ear-review-row:last-child { border-bottom: none; }
+
+.ear-review-row span {
+  color: #64748B;
+  min-width: 100px;
+  flex-shrink: 0;
+}
+
+.ear-review-row strong {
+  color: #0F172A;
+  font-weight: 500;
+  text-align: right;
+  word-break: break-word;
+}
+
+.ear-access-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.ear-tag {
+  background: #EFF6FF;
+  color: #1A56DB;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid #BFDBFE;
+}
+
+.ear-declaration {
+  padding: 14px;
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  border-radius: 8px;
+}
+
+.ear-declaration a { color: #1A56DB; text-decoration: underline; }
+
+/* ─── Footer Actions ─── */
+.ear-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0 4px;
+}
+
+.ear-nav-btns {
+  display: flex;
+  gap: 10px;
+}
+
+/* Buttons */
+.ear-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px;
+  background: #1A56DB;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.ear-btn-primary:hover { background: #1648C0; }
+.ear-btn-primary:active { transform: scale(0.98); }
+
+.ear-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #fff;
+  color: #374151;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.ear-btn-outline:hover { border-color: #1A56DB; color: #1A56DB; background: #EFF6FF; }
+
+.ear-btn-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #fff;
+  color: #1A56DB;
+  border: 1.5px solid #1A56DB;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.ear-btn-draft:hover { background: #EFF6FF; }
+
+/* ═══════════════════════════════════════
+   Right Sidebar Panel
+═══════════════════════════════════════ */
+.ear-sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 20px;
+}
+
+.ear-info-card {
+  background: #F4F7FC;
+  border: none;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+/* Member Card */
+.ear-member-card {
+  text-align: center;
+}
+
+.ear-member-illustration {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.ear-illu-bg {
+  width: 90px;
+  height: 90px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.ear-illu-doc {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  opacity: 0.7;
+}
+
+.ear-illu-shield {
+  position: absolute;
+  bottom: 10px;
+  right: 8px;
+  background: #fff;
+  border-radius: 50%;
+  padding: 5px;
+  box-shadow: 0 2px 8px rgba(26,86,219,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ear-member-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1E3A8A;
+  margin: 0 0 6px;
+}
+
+.ear-member-card p {
+  font-size: 12.5px;
+  color: #3B82F6;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ear-info-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ear-info-header h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.ear-key-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ear-key-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #374151;
+  line-height: 1.45;
+}
+
+.ear-key-list li svg { flex-shrink: 0; margin-top: 1px; }
+
+/* Help Card */
+.ear-help-card {
+  text-align: center;
+}
+
+.ear-help-icon {
+  width: 42px;
+  height: 42px;
+  background: #EFF6FF;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+}
+
+.ear-help-card h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px;
+}
+
+.ear-help-card p {
+  font-size: 12.5px;
+  color: #64748B;
+  margin: 0 0 12px;
+}
+
+.ear-btn-support {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 6px;
+  padding: 10px 18px;
+  background: #FFFFFF;
+  color: #1A56DB;
+  border: 1px solid #1A56DB;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.2s;
+}
+
+.ear-btn-support:hover {
+  background: #F8FAFC;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 900px) {
+  .ear-body {
+    grid-template-columns: 1fr;
+  }
+  .ear-sidebar-panel {
+    position: static;
+  }
+  .ear-form-grid,
+  .ear-docs-grid {
+    grid-template-columns: 1fr;
+  }
+  .ear-access-grid {
+    grid-template-columns: 1fr;
+  }
+  .ear-review-grid {
+    grid-template-columns: 1fr;
+  }
+}

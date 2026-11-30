@@ -1,0 +1,1096 @@
+/* ==========================================================================
+   CompanyReports.css - Subsidiary Administration: Company Reports
+   Pixel-perfect design matching exact screenshot
+   ========================================================================== */
+
+.crp-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  width: 100%;
+}
+
+.crp-content {
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Header Row & Breadcrumbs
+   ========================================================================== */
+.crp-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.crp-title-area {
+  display: flex;
+  flex-direction: column;
+}
+
+.crp-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.crp-breadcrumb .crp-sep {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.crp-breadcrumb .crp-current {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.crp-title-area h1 {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e40af;
+  margin: 0 0 3px 0;
+  letter-spacing: -0.025em;
+}
+
+.crp-title-area p {
+  font-size: 11.5px;
+  color: #2563eb;
+  font-weight: 500;
+  margin: 0;
+}
+
+.crp-actions-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.crp-select-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease;
+}
+
+.crp-select-btn:hover {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+}
+
+.crp-date-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease;
+}
+
+.crp-date-btn:hover {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+}
+
+.crp-btn-generate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 6.5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.2);
+  transition: all 0.15s ease;
+}
+
+.crp-btn-generate:hover {
+  background-color: #1e40af;
+}
+
+/* ==========================================================================
+   Top 4 KPI Stat Cards
+   ========================================================================== */
+.crp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.crp-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+}
+
+.crp-kpi-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.crp-kpi-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.crp-kpi-icon-box.blue {
+  background-color: #eff6ff;
+  color: #2563eb;
+}
+
+.crp-kpi-icon-box.green {
+  background-color: #ecfdf5;
+  color: #10b981;
+}
+
+.crp-kpi-icon-box.purple {
+  background-color: #f5f3ff;
+  color: #8b5cf6;
+}
+
+.crp-kpi-icon-box.orange {
+  background-color: #fff7ed;
+  color: #f97316;
+}
+
+.crp-kpi-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crp-kpi-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.crp-kpi-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #08154a;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.crp-kpi-trend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.crp-trend-val {
+  color: #10b981;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.crp-trend-sub {
+  color: #64748b;
+  font-weight: 400;
+  font-size: 10.5px;
+}
+
+/* ==========================================================================
+   Category Navigation Bar (Overview, Finance, Shareholding...)
+   ========================================================================== */
+.crp-category-bar {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.crp-category-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.crp-cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 10px 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.crp-cat-btn:hover {
+  color: #1e293b;
+}
+
+.crp-cat-btn.active {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.crp-cat-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background-color: #1d4ed8;
+  border-radius: 2px 2px 0 0;
+}
+
+/* ==========================================================================
+   Middle 3 Analytics / Chart Cards
+   ========================================================================== */
+.crp-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.crp-chart-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+}
+
+.crp-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.crp-chart-title-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crp-chart-header h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #08154a;
+  margin: 0;
+}
+
+.crp-chart-icon {
+  color: #2563eb;
+}
+
+/* Subsidiary-wise Investment Bar Chart */
+.crp-barchart-container {
+  display: flex;
+  flex-direction: column;
+  height: 180px;
+  position: relative;
+  padding-top: 10px;
+}
+
+.crp-chart-y-axis-label {
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+  transform-origin: center;
+  font-size: 9px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.crp-bar-plot-area {
+  display: flex;
+  height: 140px;
+  margin-left: 28px;
+  border-bottom: 1px solid #e2e8f0;
+  position: relative;
+}
+
+.crp-y-grid-lines {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.crp-y-grid-line {
+  border-top: 1px dashed #f1f5f9;
+  width: 100%;
+}
+
+.crp-y-ticks {
+  position: absolute;
+  left: -26px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #94a3b8;
+  text-align: right;
+  width: 20px;
+}
+
+.crp-bars-flex {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.crp-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 18%;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.crp-bar-val {
+  font-size: 9px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+
+.crp-bar-rect {
+  width: 26px;
+  border-radius: 3px 3px 0 0;
+  transition: all 0.3s ease;
+}
+
+.crp-bar-rect:hover {
+  filter: brightness(0.92);
+  transform: translateY(-1px);
+}
+
+.crp-x-labels {
+  display: flex;
+  justify-content: space-around;
+  margin-left: 28px;
+  margin-top: 6px;
+}
+
+.crp-x-label-item {
+  font-size: 8.5px;
+  color: #475569;
+  font-weight: 500;
+  text-align: center;
+  width: 18%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Donut Chart: Shareholding Distribution */
+.crp-donut-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 180px;
+  gap: 12px;
+}
+
+.crp-donut-wrapper {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.crp-donut-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.crp-donut-center-val {
+  font-size: 15px;
+  font-weight: 800;
+  color: #08154a;
+  line-height: 1.1;
+}
+
+.crp-donut-center-sub {
+  font-size: 8px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.crp-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.crp-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+}
+
+.crp-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crp-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.crp-legend-name {
+  color: #334155;
+  font-weight: 500;
+}
+
+.crp-legend-val {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* Company Performance (Consolidated) Chart */
+.crp-perf-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 9.5px;
+}
+
+.crp-perf-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.crp-perf-rect-icon {
+  width: 8px;
+  height: 8px;
+  background-color: #2563eb;
+  border-radius: 1px;
+}
+
+.crp-perf-line-icon {
+  width: 14px;
+  height: 2px;
+  background-color: #f59e0b;
+  position: relative;
+}
+
+.crp-perf-line-icon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #f59e0b;
+}
+
+/* ==========================================================================
+   Bottom Split: Table Card (Left) + Quick Actions & Popular (Right)
+   ========================================================================== */
+.crp-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 12px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.crp-table-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+  min-height: 410px;
+}
+
+/* Header inside table card */
+.crp-table-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 10px;
+  background-color: #ffffff;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-height: 40px;
+}
+
+.crp-subtabs-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.crp-subtab-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 10px 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+}
+
+.crp-subtab-btn.active {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.crp-subtab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background-color: #1d4ed8;
+  border-radius: 2px 2px 0 0;
+}
+
+.crp-table-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.crp-search-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 3.5px 8px;
+  width: 180px;
+}
+
+.crp-search-wrapper input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 10.5px;
+  color: #1e293b;
+  width: 100%;
+}
+
+.crp-category-select {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  color: #475569;
+  background-color: #ffffff;
+  outline: none;
+  cursor: pointer;
+}
+
+.crp-filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.crp-filter-btn:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+/* Reports Table */
+.crp-table-wrapper {
+  overflow-x: auto;
+  width: 100%;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.crp-table-wrapper::-webkit-scrollbar {
+  display: none;
+}
+
+.crp-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 10.5px;
+  flex: 1;
+}
+
+.crp-table thead {
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.crp-table th {
+  padding: 10px 8px;
+  color: #475569;
+  font-weight: 600;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.crp-table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.15s ease;
+}
+
+.crp-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.crp-table td {
+  padding: 11px 8px;
+  color: #334155;
+  white-space: nowrap;
+  vertical-align: middle;
+  font-size: 10.5px;
+}
+
+.crp-checkbox {
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+  accent-color: #1d4ed8;
+}
+
+.crp-report-name {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.crp-cat-pill {
+  font-weight: 500;
+  color: #334155;
+}
+
+.crp-desc-text {
+  color: #64748b;
+  font-size: 9.5px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crp-format-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.crp-fmt-badge {
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.crp-fmt-badge.pdf {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.crp-fmt-badge.pdf:hover {
+  background-color: #fecaca;
+}
+
+.crp-fmt-badge.excel {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.crp-fmt-badge.excel:hover {
+  background-color: #bbf7d0;
+}
+
+.crp-action-dots {
+  background: none;
+  border: none;
+  color: #2563eb;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+/* Table Footer */
+.crp-table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: auto;
+}
+
+.crp-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crp-page-btn {
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 4px;
+  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.crp-page-btn.active {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #1d4ed8;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Right Side Column: Quick Actions & Popular Reports
+   ========================================================================== */
+.crp-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crp-side-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+}
+
+.crp-side-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.crp-side-header h3 {
+  font-size: 12px;
+  font-weight: 700;
+  color: #08154a;
+  margin: 0;
+}
+
+.crp-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crp-quick-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.crp-quick-item:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.crp-quick-icon-box {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: #eff6ff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.crp-quick-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.crp-quick-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.crp-quick-desc {
+  font-size: 9.5px;
+  color: #64748b;
+  margin-top: 1px;
+  line-height: 1.3;
+}
+
+/* Popular Reports List */
+.crp-popular-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crp-popular-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #334155;
+  padding: 3px 0;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.crp-popular-item:hover {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.crp-popular-num {
+  font-weight: 600;
+  color: #64748b;
+  width: 14px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1180px) {
+  .crp-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .crp-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .crp-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.crp-mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .crp-content {
+    padding: 10px 10px 20px 10px;
+  }
+  .crp-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .crp-actions-area {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .crp-select-btn {
+    width: 100% !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    justify-content: space-between !important;
+  }
+  .crp-date-btn {
+    width: 100% !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    justify-content: space-between !important;
+    font-size: 11px !important;
+  }
+  .crp-btn-generate {
+    grid-column: span 2 !important;
+    width: 100% !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
+  }
+  .crp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .crp-kpi-card {
+    padding: 10px 8px !important;
+    gap: 8px !important;
+  }
+  .crp-kpi-icon-box {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+  }
+  .crp-kpi-icon-box svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  .crp-kpi-title {
+    font-size: 10px !important;
+    white-space: normal !important;
+    line-height: 1.2 !important;
+  }
+  .crp-kpi-value {
+    font-size: 15px !important;
+  }
+  .crp-category-bar {
+    display: flex !important;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    margin-bottom: 12px !important;
+  }
+  .crp-category-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .crp-cat-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .crp-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    display: block;
+  }
+  .crp-table-wrapper table {
+    min-width: 650px;
+  }
+}
+
+@media (max-width: 480px) {
+  .crp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .crp-kpi-card {
+    padding: 8px 6px !important;
+    gap: 6px !important;
+  }
+  .crp-title-area h1 {
+    font-size: 18px;
+  }
+}

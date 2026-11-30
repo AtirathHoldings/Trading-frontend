@@ -1,0 +1,791 @@
+.reg2-container {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #f8fafc;
+}
+
+/* LEFT PANEL */
+.reg2-left {
+  position: relative;
+  width: 40%;
+  height: 100%;
+  background: url('/register_step2_bg.png') center center / cover no-repeat;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 3.5rem 2rem 3.5rem 3.5rem;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.reg2-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: auto;
+}
+
+.header-divider-light {
+  width: 1px;
+  height: 25px;
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.header-tagline-light {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.reg2-left-content {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.reg2-headline {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  color: white;
+}
+
+.reg2-headline-highlight {
+  color: #66b3ff;
+}
+
+.reg2-subtext {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 90%;
+}
+
+.reg2-content-line {
+  width: 60px;
+  height: 2px;
+  background-color: #66b3ff;
+  margin-top: 1.5rem;
+}
+
+.reg2-left-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.reg2-footer-stack {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.reg2-curve {
+  position: absolute;
+  top: -10%;
+  right: -1px;
+  height: 120%;
+  width: 60px;
+  background-color: #f8fafc;
+  border-top-left-radius: 100px 50%;
+  border-bottom-left-radius: 100px 50%;
+  z-index: 0;
+}
+
+/* RIGHT PANEL */
+.reg2-right {
+  position: relative;
+  width: 60%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8fafc;
+  padding: 2rem 2rem 5rem 1rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reg2-right-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  margin-bottom: 2rem;
+}
+
+.reg2-card {
+  background-color: white;
+  border-radius: 16px;
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto auto 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+}
+
+.reg2-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.reg2-card h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-blue);
+}
+
+.reg2-step-info {
+  font-size: 0.9rem;
+  color: var(--grey-text);
+  font-weight: 500;
+}
+
+/* Stepper */
+.stepper-container {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+  position: relative;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 1;
+}
+
+.step-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.step.active .step-circle {
+  background-color: var(--accent-blue);
+  color: white;
+}
+
+.step.completed .step-circle {
+  background-color: var(--accent-blue);
+  color: white;
+}
+
+.step-label {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.step.active .step-label {
+  color: var(--accent-blue);
+}
+
+.step.completed .step-label {
+  color: var(--grey-text); /* usually completed is darker grey */
+}
+
+.step-line {
+  flex: 1;
+  height: 2px;
+  background-color: #e2e8f0;
+  margin-top: 15px;
+}
+
+.step-line.active {
+  background-color: var(--accent-blue);
+}
+
+/* Verification Section */
+.veri-section-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-blue);
+  margin-bottom: 0.2rem;
+}
+
+.veri-section-subtitle {
+  font-size: 0.9rem;
+  color: var(--grey-text);
+  margin-bottom: 1.5rem;
+}
+
+.veri-card-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  background-color: white;
+}
+
+.veri-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.veri-card-left {
+  display: flex;
+  gap: 1rem;
+}
+
+.veri-icon-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #f0f7ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.veri-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.veri-title {
+  font-weight: 600;
+  color: var(--text-blue);
+  font-size: 0.95rem;
+}
+
+.veri-desc {
+  font-size: 0.8rem;
+  color: var(--grey-text);
+  margin-bottom: 0.5rem;
+}
+
+.veri-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  width: 100%;
+  max-width: 300px;
+}
+
+.veri-flag {
+  width: 20px;
+  height: 14px;
+  background: linear-gradient(to bottom, #ff9933 33%, #ffffff 33%, #ffffff 66%, #138808 66%);
+  border: 1px solid #e2e8f0;
+  border-radius: 2px;
+}
+
+.veri-code {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-blue);
+}
+
+.veri-input-field {
+  border: none;
+  background: transparent;
+  font-size: 0.85rem;
+  color: var(--text-blue);
+  outline: none;
+  width: 100%;
+}
+
+.veri-card-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.veri-status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #16a34a; /* Green */
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.veri-edit {
+  color: var(--accent-blue);
+  font-weight: 600;
+  font-size: 0.85rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.otp-section {
+  margin-left: calc(40px + 1rem); /* Align with content */
+  margin-top: 1.5rem;
+}
+
+.otp-label {
+  font-size: 0.85rem;
+  color: var(--text-blue);
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.otp-boxes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.otp-box {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-blue);
+}
+
+.otp-box:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+
+.resend-text {
+  font-size: 0.8rem;
+  color: var(--grey-text);
+  margin-left: 1rem;
+}
+
+.resend-link {
+  color: var(--accent-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Progress Box */
+.progress-box {
+  background-color: #f0fdf4; /* Light green */
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.progress-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #dcfce7;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.progress-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.progress-title {
+  font-weight: 700;
+  color: var(--text-blue);
+  font-size: 0.95rem;
+  margin-bottom: 0.2rem;
+}
+
+.progress-desc {
+  font-size: 0.85rem;
+  color: var(--grey-text);
+  margin-bottom: 1rem;
+}
+
+.progress-checks {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.progress-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #16a34a;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.progress-status-box {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #bbf7d0;
+  padding-left: 1.5rem;
+  margin-left: auto;
+  justify-content: center;
+}
+
+.status-label {
+  font-size: 0.75rem;
+  color: var(--grey-text);
+}
+
+.status-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+/* Footer Buttons */
+.reg2-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.btn-outline {
+  flex: 1;
+  padding: 1rem;
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  color: var(--text-blue);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  transition: background-color 0.2s;
+}
+
+.btn-outline:hover {
+  background-color: #f8fafc;
+}
+
+.reg2-actions .btn-primary {
+  flex: 2;
+}
+
+@media (max-width: 1024px) {
+  .reg2-container {
+    height: auto !important;
+    min-height: 100vh;
+    overflow-y: visible !important;
+    overflow-x: hidden;
+    display: block;
+  }
+  .reg2-left {
+    display: none;
+  }
+  .reg2-curve {
+    display: none;
+  }
+  .reg2-right {
+    width: 100% !important;
+    min-height: 100vh;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 2rem 1.5rem 6rem 1.5rem !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start !important;
+    align-items: center;
+  }
+  .reg2-card {
+    margin: 1rem auto 3.5rem auto !important;
+    max-width: 800px;
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .reg2-right {
+    padding: 1.5rem 1rem 6rem 1rem !important;
+    min-height: 100vh;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .reg2-card {
+    padding: 1.75rem 1.25rem;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    margin: 0.5rem auto 3rem auto !important;
+  }
+  .reg2-card h2 {
+    font-size: 1.6rem;
+  }
+  .reg3-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem;
+  }
+  .reg3-upload-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .btn-outline-blue {
+    width: 100%;
+    justify-content: center;
+  }
+  .veri-card-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .progress-box {
+    flex-direction: column;
+  }
+  .progress-status-box {
+    border-left: none;
+    border-top: 1px solid #bbf7d0;
+    padding-left: 0;
+    padding-top: 1rem;
+    margin-left: 0;
+  }
+  .reg2-actions {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .btn-outline, .reg2-actions .btn-primary {
+    width: 100%;
+    flex: none;
+  }
+  .stepper-container {
+    margin-bottom: 2rem;
+  }
+  .step-label {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .reg2-right {
+    padding: 1rem 0.6rem 6rem 0.6rem !important;
+  }
+  .reg2-card {
+    padding: 1.25rem 0.9rem;
+    margin: 0.25rem auto 3rem auto !important;
+  }
+  .reg2-card h2 {
+    font-size: 1.35rem;
+  }
+  .step-circle {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+  }
+  .step-label {
+    font-size: 0.65rem;
+  }
+  .step-line {
+    margin-top: 13px;
+  }
+  .reg3-upload-card {
+    padding: 1rem 0.85rem;
+  }
+}
+
+/* KYC Details specific styles */
+.reg3-info-box {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background-color: #f0f7ff;
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e6f0ff;
+}
+
+.reg3-info-text {
+  font-size: 0.75rem;
+  color: var(--text-blue);
+  line-height: 1.4;
+}
+
+.reg3-info-text strong {
+  color: var(--accent-blue);
+}
+
+.reg3-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.reg3-upload-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  background-color: #f8fafc;
+}
+
+.reg3-upload-left {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.reg3-upload-icon {
+  color: var(--grey-text);
+  margin-top: 0.2rem;
+}
+
+.reg3-upload-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.reg3-upload-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-blue);
+}
+
+.reg3-upload-desc {
+  font-size: 0.75rem;
+  color: var(--grey-text);
+  margin-top: 0.2rem;
+}
+
+.reg3-upload-formats {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-top: 0.4rem;
+}
+
+.btn-outline-blue {
+  background-color: white;
+  border: 1px solid var(--accent-blue);
+  color: var(--accent-blue);
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+}
+
+.btn-outline-blue:hover {
+  background-color: #f0f7ff;
+}
+
+.reg3-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background-color: #f0f7ff;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 2rem;
+}
+
+.reg3-alert-text {
+  font-size: 0.8rem;
+  color: var(--text-blue);
+}
+
+/* Suppress aggressive browser autofill in RegisterStep3 */
+.reg-input-field:-webkit-autofill,
+.reg-input-field:-webkit-autofill:hover, 
+.reg-input-field:-webkit-autofill:focus, 
+.reg-input-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 50px white inset !important;
+  -webkit-text-fill-color: var(--text-blue) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.input-wrapper.has-error {
+  border-color: #ef4444 !important;
+}
+
+.reg-error-text {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  display: block;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* Masked account number style without type="password" */
+.masked-acc-input {
+  -webkit-text-security: disc;
+}
+
+/* Camera Modal Styles */
+.camera-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.camera-modal {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.5rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.camera-video-wrapper {
+  width: 100%;
+  height: 320px;
+  background: #0f172a;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+.camera-video-wrapper video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+

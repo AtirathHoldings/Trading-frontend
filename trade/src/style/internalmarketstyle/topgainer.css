@@ -1,0 +1,713 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+.top-gainers-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #1E293B;
+  background-color: #F8FAFC;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.top-gainers-main {
+  padding: 20px 28px 36px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ─── Breadcrumb Row ─── */
+.tg-breadcrumb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.tg-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.tg-bc-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #2563EB;
+  margin-right: 2px;
+}
+
+.tg-breadcrumb a,
+.tg-bc-link {
+  color: #2563EB;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s;
+  cursor: pointer;
+}
+
+.tg-breadcrumb a:hover,
+.tg-bc-link:hover {
+  color: #1D4ED8;
+  text-decoration: underline;
+}
+
+.tg-bc-sep {
+  color: #94A3B8;
+  font-size: 11px;
+}
+
+.tg-bc-current {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+.tg-date-time {
+  font-size: 13px;
+  color: #64748B;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
+/* ─── Header & Filter Row ─── */
+.tg-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  gap: 16px;
+}
+
+.tg-title-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tg-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #16A34A;
+  margin-top: 2px;
+}
+
+.tg-title-text h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px 0;
+  line-height: 1.2;
+}
+
+.tg-title-text p {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0;
+}
+
+.tg-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+/* Time Filter Pills */
+.tg-time-pills {
+  display: flex;
+  align-items: center;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.tg-time-pill {
+  border: none;
+  background: transparent;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tg-time-pill:hover {
+  color: #1E293B;
+  background-color: #F1F5F9;
+}
+
+.tg-time-pill.active {
+  background-color: #1D4ED8;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* Sector Dropdown */
+.tg-sector-dropdown-wrap {
+  position: relative;
+}
+
+.tg-sector-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E293B;
+  cursor: pointer;
+  min-width: 135px;
+  transition: all 0.15s ease;
+}
+
+.tg-sector-btn:hover {
+  border-color: #CBD5E1;
+  background-color: #F8FAFC;
+}
+
+.tg-sector-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  min-width: 180px;
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 50;
+  padding: 4px 0;
+}
+
+.tg-sector-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #334155;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.12s;
+}
+
+.tg-sector-item:hover {
+  background-color: #F1F5F9;
+  color: #1E40AF;
+}
+
+.tg-sector-item.active {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  font-weight: 600;
+}
+
+/* ─── Metric KPI Cards ─── */
+.tg-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.tg-metric-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tg-metric-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transform: translateY(-1px);
+}
+
+.tg-metric-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tg-metric-icon-box.green {
+  background-color: #EBFBF2;
+  color: #10B981;
+}
+
+.tg-metric-icon-box.gold {
+  background-color: #FEF9E7;
+  color: #D97706;
+}
+
+.tg-metric-icon-box.teal {
+  background-color: #EBFBF2;
+  color: #10B981;
+}
+
+.tg-metric-icon-box.purple {
+  background-color: #F5F0FF;
+  color: #8B5CF6;
+}
+
+.tg-metric-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.tg-metric-title {
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+
+.tg-metric-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.2;
+}
+
+.tg-metric-value.highlight-green {
+  color: #10B981;
+}
+
+.tg-metric-value.company-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tg-metric-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tg-trend-green {
+  color: #10B981;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.tg-sub-label {
+  color: #64748B;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* ─── Table Card ─── */
+.tg-table-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  padding: 20px 22px;
+}
+
+.tg-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  gap: 16px;
+}
+
+.tg-table-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.tg-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Search Box */
+.tg-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tg-search-icon {
+  position: absolute;
+  left: 10px;
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.tg-search-input {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 7px 12px 7px 32px;
+  font-size: 13px;
+  color: #1E293B;
+  width: 220px;
+  outline: none;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.tg-search-input:focus {
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.tg-search-input::placeholder {
+  color: #94A3B8;
+}
+
+/* Export Button */
+.tg-export-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563EB;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tg-export-btn:hover {
+  background-color: #EFF6FF;
+  border-color: #93C5FD;
+}
+
+/* ─── Table ─── */
+.tg-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none !important; /* Firefox: completely hide scrollbar */
+  -ms-overflow-style: none !important; /* IE / Edge: completely hide scrollbar */
+}
+
+/* Chrome, Edge, Safari, Opera: completely hide scrollbar always, including on hover */
+.tg-table-responsive::-webkit-scrollbar,
+.tg-table-responsive:hover::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+.tg-companies-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tg-companies-table th {
+  padding: 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  border-bottom: 1px solid #E2E8F0;
+  white-space: nowrap;
+}
+
+.tg-companies-table th.tg-th-num {
+  width: 28px;
+  text-align: center;
+}
+
+.tg-companies-table th.tg-th-action {
+  text-align: right;
+  padding-right: 8px;
+}
+
+.tg-companies-table td {
+  padding: 11px 6px;
+  font-size: 13px;
+  color: #334155;
+  border-bottom: 1px solid #F1F5F9;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tg-table-row {
+  transition: background-color 0.12s ease;
+}
+
+.tg-table-row:hover {
+  background-color: #F8FAFC;
+}
+
+.tg-cell-num {
+  color: #64748B;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Company Cell */
+.tg-company-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tg-company-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.tg-company-name {
+  font-weight: 600;
+  color: #0F172A;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.tg-company-name:hover {
+  color: #2563EB;
+}
+
+.tg-cell-sector {
+  color: #475569;
+}
+
+.tg-cell-price {
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.tg-cell-change-val {
+  color: #10B981;
+  font-weight: 600;
+}
+
+/* Change % Badge */
+.tg-change-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background-color: #EBFBF2;
+  color: #10B981;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.tg-cell-action {
+  text-align: right;
+  padding-right: 12px;
+}
+
+/* Trade Button */
+.tg-trade-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563EB;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tg-trade-btn:hover {
+  background-color: #EFF6FF;
+  border-color: #93C5FD;
+}
+
+/* ─── Table Pagination Footer ─── */
+.tg-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 18px;
+}
+
+.tg-showing-text {
+  font-size: 13px;
+  color: #64748B;
+}
+
+.tg-pagination {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tg-page-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tg-page-btn:hover:not(:disabled) {
+  border-color: #CBD5E1;
+  background-color: #F8FAFC;
+  color: #1E293B;
+}
+
+.tg-page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tg-page-btn.active {
+  background-color: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.tg-no-results {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748B;
+  font-size: 14px;
+}
+
+/* ─── Responsive Styles ─── */
+@media (max-width: 1200px) {
+  .tg-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .top-gainers-main {
+    padding: 14px 12px;
+  }
+  .tg-breadcrumb-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tg-breadcrumb {
+    overflow-x: auto;
+    white-space: nowrap;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tg-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .tg-title-text h1 {
+    font-size: 20px;
+  }
+  .tg-header-right {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tg-time-pills {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tg-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .tg-metric-card {
+    padding: 12px;
+  }
+  .tg-metric-value {
+    font-size: 16px;
+  }
+  .tg-table-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+  .tg-table-actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tg-search-input {
+    width: 100%;
+  }
+  .tg-export-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .tg-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+  .tg-pagination-container {
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .tg-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}

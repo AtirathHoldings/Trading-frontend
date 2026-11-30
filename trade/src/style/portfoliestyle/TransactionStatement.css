@@ -1,0 +1,1056 @@
+/* ==========================================================================
+   Transaction Statement Page Styles
+   Optimized to fit perfectly alongside Sidebar with no horizontal overflow
+   ========================================================================== */
+
+.ts-page-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+  background-color: #F8FAFC;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #0F172A;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.ts-page-main {
+  padding: 16px 20px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+/* Header & Breadcrumb */
+.ts-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.ts-breadcrumbs svg {
+  color: #64748B;
+}
+
+.ts-breadcrumbs span.active {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+.ts-top-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: -4px;
+}
+
+.ts-title-section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ts-title-section h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0F172A;
+  letter-spacing: -0.02em;
+}
+
+.ts-title-section p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748B;
+  font-weight: 400;
+}
+
+.ts-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ts-date-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1E293B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  white-space: nowrap;
+}
+
+.ts-date-btn:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.ts-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1A56DB;
+  border: 1px solid #1A56DB;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(26, 86, 219, 0.2);
+  white-space: nowrap;
+  position: relative;
+}
+
+.ts-download-btn:hover {
+  background: #1E40AF;
+  border-color: #1E40AF;
+}
+
+/* KPI Summary Cards Grid (5 columns with minmax(0, 1fr) to guarantee no overflow) */
+.ts-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ts-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ts-kpi-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+}
+
+.ts-kpi-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ts-kpi-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ts-kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-kpi-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-kpi-value.green {
+  color: #16A34A;
+}
+
+.ts-kpi-value.red {
+  color: #DC2626;
+}
+
+.ts-kpi-subtext {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748B;
+  white-space: nowrap;
+}
+
+/* Filter Bar */
+.ts-filter-bar {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+}
+
+.ts-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 160px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ts-search-wrap:focus-within {
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.ts-search-wrap svg {
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+.ts-search-wrap input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 12.5px;
+  color: #0F172A;
+  background: transparent;
+}
+
+.ts-search-wrap input::placeholder {
+  color: #94A3B8;
+}
+
+.ts-select {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: #334155;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+  min-width: 130px;
+  flex: 0 1 auto;
+}
+
+.ts-select:focus {
+  border-color: #3B82F6;
+}
+
+.ts-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.ts-reset-btn:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+.ts-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1A56DB;
+  border: 1px solid #1A56DB;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(26, 86, 219, 0.2);
+  white-space: nowrap;
+}
+
+.ts-apply-btn:hover {
+  background: #1E40AF;
+  border-color: #1E40AF;
+}
+
+/* Two Column Content Grid (minmax(0, 1fr) ensures left side does NOT force overflow) */
+.ts-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Table Card Section */
+.ts-table-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ts-table-wrapper {
+  overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ts-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.ts-table thead th {
+  background: #F8FAFC;
+  color: #475569;
+  font-weight: 600;
+  font-size: 11px;
+  padding: 10px 8px;
+  border-bottom: 1px solid #E2E8F0;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.ts-table tbody tr {
+  border-bottom: 1px solid #F1F5F9;
+  transition: background-color 0.15s ease;
+}
+
+.ts-table tbody tr:hover {
+  background-color: #F8FAFC;
+}
+
+.ts-table tbody td {
+  padding: 10px 8px;
+  vertical-align: middle;
+  color: #334155;
+  white-space: nowrap;
+}
+
+/* Cell typography & badges */
+.ts-txn-id {
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ts-date-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ts-date-main {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.ts-date-time {
+  font-size: 10.5px;
+  color: #64748B;
+}
+
+.ts-company-cell {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ts-company-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.ts-company-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+/* Transaction Type Badges */
+.ts-type-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.ts-type-pill.buy {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+.ts-type-pill.sell {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: 1px solid #FECACA;
+}
+
+.ts-type-pill.dividend {
+  background: #E0F2FE;
+  color: #0369A1;
+  border: 1px solid #BAE6FD;
+}
+
+.ts-type-pill.corporate {
+  background: #F3E8FF;
+  color: #7E22CE;
+  border: 1px solid #E9D5FF;
+}
+
+/* Status Pill */
+.ts-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.ts-status-pill.completed {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+.ts-status-pill.pending {
+  background: #FEF3C7;
+  color: #D97706;
+  border: 1px solid #FDE68A;
+}
+
+/* Actions in Table */
+.ts-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ts-view-btn {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1E293B;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ts-view-btn:hover {
+  background: #F1F5F9;
+  border-color: #94A3B8;
+  color: #1A56DB;
+}
+
+.ts-more-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 4px;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.ts-more-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+/* Pagination Footer */
+.ts-pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid #E2E8F0;
+  font-size: 12px;
+  color: #64748B;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ts-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ts-page-btn {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ts-page-btn:hover:not(:disabled):not(.active) {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+.ts-page-btn.active {
+  background: #1A56DB;
+  border-color: #1A56DB;
+  color: #FFFFFF;
+}
+
+.ts-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ts-page-dots {
+  padding: 0 3px;
+  color: #94A3B8;
+}
+
+/* Right Widgets Column */
+.ts-widgets-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ts-widget-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ts-widget-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.ts-widget-header svg {
+  color: #1A56DB;
+  flex-shrink: 0;
+}
+
+.ts-widget-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+  letter-spacing: -0.01em;
+}
+
+/* Widget 1: Donut Chart */
+.ts-donut-wrapper {
+  position: relative;
+  width: 100%;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ts-donut-center-text {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ts-donut-center-num {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1;
+}
+
+.ts-donut-center-lbl {
+  font-size: 10px;
+  color: #64748B;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.ts-breakdown-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.ts-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.ts-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #475569;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ts-legend-val {
+  font-weight: 600;
+  color: #0F172A;
+  white-space: nowrap;
+}
+
+/* Widget 2: Payment Mode Progress Bars */
+.ts-pm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ts-pm-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ts-pm-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+.ts-pm-label {
+  font-weight: 500;
+  color: #475569;
+}
+
+.ts-pm-value {
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.ts-pm-bar-track {
+  width: 100%;
+  height: 5px;
+  background: #F1F5F9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ts-pm-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Widget 3: Quick Actions (2x2 Grid) */
+.ts-quick-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ts-qa-btn {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #1E293B;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.ts-qa-btn:hover {
+  background: #F8FAFC;
+  border-color: #3B82F6;
+  color: #1A56DB;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+}
+
+.ts-qa-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #EFF6FF;
+  color: #1A56DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ts-qa-btn:hover .ts-qa-icon {
+  background: #1A56DB;
+  color: #FFFFFF;
+}
+
+.ts-qa-title {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Footer Banner */
+.ts-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #E2E8F0;
+  flex-wrap: wrap;
+}
+
+.ts-footer-logo {
+  height: 26px;
+  object-fit: contain;
+}
+
+.ts-footer-divider {
+  width: 1px;
+  height: 20px;
+  background: #CBD5E1;
+}
+
+.ts-footer-tagline {
+  font-size: 12px;
+  color: #1E3A8A;
+  font-weight: 600;
+}
+
+.ts-footer-links {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: #1A56DB;
+  font-weight: 500;
+}
+
+.ts-footer-link {
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.ts-footer-link:hover {
+  text-decoration: underline;
+  color: #1E40AF;
+}
+
+/* Modal Popup Styles */
+.ts-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.ts-modal-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.ts-modal-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #F8FAFC;
+}
+
+.ts-modal-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.ts-modal-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748B;
+  display: flex;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.ts-modal-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ts-modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+
+.ts-modal-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ts-modal-lbl {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ts-modal-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.ts-modal-footer {
+  padding: 12px 18px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  .ts-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ts-widgets-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ts-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ts-page-main {
+    padding: 14px 12px 20px;
+  }
+
+  .ts-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ts-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ts-select {
+    width: 100%;
+  }
+
+  .ts-top-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ts-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ts-date-btn,
+  .ts-download-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ts-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ts-table {
+    min-width: 650px;
+  }
+
+  .ts-pagination-bar {
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .ts-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ts-footer-links {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .ts-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ts-title-section h1 {
+    font-size: 19px;
+  }
+
+  .ts-date-btn,
+  .ts-download-btn {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .ts-modal-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -538,7 +538,7 @@ const CounterOffer: React.FC = () => {
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="co-btn-submit" disabled={submitting}>
+                  <button type="submit" className="co-btn-submit" disabled={submitting} aria-busy={submitting}>
                     <Send size={16} /> {submitting ? 'Sending...' : 'Send Counter Offer'}
                   </button>
                 </div>

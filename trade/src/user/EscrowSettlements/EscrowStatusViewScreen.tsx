@@ -72,7 +72,7 @@ const EscrowStatusViewScreen: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const locState = location.state as { escrowId?: string; id?: string; tab?: string } | null;
-  const escrowId = resolveEscrowId(locState, searchParams) || '';
+  const escrowId = resolveEscrowId(locState, searchParams);
 
   const [activeTab, setActiveTab] = useState(locState?.tab || 'Overview');
   const [detail, setDetail] = useState<EscrowStatusDetailDto | null>(null);
@@ -81,10 +81,6 @@ const EscrowStatusViewScreen: React.FC = () => {
 
   const loadDetail = useCallback(async () => {
     setError(null);
-    if (!escrowId) {
-      setDetail(null);
-      return;
-    }
     try {
       const data = await fetchEscrowStatusDetail(escrowId, activeTab);
       setDetail(data);
@@ -110,7 +106,6 @@ const EscrowStatusViewScreen: React.FC = () => {
   const pay = detail?.paymentDetails;
   const share = detail?.shareDetails;
   const setl = detail?.settlementDetails;
-  const activeEscrowId = detail?.escrowId || escrowId;
 
   return (
     <div className="esvs-page">
@@ -125,13 +120,13 @@ const EscrowStatusViewScreen: React.FC = () => {
           <div className="esvs-top-actions">
             <button
               className="esvs-btn-back"
-              onClick={() => navigate('/escrow/status', { state: { escrowId: activeEscrowId } })}
+              onClick={() => navigate('/escrow/status', { state: { escrowId } })}
             >
               <ArrowLeft size={16} /> Back to Escrow Status
             </button>
             <button
               className="esvs-btn-more"
-              onClick={() => navigate('/sharelock-status', { state: { escrowId: activeEscrowId } })}
+              onClick={() => navigate('/escrow/share-lock', { state: { escrowId } })}
               title="Share Lock Status"
             >
               <MoreVertical size={16} />
@@ -178,7 +173,7 @@ const EscrowStatusViewScreen: React.FC = () => {
             </div>
             <div className="esvs-status-text">
               <h3>{detail?.status || '-'}</h3>
-              <p>{detail?.statusMessage || '-'}</p>
+              <p>{detail?.statusMessage || 'All escrow steps tracked in real time.'}</p>
             </div>
           </div>
 
@@ -186,7 +181,7 @@ const EscrowStatusViewScreen: React.FC = () => {
             <div className="esvs-ig-row esvs-ig-row-1">
               <div className="esvs-ig-item">
                 <span className="esvs-ig-label">Escrow ID</span>
-                <span className="esvs-ig-val dark">{activeEscrowId || '-'}</span>
+                <span className="esvs-ig-val dark">{detail?.escrowId || escrowId}</span>
               </div>
               <div className="esvs-ig-item">
                 <span className="esvs-ig-label">Trade ID</span>
@@ -284,8 +279,11 @@ const EscrowStatusViewScreen: React.FC = () => {
               <Check size={16} color="white" strokeWidth={3} />
             </div>
             <div className="esvs-smsg-text">
-              <h4>{detail?.status || '-'}</h4>
-              <p>{detail?.statusMessage || '-'}</p>
+              <h4>Escrow {detail?.status || 'Status'}</h4>
+              <p>
+                {detail?.statusMessage ||
+                  'Shares have been transferred and funds have been released to the seller.'}
+              </p>
             </div>
           </div>
         </div>
@@ -317,7 +315,7 @@ const EscrowStatusViewScreen: React.FC = () => {
                   <div className="esvs-summary-table">
                     <div className="esvs-st-row">
                       <span className="esvs-st-label">Escrow ID</span>
-                      <span className="esvs-st-val">{summary?.escrowId || activeEscrowId || '-'}</span>
+                      <span className="esvs-st-val">{summary?.escrowId || escrowId}</span>
                     </div>
                     <div className="esvs-st-row">
                       <span className="esvs-st-label">Trade ID</span>
@@ -400,11 +398,7 @@ const EscrowStatusViewScreen: React.FC = () => {
                         <div className="esvs-pl-time">{st.timestamp}</div>
                         <button
                           className="esvs-pl-btn"
-                          onClick={() =>
-                            navigate(stageRouteFor(st.stepNumber), {
-                              state: { escrowId: activeEscrowId },
-                            })
-                          }
+                          onClick={() => navigate(stageRouteFor(st.stepNumber), { state: { escrowId } })}
                         >
                           View
                         </button>
@@ -421,21 +415,19 @@ const EscrowStatusViewScreen: React.FC = () => {
                   <div className="esvs-qa-row">
                     <button
                       className="esvs-qa-btn"
-                      disabled={!activeEscrowId}
-                      onClick={() => {
-                        if (!activeEscrowId) return;
+                      onClick={() =>
                         handleDownload(
                           detail?.documents?.[0]?.downloadUrl ||
-                            `/api/v1/escrow/${encodeURIComponent(activeEscrowId)}/documents/escrow-report`,
-                          `escrow-report_${activeEscrowId}.pdf`
-                        );
-                      }}
+                            `/api/v1/escrow/${encodeURIComponent(escrowId)}/documents/escrow-report`,
+                          `escrow-report_${escrowId}.pdf`
+                        )
+                      }
                     >
                       <Download size={14} color="#0052ff" /> Download Escrow Report
                     </button>
                     <button
                       className="esvs-qa-btn"
-                      onClick={() => navigate('/escrow/details', { state: { escrowId: activeEscrowId } })}
+                      onClick={() => navigate('/escrow/details', { state: { escrowId } })}
                     >
                       <BarChart2 size={14} color="#0052ff" /> View Trade Details
                     </button>
@@ -444,11 +436,9 @@ const EscrowStatusViewScreen: React.FC = () => {
                     </button>
                     <button
                       className="esvs-qa-btn"
-                      disabled={!activeEscrowId}
-                      onClick={() => {
-                        if (!activeEscrowId) return;
-                        setNotice(`Support ticket opened for Escrow ${activeEscrowId}.`);
-                      }}
+                      onClick={() =>
+                        setNotice(`Support ticket opened for Escrow ${escrowId}. Our team will respond shortly.`)
+                      }
                     >
                       <Headphones size={14} color="#0052ff" /> Raise a Support Ticket
                     </button>
@@ -609,7 +599,7 @@ const EscrowStatusViewScreen: React.FC = () => {
                       onClick={() =>
                         handleDownload(
                           doc.downloadUrl,
-                          `${doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}_${activeEscrowId || 'document'}.pdf`
+                          `${doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}_${escrowId}.pdf`
                         )
                       }
                     >

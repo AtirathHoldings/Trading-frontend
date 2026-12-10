@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
+import TradingPerformanceChart from '../../components/TradingPerformanceChart';
 import {
   MoreHorizontal,
   Search,
@@ -479,74 +480,41 @@ const EscrowDashboard: React.FC = () => {
           </div>
 
           {/* Escrow Value */}
-          <div className="e-chart-card" style={{ gridColumn: '1 / -1', background: '#080E24', borderColor: '#1E293B' }}>
-            <div className="e-chart-header">
-              <h3 className="e-chart-title" style={{ color: '#F8FAFC' }}>Escrow Value</h3>
-              <div className="e-area-filter">
+          <TradingPerformanceChart
+            title="Escrow Value"
+            subtitle={valueTimeframe}
+            formattedPrice={dashboard?.escrowValueTrend?.currentValueFormatted || '₹ 0'}
+            simplePoints={areaData.map((pt: any) => ({
+              label: String(pt.name || ''),
+              value: Number(pt.value ?? 0),
+            }))}
+            height={220}
+            style={{ gridColumn: '1 / -1' }}
+            footer={
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #1E293B' }}>
+                <span style={{ fontSize: '12px', color: '#94A3B8' }}>
+                  {parseTrendBadge(dashboard?.escrowValueTrend?.growth).text} vs last month
+                </span>
                 <select
                   value={valueTimeframe}
                   onChange={(e) => setValueTimeframe(e.target.value)}
-                  style={{ background: '#0F172A', color: '#F8FAFC', borderColor: '#1E293B' }}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid #334155',
+                    background: '#0F172A',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
                 >
                   <option value="This Month">This Month</option>
                   <option value="Last Month">Last Month</option>
                 </select>
               </div>
-            </div>
-            <div className="e-area-header">
-              <div
-                className="e-area-value"
-                style={{
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                  flexWrap: 'nowrap',
-                  width: '100%',
-                }}
-              >
-                <span style={{ fontSize: '20px', fontWeight: 700, whiteSpace: 'nowrap', color: '#F8FAFC' }}>
-                  {dashboard?.escrowValueTrend?.currentValueFormatted || '₹ 0'}
-                </span>
-                <span
-                  className="e-kpi-trend positive"
-                  style={{ fontSize: '12px', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
-                >
-                  <ArrowUp size={13} /> {parseTrendBadge(dashboard?.escrowValueTrend?.growth).text}{' '}
-                  <span style={{ fontWeight: 400, color: '#94A3B8' }}>vs last month</span>
-                </span>
-              </div>
-            </div>
-            <div className="e-chart-body" style={{ minHeight: '130px', marginTop: '20px', background: '#080E24', borderRadius: '10px' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={areaData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorVal" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
-                    dy={10}
-                  />
-                  <Tooltip />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#10b981"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorVal)"
-                    dot={renderCustomDot}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+            }
+          />
         </div>
 
         {/* Table Section */}

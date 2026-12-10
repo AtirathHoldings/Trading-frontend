@@ -11,6 +11,7 @@ import {
   AlertCircle,
   FileText,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 import '../../style/escrowsettlementstyle/fundescrow.css';
 import logoFull from '../../assets/images/logo-full.png';
@@ -36,6 +37,7 @@ const FundsEscrows: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [legalModal, setLegalModal] = useState<{ title: string; body: string } | null>(null);
 
   const loadPipeline = useCallback(async () => {
     setError(null);
@@ -246,8 +248,32 @@ const FundsEscrows: React.FC = () => {
               <span>→</span>
             </button>
             <div className="fe-terms">
-              By proceeding, you agree to our <a href="#">Terms of Service</a> and{' '}
-              <a href="#">Privacy Policy</a>.
+              By proceeding, you agree to our{' '}
+              <button
+                type="button"
+                onClick={() =>
+                  setLegalModal({
+                    title: 'Escrow Terms of Service',
+                    body: 'Payments submitted via our payment gateway are held safely in the designated AHIL transaction escrow until depository share lock and transfer verification succeed.',
+                  })
+                }
+                style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: '#0052ff', textDecoration: 'underline', cursor: 'pointer' }}
+              >
+                Terms of Service
+              </button>{' '}
+              and{' '}
+              <button
+                type="button"
+                onClick={() =>
+                  setLegalModal({
+                    title: 'Escrow Privacy Policy',
+                    body: 'Your payment authorization is handled directly via our encrypted payment gateway partners. AHIL never stores UPI PINs, banking passwords, or card CVVs.',
+                  })
+                }
+                style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: '#0052ff', textDecoration: 'underline', cursor: 'pointer' }}
+              >
+                Privacy Policy
+              </button>.
             </div>
           </div>
 
@@ -345,6 +371,70 @@ const FundsEscrows: React.FC = () => {
             </div>
           </div>
         </div>
+      {legalModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={legalModal.title}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+            zIndex: 1000,
+          }}
+          onClick={() => setLegalModal(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '14px',
+              maxWidth: '460px',
+              width: '100%',
+              padding: '24px',
+              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.2)',
+              border: '1px solid #e2e8f0',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>{legalModal.title}</h3>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', display: 'inline-flex' }}
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p style={{ margin: '0 0 18px 0', fontSize: '13.5px', lineHeight: 1.6, color: '#475569' }}>
+              {legalModal.body}
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                style={{
+                  backgroundColor: '#002266',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '8px 16px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );

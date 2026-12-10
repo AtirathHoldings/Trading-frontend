@@ -178,7 +178,7 @@ const FundsEscrowsShareTransfer: React.FC = () => {
                   href="#"
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate('/sharelock-status', { state: { escrowId } });
+                    navigate('/escrow/share-lock', { state: { escrowId } });
                   }}
                 >
                   View Lock Details

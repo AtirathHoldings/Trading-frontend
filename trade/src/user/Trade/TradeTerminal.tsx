@@ -12,7 +12,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import ReactApexChart from 'react-apexcharts';
+import TradingPerformanceChart from '../../components/TradingPerformanceChart';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Header from '../../components/Header';
 import logoIcon from '../../assets/images/logo-icon.png';
@@ -655,300 +655,70 @@ const TradeTerminal: React.FC = () => {
             </div>
 
             {activeChartTab === 'Price Chart' ? (
-              <div
-                className="mc-chart-card dark-theme terminal-price-chart-card"
-                style={{
-                  background: '#080E24',
-                  border: '1px solid #1E293B',
-                  borderRadius: '16px',
-                  padding: '1.25rem 1.5rem',
-                  marginTop: '12px',
-                  marginBottom: '8px',
-                  boxShadow: '0 10px 25px -5px rgba(8, 14, 36, 0.6)',
-                  color: '#F8FAFC',
-                }}
-              >
-                {/* Header Row */}
-                <div
-                  className="terminal-chart-header"
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '1rem',
-                    marginBottom: '1rem',
-                  }}
-                >
+              <TradingPerformanceChart
+                title="Share Price Chart"
+                subtitle={`${company?.companyName || ''} (${company?.symbol || selectedSymbol})`}
+                price={company?.currentPrice || 0}
+                changePercent={priceChangePercentage}
+                isPositive={isPositive}
+                seriesBundle={chartData}
+                chartType={chartType}
+                onChartTypeChange={setChartType}
+                timeframe={timeframe}
+                onTimeframeChange={setTimeframe}
+                height={380}
+                style={{ marginTop: '12px', marginBottom: '8px' }}
+                footer={
                   <div
-                    className="terminal-chart-header-left"
+                    className="chart-stats mt-3 terminal-chart-stats-grid"
                     style={{
+                      borderTop: '1px solid #1E293B',
+                      paddingTop: '12px',
                       display: 'flex',
-                      alignItems: 'center',
-                      gap: '1.25rem',
+                      justifyContent: 'space-between',
                       flexWrap: 'wrap',
+                      gap: '12px',
                     }}
                   >
-                    <div>
-                      <h3
-                        className="terminal-chart-title"
-                        style={{
-                          margin: 0,
-                          color: '#F8FAFC',
-                          fontSize: '1.25rem',
-                          fontWeight: 700,
-                        }}
-                      >
-                        Share Price Chart
-                      </h3>
-                      <span className="terminal-chart-subtitle" style={{ fontSize: '12px', color: '#94A3B8' }}>
-                        {company?.companyName} ({company?.symbol || selectedSymbol})
+                    <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Open</span>
+                      <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
+                        {formatWholeInr(company?.openPrice || company?.currentPrice || 0)}
                       </span>
                     </div>
-
-                    {/* Live Market Price & Change */}
-                    <div
-                      className="terminal-chart-price-badge"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'baseline',
-                        gap: '0.5rem',
-                        background: '#0F172A',
-                        padding: '0.35rem 0.75rem',
-                        borderRadius: '8px',
-                        border: '1px solid #1E293B',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: '1.15rem',
-                          fontWeight: 700,
-                          color: '#F8FAFC',
-                        }}
-                      >
-                        ₹ {company?.currentPrice?.toFixed(2) || '0.00'}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '0.85rem',
-                          fontWeight: 600,
-                          color: isPositive ? '#00E599' : '#FF3B30',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '2px',
-                        }}
-                      >
-                        {isPositive ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
-                        {isPositive ? '+' : ''}
-                        {priceChangePercentage.toFixed(2)}%
+                    <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>High</span>
+                      <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
+                        {formatWholeInr(company?.dayHigh || company?.currentPrice || 0)}
                       </span>
                     </div>
-
-                    {/* Chart Type Dropdown: All, Candlestick, Line, Bar */}
-                    <div className="terminal-chart-type-picker" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <label style={{ fontSize: '0.8rem', color: '#94A3B8', fontWeight: 500 }}>
-                        Type:
-                      </label>
-                      <select
-                        value={chartType}
-                        onChange={(e) =>
-                          setChartType(e.target.value as 'All' | 'Candlestick' | 'Line' | 'Bar')
-                        }
-                        style={{
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '6px',
-                          border: '1px solid #334155',
-                          background: '#0F172A',
-                          color: '#F8FAFC',
-                          fontWeight: 600,
-                          outline: 'none',
-                          cursor: 'pointer',
-                          fontSize: '0.85rem',
-                        }}
-                      >
-                        <option value="All">All</option>
-                        <option value="Candlestick">Candlestick</option>
-                        <option value="Line">Line</option>
-                        <option value="Bar">Bar</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Timeframe Tabs & Expand Button */}
-                  <div className="terminal-chart-timeframe-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div
-                      className="terminal-chart-timeframe-pills"
-                      style={{
-                        background: '#0F172A',
-                        padding: '3px',
-                        borderRadius: '8px',
-                        border: '1px solid #1E293B',
-                        display: 'flex',
-                        gap: '3px',
-                      }}
-                    >
-                      {['1D', '1W', '1M', '3M', '6M', '1Y', 'All'].map((pill) => (
-                        <button
-                          key={pill}
-                          onClick={() => setTimeframe(pill)}
-                          style={{
-                            padding: '4px 11px',
-                            borderRadius: '6px',
-                            border: 'none',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            background: timeframe === pill ? '#2563EB' : 'transparent',
-                            color: timeframe === pill ? '#FFFFFF' : '#94A3B8',
-                          }}
-                        >
-                          {pill}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      className="expand-btn"
-                      onClick={() => setIsChartExpanded(true)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: '#0F172A',
-                        border: '1px solid #1E293B',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        padding: '0.45rem',
-                        color: '#94A3B8',
-                        transition: 'all 0.2s',
-                        flexShrink: 0,
-                      }}
-                      title="Expand Price Chart"
-                    >
-                      <Maximize size={16} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Indicator Pills */}
-                <div
-                  className="terminal-chart-indicators-row"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1.25rem',
-                    flexWrap: 'wrap',
-                    padding: '0.4rem 0',
-                    borderTop: '1px solid #1E293B',
-                    borderBottom: '1px solid #1E293B',
-                    marginBottom: '0.75rem',
-                    fontSize: '0.8rem',
-                  }}
-                >
-                  <div className="terminal-chart-indicators-list" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', width: '100%' }}>
-                    {currentConfig.legendItems.map((item, idx) => (
-                      <span
-                        key={idx}
-                        className="terminal-indicator-item"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          color: '#94A3B8',
-                          fontWeight: 500,
-                          whiteSpace: 'nowrap',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <span
-                          className="terminal-indicator-dot"
-                          style={{
-                            width: '8px',
-                            height: '8px',
-                            borderRadius: '50%',
-                            backgroundColor: item.color,
-                            flexShrink: 0,
-                            display: 'inline-block',
-                          }}
-                        ></span>
-                        <span style={{ color: item.color, fontWeight: 600 }}>{item.label}</span>
+                    <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Low</span>
+                      <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
+                        {formatWholeInr(company?.dayLow || company?.currentPrice || 0)}
                       </span>
-                    ))}
+                    </div>
+                    <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Prev. Close</span>
+                      <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
+                        {formatWholeInr(company?.previousClose || company?.openPrice || company?.currentPrice || 0)}
+                      </span>
+                    </div>
+                    <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Volume</span>
+                      <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
+                        {formatIndianNumber(company?.volumeShares || 0)}
+                      </span>
+                    </div>
+                    <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Turnover</span>
+                      <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
+                        {formatWholeInr((company?.currentPrice || 0) * (company?.volumeShares || 0))}
+                      </span>
+                    </div>
                   </div>
-                </div>
-
-                {/* ApexChart Component */}
-                <div
-                  className="chart-container terminal-chart-plot-area"
-                  style={{
-                    height: 380,
-                    width: '100%',
-                    background: '#080E24',
-                    borderRadius: '10px',
-                    overflow: 'hidden',
-                    padding: 0,
-                  }}
-                >
-                  <ReactApexChart
-                    key={`terminal-${chartType}-${company?.companyId}-${timeframe}`}
-                    options={apexOptions}
-                    series={currentConfig.series as any}
-                    type={currentConfig.chartType}
-                    height="100%"
-                    width="100%"
-                  />
-                </div>
-
-                {/* Stats Row Underneath */}
-                <div
-                  className="chart-stats mt-3 terminal-chart-stats-grid"
-                  style={{
-                    borderTop: '1px solid #1E293B',
-                    paddingTop: '12px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                  }}
-                >
-                  <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Open</span>
-                    <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
-                      {formatWholeInr(company?.openPrice || company?.currentPrice || 0)}
-                    </span>
-                  </div>
-                  <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>High</span>
-                    <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
-                      {formatWholeInr(company?.dayHigh || company?.currentPrice || 0)}
-                    </span>
-                  </div>
-                  <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Low</span>
-                    <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
-                      {formatWholeInr(company?.dayLow || company?.currentPrice || 0)}
-                    </span>
-                  </div>
-                  <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Prev. Close</span>
-                    <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
-                      {formatWholeInr(company?.previousClose || company?.openPrice || company?.currentPrice || 0)}
-                    </span>
-                  </div>
-                  <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Volume</span>
-                    <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
-                      {formatIndianNumber(company?.volumeShares || 0)}
-                    </span>
-                  </div>
-                  <div className="cs-item" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span className="cs-label" style={{ color: '#94A3B8', fontSize: '11px' }}>Turnover</span>
-                    <span className="cs-val" style={{ color: '#F8FAFC', fontSize: '13px', fontWeight: 600 }}>
-                      {formatWholeInr((company?.currentPrice || 0) * (company?.volumeShares || 0))}
-                    </span>
-                  </div>
-                </div>
-              </div>
+                }
+              />
             ) : (
               <div style={{ padding: '20px 0' }}>
                 <div className="depth-legend" style={{ marginBottom: '12px' }}>
@@ -1415,93 +1185,6 @@ const TradeTerminal: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Chart Expanded Modal (Dark Navy Theme matching Market & Chart) */}
-      {isChartExpanded && company && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8, 14, 36, 0.85)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(6px)' }}>
-          <div style={{ backgroundColor: '#080E24', border: '1px solid #1E293B', borderRadius: '16px', width: '92%', maxWidth: '1300px', height: '85vh', padding: '1.75rem', display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)', color: '#F8FAFC' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-                <div>
-                  <h2 style={{ margin: 0, color: '#F8FAFC', fontSize: '1.5rem', fontWeight: 700 }}>Share Price Chart</h2>
-                  <p style={{ margin: '4px 0 0 0', color: '#94A3B8', fontSize: '0.85rem' }}>
-                    {company.companyName} ({company.symbol}) - Price & Volume Analysis
-                  </p>
-                </div>
-
-                {/* Live Market Price & Change */}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', background: '#0F172A', padding: '0.4rem 0.85rem', borderRadius: '8px', border: '1px solid #1E293B' }}>
-                  <span style={{ fontSize: '1.25rem', fontWeight: 700, color: '#F8FAFC' }}>
-                    ₹ {company.currentPrice?.toFixed(2) || '0.00'}
-                  </span>
-                  <span style={{ 
-                    fontSize: '0.9rem', 
-                    fontWeight: 600, 
-                    color: isPositive ? '#00E599' : '#FF3B30'
-                  }}>
-                    {isPositive ? '+' : ''}{priceChangePercentage.toFixed(2)}%
-                  </span>
-                </div>
-
-                {/* Dropdown: All, Candlestick, Line, Bar */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.85rem', color: '#94A3B8', fontWeight: 500 }}>Type:</label>
-                  <select 
-                    value={chartType} 
-                    onChange={(e) => setChartType(e.target.value as any)}
-                    style={{ padding: '0.45rem 0.9rem', borderRadius: '8px', border: '1px solid #334155', background: '#0F172A', color: '#F8FAFC', fontWeight: 600, outline: 'none', cursor: 'pointer', fontSize: '0.9rem' }}
-                  >
-                    <option value="All">All</option>
-                    <option value="Candlestick">Candlestick</option>
-                    <option value="Line">Line</option>
-                    <option value="Bar">Bar</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center' }}>
-                <div style={{ display: 'flex', gap: '0.25rem', background: '#0F172A', padding: '0.35rem', borderRadius: '10px', border: '1px solid #1E293B' }}>
-                  {['1D', '1W', '1M', '3M', '6M', '1Y', 'All'].map(pill => (
-                    <button 
-                      key={pill} 
-                      onClick={() => setTimeframe(pill)} 
-                      style={{ 
-                        border: 'none', 
-                        padding: '0.5rem 1.1rem', 
-                        borderRadius: '8px', 
-                        cursor: 'pointer', 
-                        background: timeframe === pill ? '#2563EB' : 'transparent', 
-                        fontWeight: 600, 
-                        color: timeframe === pill ? '#FFFFFF' : '#94A3B8', 
-                        fontSize: '0.85rem' 
-                      }} 
-                    >
-                      {pill}
-                    </button>
-                  ))}
-                </div>
-                <button 
-                  onClick={() => setIsChartExpanded(false)} 
-                  style={{ background: '#0F172A', border: '1px solid #334155', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#94A3B8', transition: 'all 0.2s' }}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-            
-            <div style={{ flex: 1, width: '100%', height: '100%', position: 'relative', background: '#080E24', borderRadius: '12px', overflow: 'hidden' }}>
-              <ReactApexChart 
-                key={`modal-${chartType}-${company.companyId}-${timeframe}`}
-                options={apexOptions}
-                series={currentConfig.series as any}
-                type={currentConfig.chartType}
-                height="100%"
-                width="100%"
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

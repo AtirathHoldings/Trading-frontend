@@ -59,24 +59,6 @@ const SettlementCompleted: React.FC = () => {
     }
   };
 
-  const handleViewTradeDetails = () => {
-    rememberSettlementId(settlementId);
-    const targetTradeId = summary?.tradeId ? String(summary.tradeId) : '';
-    const navState = {
-      tradeId: summary?.tradeId,
-      settlementId,
-      escrowId,
-    };
-
-    if (targetTradeId) {
-      navigate(`/portfolio/trade-details/${encodeURIComponent(targetTradeId)}`, {
-        state: navState,
-      });
-    } else {
-      navigate('/portfolio/trade-details', { state: navState });
-    }
-  };
-
   return (
     <div className="settlement-completed-container">
       <Header />
@@ -222,7 +204,13 @@ const SettlementCompleted: React.FC = () => {
               </div>
 
               <div className="sc-actions-row">
-                <button className="sc-btn sc-btn-primary" onClick={handleViewTradeDetails}>
+                <button
+                  className="sc-btn sc-btn-primary"
+                  onClick={() => {
+                    rememberSettlementId(settlementId);
+                    navigate('/escrow/details', { state: { settlementId, escrowId } });
+                  }}
+                >
                   <FileText size={16} /> View Trade Details
                 </button>
                 <button className="sc-btn sc-btn-outline" onClick={handleDownloadDocuments}>

@@ -648,6 +648,7 @@ const MemberDashboard: React.FC = () => {
                     className={`kpi-trend ${
                       dashboard?.portfolioChangePositive !== false ? 'positive' : 'negative'
                     }`}
+                    style={{ flexWrap: 'wrap', gap: '2px 4px' }}
                   >
                     <span className="trend-pct">
                       {dashboard?.portfolioChangePositive !== false ? (
@@ -657,7 +658,7 @@ const MemberDashboard: React.FC = () => {
                       )}
                       {dashboard?.formattedPortfolioChangePercentage ?? '+0.00%'}
                     </span>
-                    <span className="trend-sub">vs last month</span>
+                    <span className="trend-sub" style={{ fontSize: '0.68rem', whiteSpace: 'nowrap' }}>vs last month</span>
                   </div>
                 </div>
               </div>

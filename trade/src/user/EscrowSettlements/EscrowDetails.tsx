@@ -152,7 +152,7 @@ const EscrowDetails: React.FC = () => {
                   }}
                   onClick={() => {
                     setShowMoreMenu(false);
-                    navigate('/settlement-confirmation', { state: { escrowId } });
+                    navigate('/escrow/completed', { state: { escrowId } });
                   }}
                 >
                   Settlement Confirmation

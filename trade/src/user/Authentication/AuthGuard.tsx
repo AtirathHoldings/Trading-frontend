@@ -140,5 +140,13 @@ export const AdultTradingGuard: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   }
 
-  return <>{children}</>;
+  return <>{children ?? <Outlet />}</>;
+};
+
+export const AdminGuard: React.FC = () => {
+  const token = getStoredAccessToken();
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
 };

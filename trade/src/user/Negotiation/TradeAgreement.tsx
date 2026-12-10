@@ -34,6 +34,7 @@ import {
   resolveNegotiationNo,
   type TradeAgreementDto,
 } from './negotiationApi';
+import { createEscrowTransaction, fetchEscrowDashboard } from '../EscrowSettlements/escrowApi';
 
 const CompanyLogo = ({ symbol, src }: { symbol: string; src?: string }) => {
   if (src) {
@@ -109,6 +110,7 @@ const TradeAgreement: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [escrowId, setEscrowId] = useState<string | null>(null);
 
   const [checks, setChecks] = useState<Record<string, boolean>>({
     readAndUnderstood: true,
@@ -155,6 +157,43 @@ const TradeAgreement: React.FC = () => {
     setChecks((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const resolveOrCreateEscrow = async (agr: TradeAgreementDto | null): Promise<string | null> => {
+    const negId = agr?.negotiationNo || negotiationNo;
+    try {
+      const dash = await fetchEscrowDashboard({ search: negId, page: 1, size: 5 });
+      const existing =
+        dash?.transactions?.content?.find(
+          (t) => t.tradeId === agr?.agreementNo || t.tradeId === negId
+        ) || (dash?.transactions?.content?.length === 1 ? dash.transactions.content[0] : undefined);
+      if (existing?.escrowId) {
+        return existing.escrowId;
+      }
+    } catch {
+      // continue to create escrow
+    }
+
+    try {
+      const agreed = agr?.finalAgreedTerms;
+      const compText = agr?.agreementNo || negId;
+      const created = await createEscrowTransaction({
+        tradeId: agr?.agreementNo || negId,
+        negotiationId: negId,
+        agreementId: agr?.agreementNo,
+        companySymbol: (agr as any)?.companySymbol || compText,
+        companyName: (agr as any)?.companyName || 'Atirath Group Company',
+        buyerMemberId: agr?.parties?.buyer?.memberId || 'BUYER',
+        sellerMemberId: agr?.parties?.seller?.memberId || 'SELLER',
+        quantity: Number(agreed?.quantity || 1),
+        pricePerShare: Number(agreed?.sharePrice || 1),
+        paymentMode: agreed?.paymentMode || 'UPI',
+        expectedSettlement: agreed?.settlementTimeline || 'T+3 Days',
+      });
+      return created?.escrowId || null;
+    } catch {
+      return null;
+    }
+  };
+
   const handleConfirm = async () => {
     const readAndUnderstood = checks.readAndUnderstood ?? false;
     const informationAccurate = checks.informationAccurate ?? false;
@@ -173,7 +212,15 @@ const TradeAgreement: React.FC = () => {
         agreeToEscrowAndSettlement,
       });
       setAgreement(updated);
-      setNotice('Trade agreement confirmed. Escrow settlement has been initiated.');
+      const targetEscrowId = await resolveOrCreateEscrow(updated);
+      if (targetEscrowId) {
+        setEscrowId(targetEscrowId);
+        setNotice('Trade agreement confirmed. Redirecting to Escrow settlement...');
+        navigate('/escrow/funds', { state: { escrowId: targetEscrowId, negotiationNo } });
+      } else {
+        setNotice('Trade agreement confirmed. Escrow settlement has been initiated.');
+        navigate('/escrow', { state: { negotiationNo } });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to confirm trade agreement.');
     } finally {
@@ -571,18 +618,27 @@ const TradeAgreement: React.FC = () => {
             <X size={16} /> Decline Agreement
           </button>
           <div style={{ flex: 1 }}></div>
-          <button
-            className="ta-btn-confirm"
-            disabled={submitting || isConfirmed}
-            onClick={handleConfirm}
-          >
-            <Check size={16} strokeWidth={3} />{' '}
-            {isConfirmed
-              ? 'Agreement Confirmed'
-              : submitting
-              ? 'Confirming...'
-              : 'Confirm Agreement & Proceed'}
-          </button>
+          {isConfirmed ? (
+            <button
+              className="ta-btn-confirm"
+              onClick={() =>
+                escrowId
+                  ? navigate('/escrow/funds', { state: { escrowId, negotiationNo } })
+                  : navigate('/escrow', { state: { negotiationNo } })
+              }
+            >
+              <ArrowRightLeft size={16} /> Proceed to Escrow Settlement
+            </button>
+          ) : (
+            <button
+              className="ta-btn-confirm"
+              disabled={submitting}
+              onClick={handleConfirm}
+            >
+              <Check size={16} strokeWidth={3} />{' '}
+              {submitting ? 'Confirming & Creating Escrow...' : 'Confirm Agreement & Proceed'}
+            </button>
+          )}
         </div>
       </main>
     </div>

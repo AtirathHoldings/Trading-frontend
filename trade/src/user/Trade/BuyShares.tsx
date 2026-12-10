@@ -424,7 +424,7 @@ const BuyShares: React.FC = () => {
                 <span>{orderType === 'Lot' ? 'Quantity (Lots)' : 'Quantity (Shares)'}</span>
                 <span className="small-text" style={{ color: '#64748b' }}>
                   {orderSide === 'Buy'
-                    ? `Available Balance: ${formatWholeInr(snapshot?.userAvailableBalance)}`
+                    ? 'Payment: Paid in Escrow Phase'
                     : `Available Shares: ${formatIndianNumber(snapshot?.userAvailableShares)}`}
                 </span>
               </div>
@@ -905,6 +905,7 @@ const BuyShares: React.FC = () => {
               type="button"
               className="bs-btn-review"
               disabled={submitting}
+              aria-busy={submitting}
               style={{ backgroundColor: orderSide === 'Sell' ? '#ef4444' : '#2563eb' }}
               onClick={handleReviewOrder}
             >

@@ -601,6 +601,7 @@ const NegotiationDetails: React.FC = () => {
                   <button
                     className="nd-btn-send"
                     disabled={!messageText.trim() || sendingMsg}
+                    aria-busy={sendingMsg}
                     onClick={handleSendMessage}
                   >
                     <Send size={14} /> {sendingMsg ? 'Sending...' : 'Send'}
@@ -618,6 +619,7 @@ const NegotiationDetails: React.FC = () => {
               <button
                 className="nd-qa-btn accept"
                 disabled={actionBusy || actions?.canAccept === false}
+                aria-busy={actionBusy}
                 onClick={handleAccept}
               >
                 <div className="nd-qa-btn-icon">
@@ -648,6 +650,7 @@ const NegotiationDetails: React.FC = () => {
               <button
                 className="nd-qa-btn reject"
                 disabled={actionBusy || actions?.canReject === false}
+                aria-busy={actionBusy}
                 onClick={handleReject}
               >
                 <div className="nd-qa-btn-icon">
@@ -661,6 +664,7 @@ const NegotiationDetails: React.FC = () => {
               <button
                 className="nd-qa-btn call"
                 disabled={actionBusy || actions?.canRequestCall === false}
+                aria-busy={actionBusy}
                 onClick={handleRequestCall}
               >
                 <div className="nd-qa-btn-icon">

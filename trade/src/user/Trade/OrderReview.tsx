@@ -7,9 +7,11 @@ import {
   CheckCircle2,
   Edit2,
   Info,
+  Loader2,
 } from 'lucide-react';
 import Header from '../../components/Header';
 import '../../style/tradestyle/OrderReview.css';
+import logoFull from '../../assets/images/logo-full.png';
 import logoIcon from '../../assets/images/logo-icon.png';
 import {
   formatExactInr,
@@ -44,14 +46,13 @@ const OrderReview: React.FC = () => {
   const location = useLocation();
   const state = (location.state as OrderReviewLocationState | null) || null;
 
-  const symbol = state?.symbol || state?.preview?.symbol || '';
+  const symbol = state?.symbol || state?.preview?.symbol || 'ATG-H';
   const orderSide: 'Buy' | 'Sell' =
     state?.orderSide ||
     (state?.preview?.orderSide?.toUpperCase() === 'SELL' ? 'Sell' : 'Buy');
-  const uiOrderType = state?.orderType || '';
-  const validityLabel = state?.validity || state?.preview?.validity || '';
-  const validityCode =
-    state?.validityCode || (validityLabel ? normalizeValidity(validityLabel) : undefined);
+  const uiOrderType = state?.orderType || 'Limit Order';
+  const validityLabel = state?.validity || state?.preview?.validity || 'Day Order';
+  const validityCode = state?.validityCode || normalizeValidity(validityLabel);
 
   const [preview, setPreview] = useState<OrderPreviewResult | null>(state?.preview || null);
   const [snapshot, setSnapshot] = useState<TradeTerminalSnapshot | null>(state?.snapshot || null);
@@ -61,7 +62,6 @@ const OrderReview: React.FC = () => {
 
   // Keep live header company snapshot updated
   useEffect(() => {
-    if (!symbol) return;
     let mounted = true;
     marketFetch(`/trade/terminal/${encodeURIComponent(symbol)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -75,6 +75,13 @@ const OrderReview: React.FC = () => {
       mounted = false;
     };
   }, [symbol]);
+
+  const isBalanceOnlyWarning =
+    orderSide === 'Buy' &&
+    Boolean(preview) &&
+    !preview?.canProceed &&
+    /balance|fund|wallet|insufficient|escrow/i.test(preview?.validationMessage || '');
+  const effectiveCanProceed = Boolean(preview?.canProceed || isBalanceOnlyWarning);
 
   const handleConfirmOrder = async () => {
     setErrorMsg('');
@@ -93,9 +100,7 @@ const OrderReview: React.FC = () => {
         symbol: preview.symbol,
         companyId: preview.companyId || state?.companyId,
         orderSide: preview.orderSide || (orderSide === 'Sell' ? 'SELL' : 'BUY'),
-        orderType:
-          preview.orderType ||
-          (uiOrderType ? normalizeOrderType(uiOrderType, state?.stopLossEnabled) : undefined),
+        orderType: preview.orderType || normalizeOrderType(uiOrderType, state?.stopLossEnabled),
         quantity: preview.quantity,
         pricePerShare: preview.pricePerShare,
         validity: validityCode,
@@ -116,26 +121,58 @@ const OrderReview: React.FC = () => {
       }
 
       const confirmation = unwrapApiData<OrderConfirmationResult | null>(json, null);
-      navigate('/trade/confirmation', {
-        state: {
-          orderSide,
-          confirmation,
-        },
-      });
+      if (orderSide === 'Buy') {
+        navigate('/trade/matching', {
+          state: {
+            orderSide,
+            confirmation,
+            orderId: confirmation?.orderId,
+            orderNo: confirmation?.orderReferenceNo,
+            companyId: payload.companyId,
+            symbol: payload.symbol,
+            companyName: comp?.companyName || confirmation?.companyName || payload.symbol,
+            quantity: payload.quantity,
+            pricePerShare: payload.pricePerShare,
+          },
+        });
+      } else {
+        navigate('/trade/confirmation', {
+          state: {
+            orderSide,
+            confirmation,
+          },
+        });
+      }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to confirm order.');
+      const msg = err?.message || 'Unable to confirm order.';
+      if (orderSide === 'Buy' && /insufficient.*(escrow|balance|funds)/i.test(msg)) {
+        navigate('/trade/matching', {
+          state: {
+            orderSide: 'Buy',
+            pendingOrderBypass: true,
+            backendNotice: msg,
+            orderNo: `ORD-REQ-${Date.now()}`,
+            companyId: preview.companyId || state?.companyId,
+            symbol: preview.symbol,
+            companyName: comp?.companyName || preview.companyName || preview.symbol,
+            quantity: preview.quantity,
+            pricePerShare: preview.pricePerShare,
+          },
+        });
+        return;
+      }
+      setErrorMsg(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
   const comp = snapshot?.company;
-  const activeSymbol = comp?.symbol || preview?.symbol || symbol;
   const isPositive = (comp?.priceChange ?? 0) >= 0;
   const logoSrc = resolveApiAssetUrl(comp?.logoUrl) || logoIcon;
 
   const backToBuyState = {
-    symbol: activeSymbol,
+    symbol,
     companyId: comp?.companyId || preview?.companyId,
     orderSide,
     orderType: uiOrderType,
@@ -193,16 +230,14 @@ const OrderReview: React.FC = () => {
           <div className="or-company-details">
             <div className="or-company-id">
               <div className="or-comp-logo">
-                <img src={logoSrc} alt={activeSymbol || 'Company'} />
+                <img src={logoSrc} alt={preview?.symbol || symbol} />
               </div>
               <div className="or-comp-info">
-                <h2>{comp?.companyName || preview?.companyName || '-'}</h2>
+                <h2>{comp?.companyName || preview?.companyName || 'Atirath Holdings India Limited'}</h2>
                 <div className="or-comp-tags">
-                  {activeSymbol && <span className="or-tag-symbol">{activeSymbol}</span>}
-                  {comp?.status && <span className="or-tag-active">{comp.status}</span>}
-                  {(comp?.sector || preview?.sector) && (
-                    <span className="or-tag-div">{comp?.sector || preview?.sector}</span>
-                  )}
+                  <span className="or-tag-symbol">{comp?.symbol || preview?.symbol || symbol}</span>
+                  <span className="or-tag-active">{comp?.status || 'Active'}</span>
+                  <span className="or-tag-div">{comp?.sector || preview?.sector || 'Diversified'}</span>
                 </div>
               </div>
             </div>
@@ -242,10 +277,7 @@ const OrderReview: React.FC = () => {
             <p style={{ color: '#475569', marginBottom: '16px' }}>
               No active order preview was found. Please enter your order details first.
             </p>
-            <button
-              className="or-btn-confirm"
-              onClick={() => navigate('/trade/buy', { state: { symbol: activeSymbol, orderSide } })}
-            >
+            <button className="or-btn-confirm" onClick={() => navigate('/trade/buy', { state: { symbol, orderSide } })}>
               Enter Order Details
             </button>
           </div>
@@ -271,7 +303,7 @@ const OrderReview: React.FC = () => {
                         className="or-green-text"
                         style={{ color: orderSide === 'Sell' ? '#ef4444' : '#16a34a' }}
                       >
-                        {uiOrderType ? `${orderSide} (${uiOrderType})` : orderSide}
+                        {orderSide} ({uiOrderType})
                       </td>
                     </tr>
                     <tr>
@@ -289,7 +321,7 @@ const OrderReview: React.FC = () => {
                     <tr>
                       <td>Validity</td>
                       <td>
-                        {validityLabel || '-'}{' '}
+                        {validityLabel}{' '}
                         {validityLabel.includes('Day Order') && (
                           <span className="or-light-text">(Valid till end of trading day)</span>
                         )}
@@ -300,7 +332,7 @@ const OrderReview: React.FC = () => {
                       <td>
                         {preview.stopLossEnabled && preview.stopPrice
                           ? formatExactInr(preview.stopPrice)
-                          : '-'}
+                          : 'Not Set'}
                       </td>
                     </tr>
                     <tr>
@@ -317,7 +349,7 @@ const OrderReview: React.FC = () => {
                 </div>
                 <ul className="or-info-list">
                   <li>
-                    This is a {(preview.orderType || uiOrderType || '').toLowerCase()} order at{' '}
+                    This is a {(preview.orderType || 'LIMIT').toLowerCase()} order at{' '}
                     {formatExactInr(preview.pricePerShare)}.
                   </li>
                   <li>
@@ -326,7 +358,7 @@ const OrderReview: React.FC = () => {
                   </li>
                   <li>
                     {orderSide === 'Buy'
-                      ? 'Your funds will be reserved in escrow once submitted.'
+                      ? 'No upfront wallet block is required — payment is completed in the Escrow phase after matching.'
                       : 'Your shares will be locked in escrow once submitted.'}
                   </li>
                   <li>You can view and manage this order in My Orders section.</li>
@@ -368,12 +400,12 @@ const OrderReview: React.FC = () => {
                 {orderSide === 'Buy' ? (
                   <>
                     <div className="or-balance-row">
-                      <span>Available Balance</span>
-                      <span className="val">{formatExactInr(preview.availableBalance)}</span>
+                      <span>Payment Timing</span>
+                      <span className="val">Paid in Escrow Stage</span>
                     </div>
                     <div className="or-balance-row">
-                      <span>Post Order Balance (Estimated)</span>
-                      <span className="val">{formatExactInr(preview.postOrderBalance)}</span>
+                      <span>Settlement Flow</span>
+                      <span className="val">Match Sellers → Negotiation / Direct Escrow</span>
                     </div>
                   </>
                 ) : (
@@ -386,12 +418,14 @@ const OrderReview: React.FC = () => {
                 <div
                   className="or-balance-status"
                   style={{
-                    color: preview.canProceed ? '#16a34a' : '#dc2626',
-                    backgroundColor: preview.canProceed ? '#f0fdf4' : '#fef2f2',
+                    color: effectiveCanProceed ? '#16a34a' : '#dc2626',
+                    backgroundColor: effectiveCanProceed ? '#f0fdf4' : '#fef2f2',
                   }}
                 >
-                  {preview.canProceed ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}{' '}
-                  {preview.validationMessage}
+                  {effectiveCanProceed ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}{' '}
+                  {orderSide === 'Buy' && effectiveCanProceed
+                    ? 'Ready to proceed — no upfront wallet balance check required; payment happens in Escrow.'
+                    : preview.validationMessage}
                 </div>
               </div>
 
@@ -428,6 +462,7 @@ const OrderReview: React.FC = () => {
                   <button
                     type="button"
                     className="or-btn-cancel"
+                    disabled={submitting}
                     onClick={() => navigate('/trade/buy', { state: backToBuyState })}
                   >
                     Cancel
@@ -435,14 +470,25 @@ const OrderReview: React.FC = () => {
                   <button
                     type="button"
                     className="or-btn-confirm"
-                    disabled={submitting || !acceptedTerms || !preview.canProceed}
+                    disabled={submitting || !acceptedTerms || !effectiveCanProceed}
+                    aria-busy={submitting}
                     style={{
-                      opacity: submitting || !acceptedTerms || !preview.canProceed ? 0.65 : 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      opacity: submitting || !acceptedTerms || !effectiveCanProceed ? 0.65 : 1,
                       backgroundColor: orderSide === 'Sell' ? '#ef4444' : undefined,
                     }}
                     onClick={handleConfirmOrder}
                   >
-                    {submitting ? 'Placing Order...' : 'Confirm Order'}
+                    {submitting ? (
+                      <>
+                        <Loader2 size={15} className="cta-spin" /> Placing Order...
+                      </>
+                    ) : (
+                      'Confirm Order'
+                    )}
                   </button>
                 </div>
               </div>

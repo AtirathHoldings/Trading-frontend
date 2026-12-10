@@ -221,12 +221,6 @@ const Settings: React.FC = () => {
     <div className="settings-container">
       <Header />
       <main className="settings-main">
-        <div className="breadcrumb">
-          <span>Profile &amp; Settings</span>
-          <ChevronRight size={14} />
-          <span style={{ color: '#0F172A', fontWeight: 500 }}>Settings</span>
-        </div>
-
         <div className="settings-header-area">
           <h1>Settings</h1>
           <p>Manage your general account settings, preferences, appearance, privacy and data.</p>
@@ -271,28 +265,19 @@ const Settings: React.FC = () => {
             <button className={`s-tab ${activeTab === 'General' ? 'active' : ''}`} onClick={() => setActiveTab('General')}>
               <SettingsIcon size={16} /> General
             </button>
-            <button className={`s-tab ${activeTab === 'Privacy' ? 'active' : ''}`} onClick={() => setActiveTab('Privacy')}>
-              <Shield size={16} /> Privacy
-            </button>
             <button className={`s-tab ${activeTab === 'Appearance' ? 'active' : ''}`} onClick={() => setActiveTab('Appearance')}>
               <Palette size={16} /> Appearance
             </button>
-            <button className={`s-tab ${activeTab === 'Language & Region' ? 'active' : ''}`} onClick={() => setActiveTab('Language & Region')}>
-              <Globe size={16} /> Language &amp; Region
-            </button>
             <button className={`s-tab ${activeTab === 'Data & Export' ? 'active' : ''}`} onClick={() => setActiveTab('Data & Export')}>
               <Database size={16} /> Data &amp; Export
-            </button>
-            <button className={`s-tab ${activeTab === 'Account Actions' ? 'active' : ''}`} onClick={() => setActiveTab('Account Actions')}>
-              <AlertTriangle size={16} /> Account Actions
             </button>
           </div>
         </div>
 
         <div className="settings-content-grid">
-          <div className="settings-left-col">
+          <div className="settings-left-col" style={{ gridColumn: '1 / -1' }}>
             {(activeTab === 'General' || activeTab === 'Privacy') && (
-              <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', alignItems: 'start' }}>
                 <div className="settings-card">
                   <div className="settings-card-header">
                     <div className="settings-card-title">
@@ -439,10 +424,10 @@ const Settings: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              </>
+              </div>
             )}
 
-            {(activeTab === 'Appearance' || activeTab === 'General') && (
+            {activeTab === 'Appearance' && (
               <div className="settings-card">
                 <div className="settings-card-header" style={{ marginBottom: '12px' }}>
                   <div className="settings-card-title">
@@ -478,9 +463,8 @@ const Settings: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
 
-          <div className="settings-right-col">
+            {activeTab === 'Language & Region' && (
             <div className="right-card">
               <div className="right-card-header">
                 <Globe size={18} color="#1A56DB" />
@@ -521,7 +505,9 @@ const Settings: React.FC = () => {
                 </select>
               </div>
             </div>
+            )}
 
+            {activeTab === 'Data & Export' && (
             <div className="right-card">
               <div className="right-card-header">
                 <Database size={18} color="#1A56DB" />
@@ -561,50 +547,8 @@ const Settings: React.FC = () => {
                 </button>
               </div>
             </div>
+            )}
 
-            <div className="right-card">
-              <div className="right-card-header">
-                <AlertTriangle size={18} color="#DC2626" />
-                <div className="right-card-title">
-                  <h4>Account Actions</h4>
-                  <p>Manage your active sessions and security settings.</p>
-                </div>
-              </div>
-
-              <div className="action-card-row">
-                <div className="action-icon" style={{ background: '#FFF7ED', color: '#EA580C' }}>
-                  <LogOut size={16} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <h5 style={{ margin: '0 0 2px', fontSize: '13.5px', color: '#0F172A' }}>
-                    Logout Other Devices
-                  </h5>
-                  <p style={{ margin: 0, fontSize: '12px', color: '#64748B' }}>
-                    Revoke access on all other active sessions.
-                  </p>
-                </div>
-                <button className="btn-danger-outline" onClick={() => void handleTerminateOtherSessions()}>
-                  Logout All
-                </button>
-              </div>
-
-              <div className="action-card-row">
-                <div className="action-icon" style={{ background: '#FEF2F2', color: '#DC2626' }}>
-                  <Shield size={16} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <h5 style={{ margin: '0 0 2px', fontSize: '13.5px', color: '#0F172A' }}>
-                    Security &amp; 2FA Settings
-                  </h5>
-                  <p style={{ margin: 0, fontSize: '12px', color: '#64748B' }}>
-                    Update your password or manage two-factor authentication.
-                  </p>
-                </div>
-                <button className="btn-danger-solid" onClick={() => navigate('/security')}>
-                  Manage
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </main>

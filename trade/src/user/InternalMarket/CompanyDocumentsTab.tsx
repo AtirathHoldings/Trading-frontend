@@ -156,8 +156,8 @@ const resolveDocFileType = (doc: CompanyDocumentItem): string => {
 const CompanyDocumentsTab: React.FC<CompanyDocumentsTabProps> = ({ companyId, symbol, companyOverview }) => {
   const location = useLocation();
 
-  const targetCompanyId = companyId || Number(location.state?.companyId) || 3;
-  const targetSymbol = symbol || location.state?.symbol || 'ATG-H';
+  const targetCompanyId = companyId || Number(location.state?.companyId) || 0;
+  const targetSymbol = symbol || location.state?.symbol || '';
 
   // API State
   const [documents, setDocuments] = useState<CompanyDocumentItem[]>(companyOverview?.documents || []);
@@ -324,20 +324,9 @@ const CompanyDocumentsTab: React.FC<CompanyDocumentsTabProps> = ({ companyId, sy
           return;
         }
       } catch (err) {
-        console.warn('Backend document download fallback triggered:', err);
+        console.error('Backend document download failed:', err);
       }
     }
-
-    const content = `ATIRATH GROUP INTERNAL MARKET - OFFICIAL DISCLOSURE\n\nCompany: ${targetSymbol}\nDocument: ${doc.name || doc.documentName || 'Document'}\nCategory: ${doc.category || doc.documentType || 'Corporate Filing'}\nDate: ${formatDocDate(doc)}\nStatus: DIGITALLY VERIFIED\nVerification Timestamp: ${new Date().toISOString()}\n`;
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = `${baseName}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(blobUrl);
   };
 
   return (

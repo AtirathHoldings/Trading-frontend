@@ -256,7 +256,7 @@ const TradeTerminal: React.FC = () => {
             tickAmount: 6,
             labels: {
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`,
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : ''),
             },
           },
           { seriesName: 'Volume', show: false, min: 0, max: maxVolume * 4.5 },
@@ -289,7 +289,7 @@ const TradeTerminal: React.FC = () => {
             tickAmount: 6,
             labels: {
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`,
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : ''),
             },
           },
           { seriesName: 'Volume', show: false, min: 0, max: maxVolume * 4.5 },
@@ -320,7 +320,7 @@ const TradeTerminal: React.FC = () => {
             tickAmount: 6,
             labels: {
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`,
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : ''),
             },
           },
         ],
@@ -381,6 +381,7 @@ const TradeTerminal: React.FC = () => {
       background: '#080E24',
     },
     theme: { mode: 'dark' as const },
+    dataLabels: { enabled: false },
     stroke: currentConfig.stroke as any,
     plotOptions: {
       candlestick: {
@@ -414,7 +415,8 @@ const TradeTerminal: React.FC = () => {
     colors: currentConfig.colors,
     tooltip: {
       theme: 'dark' as const,
-      shared: true,
+      shared: currentConfig.chartType !== 'bar',
+      intersect: false,
       x: { format: 'dd MMM yyyy, HH:mm' },
       y: {
         formatter: (val: number) =>
@@ -487,13 +489,21 @@ const TradeTerminal: React.FC = () => {
     1
   );
   const logoSrc = resolveApiAssetUrl(comp?.logoUrl) || logoIcon;
-  const nowDisplay = new Date().toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const formatLiveTime = () =>
+    new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  const [nowDisplay, setNowDisplay] = useState<string>(formatLiveTime);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowDisplay(formatLiveTime()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <div className="trade-terminal-page">
@@ -641,20 +651,6 @@ const TradeTerminal: React.FC = () => {
                 onClick={() => setActiveChartTab('Depth Chart')}
               >
                 Depth Chart
-              </button>
-              <button
-                className="chart-tab"
-                onClick={() =>
-                  navigate('/company-details', {
-                    state: {
-                      companyId: comp?.companyId,
-                      symbol: comp?.symbol || selectedSymbol,
-                      activeTab: 'Overview',
-                    },
-                  })
-                }
-              >
-                Company Info
               </button>
             </div>
 
@@ -1223,9 +1219,9 @@ const TradeTerminal: React.FC = () => {
                   <span className="available-text">
                     {orderType === 'Lot'
                       ? `1 Lot = ${LOT_SIZE} Shares`
-                      : orderSide === 'Buy'
-                      ? `Available Balance: ${formatWholeInr(snapshot?.userAvailableBalance)}`
-                      : `Available Shares: ${formatIndianNumber(snapshot?.userAvailableShares)}`}
+                      : orderSide === 'Sell'
+                      ? `Available Shares: ${formatIndianNumber(snapshot?.userAvailableShares)}`
+                      : ''}
                   </span>
                 </div>
                 <div className="input-with-icon">
@@ -1288,12 +1284,6 @@ const TradeTerminal: React.FC = () => {
 
               <div className="order-summary-box">
                 <div className="summary-row">
-                  <span>Available Balance</span>
-                  <span className="text-right font-medium">
-                    {formatWholeInr(snapshot?.userAvailableBalance)}
-                  </span>
-                </div>
-                <div className="summary-row">
                   <span>Estimated Charges (₹)</span>
                   <span className="text-right">{estimatedChargesNum.toFixed(2)}</span>
                 </div>
@@ -1332,7 +1322,7 @@ const TradeTerminal: React.FC = () => {
                   View All <ArrowRight size={14} />
                 </a>
               </div>
-              <table className="data-table">
+              <table className="data-table" style={{ height: 'auto', flex: 'none' }}>
                 <thead>
                   <tr>
                     <th>Time</th>
@@ -1423,34 +1413,6 @@ const TradeTerminal: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Footer Insight */}
-        <div className="market-insight-banner">
-          <div className="insight-content">
-            <Lightbulb size={20} className="insight-icon" />
-            <span className="insight-label">Market Insight</span>
-            <span className="insight-text">
-              {snapshot?.marketInsight ||
-                `${normalizeOrderType(orderType)} pricing & order book monitoring enabled for ${selectedSymbol}.`}
-            </span>
-          </div>
-          <a
-            href="#"
-            className="view-analysis-link"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/company-details', {
-                state: {
-                  companyId: comp?.companyId,
-                  symbol: comp?.symbol || selectedSymbol,
-                  activeTab: 'Fundamentals',
-                },
-              });
-            }}
-          >
-            View Analysis <ArrowRight size={14} />
-          </a>
         </div>
       </div>
 

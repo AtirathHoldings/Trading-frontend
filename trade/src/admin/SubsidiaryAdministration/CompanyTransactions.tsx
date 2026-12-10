@@ -215,7 +215,7 @@ const CompanyTransactions: React.FC = () => {
       counterparty: 'Ramesh Kumar',
       status: 'Rejected',
       paymentMode: 'Bank Transfer',
-      referenceNo: 'REJ-TR-2026-019',
+      referenceNo: '',
       approvedBy: 'Compliance Officer',
       approvedOn: '05 Aug 2026, 01:10 PM',
       remarks: 'Transfer rejected due to lock-in restriction on promoter quota shares.'
@@ -530,41 +530,49 @@ const CompanyTransactions: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredTransactions.map((item, idx) => {
-                    const isSelected = selectedTxnId === item.id;
-                    const typeClass = getTypeBadgeClass(item.type);
-                    const statusClass = getStatusBadgeClass(item.status);
+                  {filteredTransactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No transactions found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredTransactions.map((item, idx) => {
+                      const isSelected = selectedTxnId === item.id;
+                      const typeClass = getTypeBadgeClass(item.type);
+                      const statusClass = getStatusBadgeClass(item.status);
 
-                    return (
-                      <tr 
-                        key={item.id} 
-                        className={`${isSelected ? 'selected-row' : ''}`}
-                        onClick={() => {
-                          setSelectedTxnId(item.id);
-                          if (!isDetailsOpen) setIsDetailsOpen(true);
-                        }}
-                      >
-                        <td className="ctx-td-num">{idx + 1}</td>
-                        <td className="ctx-id-text">{item.transactionId}</td>
-                        <td>
-                          <span className={`ctx-type-badge ${typeClass}`}>
-                            <FileText size={10} />
-                            <span>{item.type}</span>
-                          </span>
-                        </td>
-                        <td>{item.date}</td>
-                        <td>{item.shares}</td>
-                        <td>{item.value}</td>
-                        <td>{item.pricePerShare}</td>
-                        <td style={{ fontWeight: 500, color: '#0f172a' }}>{item.counterparty}</td>
-                        <td>
-                          <span className={`ctx-status-pill-badge ${statusClass}`}>
-                            {item.status}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      return (
+                        <tr 
+                          key={item.id} 
+                          className={`${isSelected ? 'selected-row' : ''}`}
+                          onClick={() => {
+                            setSelectedTxnId(item.id);
+                            if (!isDetailsOpen) setIsDetailsOpen(true);
+                          }}
+                        >
+                          <td className="ctx-td-num">{idx + 1}</td>
+                          <td className="ctx-id-text">{item.transactionId}</td>
+                          <td>
+                            <span className={`ctx-type-badge ${typeClass}`}>
+                              <FileText size={10} />
+                              <span>{item.type}</span>
+                            </span>
+                          </td>
+                          <td>{item.date}</td>
+                          <td>{item.shares}</td>
+                          <td>{item.value}</td>
+                          <td>{item.pricePerShare}</td>
+                          <td style={{ fontWeight: 500, color: '#0f172a' }}>{item.counterparty}</td>
+                          <td>
+                            <span className={`ctx-status-pill-badge ${statusClass}`}>
+                              {item.status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -572,7 +580,7 @@ const CompanyTransactions: React.FC = () => {
             {/* Table Footer */}
             <div className="ctx-table-footer">
               <div>
-                Showing 1 to {filteredTransactions.length} of 156 transactions
+                Showing {filteredTransactions.length === 0 ? 0 : 1} to {filteredTransactions.length} of {transactionsList.length} transactions
               </div>
 
               <div className="ctx-pagination-controls">

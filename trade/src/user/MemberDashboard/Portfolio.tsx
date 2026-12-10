@@ -192,11 +192,7 @@ const Portfolio: React.FC = () => {
             ...result,
             valueTrend: result.valueTrend || result.performanceSeries || [],
             allocationByCompany: result.allocationByCompany || result.allocationSlices || [],
-            assetBreakdown: result.assetBreakdown || [
-              { label: 'Listed Equity', percentage: 70, formattedValue: result.formattedPortfolioValue || '₹ 0', color: '#2563eb' },
-              { label: 'Unlisted Equity', percentage: 20, formattedValue: '₹ 0', color: '#10b981' },
-              { label: 'Escrow Cash', percentage: 10, formattedValue: result.formattedEscrowAvailableBalance || '₹ 0', color: '#f59e0b' },
-            ],
+            assetBreakdown: result.assetBreakdown || [],
             returnSummary: result.returnSummary || [
               { label: 'Total Invested', value: result.investedAmount || 0, formattedValue: result.formattedInvestedAmount || '₹ 0', isPositive: true },
               { label: 'Net Gain/Loss', value: result.totalGainLoss || 0, formattedValue: result.formattedTotalGainLoss || '₹ 0', isPositive: result.gainLossPositive !== false },
@@ -295,10 +291,6 @@ const Portfolio: React.FC = () => {
               <p>Track your investments, performance and allocation across Atirath Group companies.</p>
             </div>
             <div className="portfolio-header-actions">
-              <div className="date-string">
-                <div className="date-dot"></div>
-                {overview?.asOfFormatted ?? 'Live'}
-              </div>
               <button
                 type="button"
                 className="export-btn"
@@ -328,7 +320,7 @@ const Portfolio: React.FC = () => {
                 >
                   {overview?.portfolioChangePositive !== false ? '↑' : '↓'}{' '}
                   {overview?.formattedPortfolioChangePercentage ?? '+0.00%'}{' '}
-                  <span className="p-kpi-vs">vs previous close</span>
+                  <span className="p-kpi-vs">vs. last month</span>
                 </span>
               </div>
             </div>
@@ -386,26 +378,31 @@ const Portfolio: React.FC = () => {
 
           {/* Charts Row */}
           <div className="charts-row-portfolio">
-            <div className="stats-card performance-chart">
+            <div className="stats-card performance-chart" style={{ background: '#080E24', borderColor: '#1E293B' }}>
               <div
                 className="stats-card top-header"
-                style={{ padding: 0, boxShadow: 'none', border: 'none' }}
+                style={{ padding: 0, boxShadow: 'none', border: 'none', background: 'transparent' }}
               >
-                <h3>Portfolio Value Trend</h3>
-                <div className="time-filters">
+                <h3 style={{ color: '#F8FAFC' }}>Portfolio Value Trend</h3>
+                <div className="time-filters" style={{ background: '#0F172A', border: '1px solid #1E293B' }}>
                   {TIME_FILTERS.map((tf) => (
                     <button
                       type="button"
                       key={tf.key}
                       className={timeFilter === tf.key ? 'active' : ''}
                       onClick={() => handlePeriodChange(tf.key)}
+                      style={{
+                        color: timeFilter === tf.key ? '#FFFFFF' : '#94A3B8',
+                        background: timeFilter === tf.key ? '#2563EB' : '#0F172A',
+                        borderColor: '#1E293B',
+                      }}
                     >
                       {tf.label}
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="chart-container" style={{ height: '240px', marginTop: '16px' }}>
+              <div className="chart-container" style={{ height: '240px', marginTop: '16px', background: '#080E24', borderRadius: '10px' }}>
                 {performanceData.length === 0 ? (
                   <div
                     style={{
@@ -452,12 +449,12 @@ const Portfolio: React.FC = () => {
                           <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
                       <XAxis
                         dataKey="name"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fill: '#64748b', fontSize: 12 }}
+                        tick={{ fill: '#94A3B8', fontSize: 12 }}
                         dy={10}
                       />
                       <YAxis
@@ -699,7 +696,7 @@ const Portfolio: React.FC = () => {
                 >
                   <h3>Top Gainers</h3>
                   <Link
-                    to="/group-companies"
+                    to="/top-gainers"
                     style={{
                       fontSize: '13px',
                       color: '#3b82f6',
@@ -799,7 +796,7 @@ const Portfolio: React.FC = () => {
                 >
                   <h3>Top Losers</h3>
                   <Link
-                    to="/group-companies"
+                    to="/top-losers"
                     style={{
                       fontSize: '13px',
                       color: '#3b82f6',
@@ -891,30 +888,6 @@ const Portfolio: React.FC = () => {
                   )}
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* Bottom Promo Banner */}
-          <div className="portfolio-bottom-banner" style={{ marginTop: '8px' }}>
-            <div className="banner-text-content">
-              <h2>Diversified Growth within the Atirath Group</h2>
-              <p>Invest in People. Invest in Businesses. Invest in a Better Tomorrow.</p>
-            </div>
-            <div className="banner-actions">
-              <div className="banner-logo">
-                <img
-                  src={logoFull}
-                  alt="Atirath Group"
-                  style={{ height: '48px', objectFit: 'contain' }}
-                />
-              </div>
-              <button
-                type="button"
-                className="explore-btn"
-                onClick={() => navigate('/group-companies')}
-              >
-                Explore Opportunities <ArrowRight size={16} />
-              </button>
             </div>
           </div>
         </div>

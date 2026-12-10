@@ -42,6 +42,7 @@ interface SubsidiaryData {
   settlementValue: string;
   openOrders: number;
   pendingApprovals: number;
+  activities?: any[];
 }
 
 const emptyCompany: SubsidiaryData = {
@@ -62,7 +63,8 @@ const emptyCompany: SubsidiaryData = {
   tradeValue: '-',
   settlementValue: '-',
   openOrders: 0,
-  pendingApprovals: 0
+  pendingApprovals: 0,
+  activities: []
 };
 
 type ActiveTab =
@@ -104,7 +106,8 @@ const SubsidiaryCompanyDetail: React.FC = () => {
           tradeValue: data.totalTradeValue || data.tradeValue || '-',
           settlementValue: data.settlementValue || '-',
           openOrders: data.openOrders || 0,
-          pendingApprovals: data.pendingApprovals || 0
+          pendingApprovals: data.pendingApprovals || 0,
+          activities: Array.isArray(data.activities) ? data.activities : (Array.isArray(data.recentActivities) ? data.recentActivities : [])
         });
       }
     });
@@ -490,56 +493,26 @@ const SubsidiaryCompanyDetail: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>16 Sep 2026, 11:20 AM</td>
-                        <td>New trade order created</td>
-                        <td>Ramesh Kumar</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className="scd-badge-completed">
-                            <CheckCircle2 size={11} /> Completed
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>15 Sep 2026, 04:15 PM</td>
-                        <td>Settlement processed</td>
-                        <td>System</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className="scd-badge-completed">
-                            <CheckCircle2 size={11} /> Completed
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>14 Sep 2026, 10:30 AM</td>
-                        <td>New member added</td>
-                        <td>Farm Vantara</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className="scd-badge-completed">
-                            <CheckCircle2 size={11} /> Completed
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>12 Sep 2026, 05:45 PM</td>
-                        <td>Document updated</td>
-                        <td>Atirath Technologies</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className="scd-badge-completed">
-                            <CheckCircle2 size={11} /> Completed
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>11 Sep 2026, 09:20 AM</td>
-                        <td>KYC verified</td>
-                        <td>Compliance Team</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className="scd-badge-completed">
-                            <CheckCircle2 size={11} /> Completed
-                          </span>
-                        </td>
-                      </tr>
+                      {company.activities && company.activities.length > 0 ? (
+                        company.activities.map((act: any, idx: number) => (
+                          <tr key={idx}>
+                            <td>{act.dateTime || act.date || '-'}</td>
+                            <td>{act.activity || act.description || '-'}</td>
+                            <td>{act.performedBy || act.by || '-'}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="scd-badge-completed">
+                                <CheckCircle2 size={11} /> {act.status || 'Completed'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={4} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                            No recent activities found
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>

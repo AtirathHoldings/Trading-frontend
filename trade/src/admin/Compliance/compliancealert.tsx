@@ -31,238 +31,6 @@ interface ComplianceAlertItem {
   riskIndicators?: string[];
 }
 
-const mockAlerts: ComplianceAlertItem[] = [
-  {
-    id: 1,
-    alertId: 'AL-2026-001',
-    dateTime: '29 Sep 2026, 11:20 AM',
-    entity: 'Atirath Traders',
-    alertType: 'Large Share Transfer',
-    riskLevel: 'High',
-    status: 'Open',
-    description: 'Unusual large share transfer detected (₹ 5.2 Cr)',
-    detectionSource: 'Transaction Monitoring',
-    longDescription: 'Unusual large share transfer detected (₹ 5.2 Cr) which is 3x higher than average transaction size.',
-    investor: 'Rakesh Mehta',
-    fromEntity: 'Sunrise Ventures Pvt Ltd',
-    toEntity: 'Global Agri Fund',
-    shares: '5,20,00,000',
-    amount: '₹ 5,20,00,000',
-    transactionDate: '28 Sep 2026',
-    referenceNo: 'TXN-2026-4587',
-    riskIndicators: [
-      'Transaction amount significantly higher than average',
-      'Investor flagged for enhanced due diligence',
-      'Transfer outside usual trading pattern'
-    ]
-  },
-  {
-    id: 2,
-    alertId: 'AL-2026-002',
-    dateTime: '28 Sep 2026, 04:15 PM',
-    entity: 'Farm Vantara',
-    alertType: 'Investor KYC Expiry',
-    riskLevel: 'Medium',
-    status: 'In Progress',
-    description: 'Investor KYC due for renewal in 7 days',
-    detectionSource: 'KYC Expiry Tracker',
-    longDescription: 'Investor identity documents and PAN verification need re-validation before statutory cutoff.',
-    investor: 'Priya Sharma',
-    fromEntity: 'Farm Vantara Pvt Ltd',
-    toEntity: 'Self / Direct Holding',
-    shares: '12,50,000',
-    amount: '₹ 25,00,000',
-    transactionDate: '27 Sep 2026',
-    referenceNo: 'KYC-2026-8819',
-    riskIndicators: [
-      'Mandatory periodic re-verification overdue in 7 days',
-      'Pending updated address proof submission'
-    ]
-  },
-  {
-    id: 3,
-    alertId: 'AL-2026-003',
-    dateTime: '27 Sep 2026, 10:30 AM',
-    entity: 'Atirath Holdings',
-    alertType: 'Restricted User Activity',
-    riskLevel: 'High',
-    status: 'Open',
-    description: 'User attempted trade beyond assigned limits',
-    detectionSource: 'Access Control Gateway',
-    longDescription: 'Designated insider account attempted unpermitted trade window execution.',
-    investor: 'Kiran Verma',
-    fromEntity: 'Atirath Holdings Ltd',
-    toEntity: 'Internal Book',
-    shares: '4,00,000',
-    amount: '₹ 80,00,000',
-    transactionDate: '27 Sep 2026',
-    referenceNo: 'SEC-2026-9021',
-    riskIndicators: [
-      'Trading window closure blackout violation attempt',
-      'Role privileges exceeded threshold'
-    ]
-  },
-  {
-    id: 4,
-    alertId: 'AL-2026-004',
-    dateTime: '26 Sep 2026, 02:45 PM',
-    entity: 'Atirath Technologies',
-    alertType: 'Suspicious Transaction',
-    riskLevel: 'High',
-    status: 'Investigating',
-    description: 'Abnormal trading pattern detected',
-    detectionSource: 'AI Pattern Engine',
-    longDescription: 'Rapid successive order placement and cancel cycle detected within 90 seconds.',
-    investor: 'Alpha Growth Fund',
-    fromEntity: 'Atirath Technologies Ltd',
-    toEntity: 'Secondary Market Pool',
-    shares: '15,00,000',
-    amount: '₹ 2,10,00,000',
-    transactionDate: '26 Sep 2026',
-    referenceNo: 'TXN-2026-3390',
-    riskIndicators: [
-      'Spoofing pattern threshold exceeded',
-      'Rapid order velocity anomaly'
-    ]
-  },
-  {
-    id: 5,
-    alertId: 'AL-2026-005',
-    dateTime: '25 Sep 2026, 11:10 AM',
-    entity: 'Others',
-    alertType: 'Document Missing',
-    riskLevel: 'Low',
-    status: 'Open',
-    description: 'Annual compliance certificate not submitted',
-    detectionSource: 'Filings Registry',
-    longDescription: 'Annual board compliance certificate for FY 2025-26 pending upload.',
-    investor: 'Corporate Secretarial Team',
-    fromEntity: 'Allied Subsidiary B',
-    toEntity: 'Ministry of Corporate Affairs',
-    shares: '—',
-    amount: '—',
-    transactionDate: '25 Sep 2026',
-    referenceNo: 'DOC-2026-1144',
-    riskIndicators: [
-      'Standard statutory filing reminder trigger'
-    ]
-  },
-  {
-    id: 6,
-    alertId: 'AL-2026-006',
-    dateTime: '24 Sep 2026, 03:20 PM',
-    entity: 'Sunrise Ventures',
-    alertType: 'PEP Match Found',
-    riskLevel: 'High',
-    status: 'In Progress',
-    description: 'Investor flagged as PEP match',
-    detectionSource: 'WorldCheck PEP Screening',
-    longDescription: 'Direct match identified against Politically Exposed Person sanctions watchlist.',
-    investor: 'Vikramaditya Rao',
-    fromEntity: 'Sunrise Ventures',
-    toEntity: 'Atirath Capital Pool',
-    shares: '8,00,000',
-    amount: '₹ 1,60,00,000',
-    transactionDate: '24 Sep 2026',
-    referenceNo: 'PEP-2026-7741',
-    riskIndicators: [
-      'Level 1 PEP match on official watchlist',
-      'Enhanced source of wealth verification required'
-    ]
-  },
-  {
-    id: 7,
-    alertId: 'AL-2026-007',
-    dateTime: '23 Sep 2026, 09:30 AM',
-    entity: 'Green Future Fund',
-    alertType: 'Repeated Failed Login',
-    riskLevel: 'Medium',
-    status: 'Open',
-    description: 'Multiple failed login attempts detected',
-    detectionSource: 'IAM Security Logs',
-    longDescription: '6 consecutive incorrect password attempts detected from foreign IP address.',
-    investor: 'Fund Manager Admin',
-    fromEntity: 'Green Future Fund',
-    toEntity: 'Admin Portal',
-    shares: '—',
-    amount: '—',
-    transactionDate: '23 Sep 2026',
-    referenceNo: 'LOG-2026-6632',
-    riskIndicators: [
-      'IP geographic discrepancy',
-      'Brute-force lockout triggered'
-    ]
-  },
-  {
-    id: 8,
-    alertId: 'AL-2026-008',
-    dateTime: '22 Sep 2026, 05:15 PM',
-    entity: 'Farm Vantara',
-    alertType: 'Sanctions Screening',
-    riskLevel: 'High',
-    status: 'Open',
-    description: 'Potential sanctions list match found',
-    detectionSource: 'OFAC / UN Screening API',
-    longDescription: 'Potential partial entity name overlap detected with restricted jurisdiction entity.',
-    investor: 'International Harvest LLC',
-    fromEntity: 'Farm Vantara AP',
-    toEntity: 'Overseas Subsidiary',
-    shares: '25,00,000',
-    amount: '₹ 3,75,00,000',
-    transactionDate: '22 Sep 2026',
-    referenceNo: 'SNC-2026-5521',
-    riskIndicators: [
-      'Cross-border remittance review threshold hit',
-      'Dual name similarity match 84%'
-    ]
-  },
-  {
-    id: 9,
-    alertId: 'AL-2026-009',
-    dateTime: '21 Sep 2026, 01:40 PM',
-    entity: 'Atirath Traders',
-    alertType: 'Unusual Dividend Activity',
-    riskLevel: 'Medium',
-    status: 'Resolved',
-    description: 'Dividend payout higher than historical average',
-    detectionSource: 'Treasury Audit Module',
-    longDescription: 'Special interim dividend distribution calculated higher than trailing 4-quarter mean.',
-    investor: 'Shareholder Group Class A',
-    fromEntity: 'Atirath Traders Pvt Ltd',
-    toEntity: 'Designated Escrow Payout',
-    shares: '1,00,00,000',
-    amount: '₹ 4,50,00,000',
-    transactionDate: '21 Sep 2026',
-    referenceNo: 'DIV-2026-4412',
-    riskIndicators: [
-      'Board approval resolution verified & attached',
-      'Tax deduction at source confirmed'
-    ]
-  },
-  {
-    id: 10,
-    alertId: 'AL-2026-010',
-    dateTime: '20 Sep 2026, 10:25 AM',
-    entity: 'Atirath Holdings',
-    alertType: 'Beneficial Owner Change',
-    riskLevel: 'Low',
-    status: 'Dismissed',
-    description: 'Change in beneficial ownership detected',
-    detectionSource: 'MGT-7 ROC Sync',
-    longDescription: 'Minor holding reallocation between family trust accounts under 1% threshold.',
-    investor: 'Atirath Family Trust',
-    fromEntity: 'Trustee Account 1',
-    toEntity: 'Trustee Account 2',
-    shares: '2,00,000',
-    amount: '₹ 40,00,000',
-    transactionDate: '20 Sep 2026',
-    referenceNo: 'ROC-2026-0091',
-    riskIndicators: [
-      'Below mandatory 2% disclosure limit',
-      'Inter-se transfer among promoters verified'
-    ]
-  }
-];
 
 const ComplianceAlert: React.FC = () => {
   const navigate = useNavigate();
@@ -433,7 +201,7 @@ const ComplianceAlert: React.FC = () => {
               onClick={() => setActiveTab('All Alerts')}
             >
               <Layers size={13} />
-              <span>All Alerts ({mockAlerts.length})</span>
+              <span>All Alerts ({alertsList.length})</span>
             </button>
 
             <button 
@@ -441,7 +209,7 @@ const ComplianceAlert: React.FC = () => {
               onClick={() => setActiveTab('Open Alerts')}
             >
               <AlertCircle size={13} />
-              <span>Open Alerts ({mockAlerts.filter(a => a.status === 'Open').length})</span>
+              <span>Open Alerts ({alertsList.filter(a => a.status === 'Open').length})</span>
             </button>
 
             <button 
@@ -449,7 +217,7 @@ const ComplianceAlert: React.FC = () => {
               onClick={() => setActiveTab('In Progress')}
             >
               <PlayCircle size={13} />
-              <span>In Progress ({mockAlerts.filter(a => a.status === 'In Progress' || a.status === 'Investigating').length})</span>
+              <span>In Progress ({alertsList.filter(a => a.status === 'In Progress' || a.status === 'Investigating').length})</span>
             </button>
 
             <button 
@@ -457,7 +225,7 @@ const ComplianceAlert: React.FC = () => {
               onClick={() => setActiveTab('Resolved')}
             >
               <CheckCircle2 size={13} />
-              <span>Resolved ({mockAlerts.filter(a => a.status === 'Resolved').length})</span>
+              <span>Resolved ({alertsList.filter(a => a.status === 'Resolved').length})</span>
             </button>
 
             <button 
@@ -465,7 +233,7 @@ const ComplianceAlert: React.FC = () => {
               onClick={() => setActiveTab('Dismissed')}
             >
               <XCircle size={13} />
-              <span>Dismissed ({mockAlerts.filter(a => a.status === 'Dismissed').length})</span>
+              <span>Dismissed ({alertsList.filter(a => a.status === 'Dismissed').length})</span>
             </button>
           </div>
         </div>
@@ -601,7 +369,14 @@ const ComplianceAlert: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredData.map((row) => {
+                    {filteredData.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          No alerts found
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredData.map((row) => {
                       const isSelected = row.id === selectedAlertId;
 
                       let riskClass = 'risk-low';
@@ -666,14 +441,14 @@ const ComplianceAlert: React.FC = () => {
                           </td>
                         </tr>
                       );
-                    })}
+                    }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="alerts-pagination-footer">
-                <span className="alerts-pagination-info">Showing 1 to {filteredData.length} of {mockAlerts.length} alerts</span>
+                <span className="alerts-pagination-info">Showing {filteredData.length === 0 ? 0 : 1} to {filteredData.length} of {alertsList.length} alerts</span>
                 <div className="alerts-pagination-controls">
                   <div className="alerts-page-numbers">
                     <button className="alerts-page-btn disabled">&lt;</button>
@@ -818,31 +593,31 @@ const ComplianceAlert: React.FC = () => {
                     <div className="alert-info-table">
                       <div className="alert-info-row">
                         <span className="alert-info-label">Investor</span>
-                        <span className="alert-info-val">{selectedAlert.investor || 'Rakesh Mehta'}</span>
+                        <span className="alert-info-val">{selectedAlert.investor || '-'}</span>
                       </div>
                       <div className="alert-info-row">
                         <span className="alert-info-label">From</span>
-                        <span className="alert-info-val">{selectedAlert.fromEntity || 'Sunrise Ventures Pvt Ltd'}</span>
+                        <span className="alert-info-val">{selectedAlert.fromEntity || '-'}</span>
                       </div>
                       <div className="alert-info-row">
                         <span className="alert-info-label">To</span>
-                        <span className="alert-info-val alert-link-val">{selectedAlert.toEntity || 'Global Agri Fund'}</span>
+                        <span className="alert-info-val alert-link-val">{selectedAlert.toEntity || '-'}</span>
                       </div>
                       <div className="alert-info-row">
                         <span className="alert-info-label">Shares</span>
-                        <span className="alert-info-val">{selectedAlert.shares || '5,20,00,000'}</span>
+                        <span className="alert-info-val">{selectedAlert.shares || '-'}</span>
                       </div>
                       <div className="alert-info-row">
                         <span className="alert-info-label">Amount</span>
-                        <span className="alert-info-val">{selectedAlert.amount || '₹ 5,20,00,000'}</span>
+                        <span className="alert-info-val">{selectedAlert.amount || '-'}</span>
                       </div>
                       <div className="alert-info-row">
                         <span className="alert-info-label">Transaction Date</span>
-                        <span className="alert-info-val">{selectedAlert.transactionDate || '28 Sep 2026'}</span>
+                        <span className="alert-info-val">{selectedAlert.transactionDate || '-'}</span>
                       </div>
                       <div className="alert-info-row">
                         <span className="alert-info-label">Reference No.</span>
-                        <span className="alert-info-val">{selectedAlert.referenceNo || 'TXN-2026-4587'}</span>
+                        <span className="alert-info-val">{selectedAlert.referenceNo || '-'}</span>
                       </div>
                     </div>
                   </div>
@@ -855,11 +630,7 @@ const ComplianceAlert: React.FC = () => {
                     </div>
                     <div className="alert-risk-box">
                       <ul className="alert-risk-list">
-                        {(selectedAlert.riskIndicators || [
-                          'Transaction amount significantly higher than average',
-                          'Investor flagged for enhanced due diligence',
-                          'Transfer outside usual trading pattern'
-                        ]).map((ind, idx) => (
+                        {(selectedAlert.riskIndicators && selectedAlert.riskIndicators.length > 0 ? selectedAlert.riskIndicators : ['No risk indicators flagged']).map((ind, idx) => (
                           <li key={idx}>{ind}</li>
                         ))}
                       </ul>

@@ -465,46 +465,54 @@ const ShareIssuance = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRequests.map((row: any) => (
-                      <tr 
-                        key={row.id}
-                        className={`si-table-clickable-row ${selectedRowId === row.id && isFormOpen ? 'selected-row' : ''}`}
-                        onClick={() => handleRowClick(row)}
-                        title="Click to view and edit in Issue New Shares slide panel"
-                      >
-                        <td style={{ color: '#64748b', textAlign: 'center' }}>{row.id}</td>
-                        <td style={{ fontWeight: 600, color: '#1e40af' }}>{row.requestId}</td>
-                        <td style={{ fontWeight: 500 }}>{row.shareClass}</td>
-                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.noOfShares}</td>
-                        <td style={{ textAlign: 'center' }}>{row.faceValue}</td>
-                        <td style={{ textAlign: 'center' }}>{row.issuePrice}</td>
-                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{row.totalAmount}</td>
-                        <td>{row.investor}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className={row.statusClass || 'badge-status-pending-approval'}>{row.status}</span>
-                        </td>
-                        <td style={{ color: '#475569' }}>{row.requestedOn}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button 
-                            style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '2px' }} 
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleRowClick(row);
-                            }}
-                          >
-                            <MoreVertical size={13} />
-                          </button>
+                    {filteredRequests.length === 0 ? (
+                      <tr>
+                        <td colSpan={11} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                          No share issuance requests found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredRequests.map((row: any) => (
+                        <tr 
+                          key={row.id}
+                          className={`si-table-clickable-row ${selectedRowId === row.id && isFormOpen ? 'selected-row' : ''}`}
+                          onClick={() => handleRowClick(row)}
+                          title="Click to view and edit in Issue New Shares slide panel"
+                        >
+                          <td style={{ color: '#64748b', textAlign: 'center' }}>{row.id}</td>
+                          <td style={{ fontWeight: 600, color: '#1e40af' }}>{row.requestId}</td>
+                          <td style={{ fontWeight: 500 }}>{row.shareClass}</td>
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.noOfShares}</td>
+                          <td style={{ textAlign: 'center' }}>{row.faceValue}</td>
+                          <td style={{ textAlign: 'center' }}>{row.issuePrice}</td>
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{row.totalAmount}</td>
+                          <td>{row.investor}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span className={row.statusClass || 'badge-status-pending-approval'}>{row.status}</span>
+                          </td>
+                          <td style={{ color: '#475569' }}>{row.requestedOn}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button 
+                              style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '2px' }} 
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRowClick(row);
+                              }}
+                            >
+                              <MoreVertical size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Footer / Pagination */}
               <div className="si-table-footer">
-                <span>Showing 1 to 6 of 6 requests</span>
+                <span>Showing {filteredRequests.length === 0 ? 0 : 1} to {filteredRequests.length} of {issuanceRequestsList.length} requests</span>
                 <div className="si-pagination">
                   <button className="si-page-btn" type="button">&lt;</button>
                   <button className="si-page-btn active" type="button">1</button>

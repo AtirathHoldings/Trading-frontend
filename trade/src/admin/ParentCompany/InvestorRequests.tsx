@@ -469,7 +469,7 @@ export default function InvestorRequests() {
             {/* Table Footer */}
             <div className="inv-table-footer">
               <div>
-                Showing 1 to {filteredRequests.length} of 36 requests
+                Showing {filteredRequests.length === 0 ? 0 : 1} to {filteredRequests.length} of {requests.length} requests
               </div>
 
               <div className="inv-pagination-controls">

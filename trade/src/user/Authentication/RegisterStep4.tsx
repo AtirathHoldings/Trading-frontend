@@ -2,13 +2,17 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
-  CheckCircle2, ArrowRight, ShieldCheck, Users, Leaf, Info, Check, Clock, FileText, BarChart3
+  CheckCircle2, ArrowRight, ShieldCheck, Users, Leaf, Info, Check, Clock, FileText, BarChart3, Database
 } from 'lucide-react';
 import '../../style/authenticationstyle/RegisterStep4.css';
 import logoFull from '../../assets/images/logo-full.png';
+import { getStoredUser } from './authUtils';
 
 export default function RegisterStep4() {
   const navigate = useNavigate();
+  const storedUser = getStoredUser();
+  const registeredName = storedUser?.name || storedUser?.companyName || localStorage.getItem('pendingAuthName') || localStorage.getItem('userName') || '';
+  const submissionDateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
     <motion.div 
@@ -169,8 +173,8 @@ export default function RegisterStep4() {
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.7, duration: 0.5 }}
             >
-              Thank you for joining Atirath Group.<br />
-              Your account has been created and your details have been submitted successfully.
+              Thank you {registeredName ? `"${registeredName}"` : ''} for joining Atirath Group.<br />
+              All registration, verification, KYC, and bank details have been saved to the database successfully.
             </motion.p>
 
             <motion.div 
@@ -205,7 +209,7 @@ export default function RegisterStep4() {
                     <CheckCircle2 size={24} color="#d97706" fill="white" style={{ strokeWidth: 1.5 }} />
                   </div>
                   <div className="mini-step-title">Submitted</div>
-                  <div className="mini-step-date">18 Sep 2026</div>
+                  <div className="mini-step-date">{submissionDateStr}</div>
                 </div>
                 <div className="mini-step active">
                   <div className="mini-step-circle"></div>

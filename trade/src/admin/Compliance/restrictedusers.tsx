@@ -30,168 +30,6 @@ interface RestrictedUserItem {
   sanctionsCheck: string;
 }
 
-const mockRestrictedUsers: RestrictedUserItem[] = [
-  {
-    id: 1,
-    userId: 'USR-1001',
-    name: 'Ramesh Gupta',
-    initials: 'RG',
-    entity: 'Atirath Traders',
-    role: 'Trader',
-    restrictionType: 'Trading Restriction',
-    reason: 'Suspicious front-running patterns detected in trade surveillance',
-    restrictedOn: '24 Sep 2026',
-    status: 'Active',
-    email: 'ramesh.gupta@atirathtraders.com',
-    phone: '+91 98765 11223',
-    restrictedBy: 'Surveillance Officer',
-    duration: '30 days',
-    notes: 'SEBI surveillance alert triggered 3 concurrent orders prior to corporate disclosure.',
-    kycStatus: 'Verified',
-    pepStatus: 'No',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 2,
-    userId: 'USR-1002',
-    name: 'Anita Sharma',
-    initials: 'AS',
-    entity: 'Farm Vantara',
-    role: 'Director',
-    restrictionType: 'Corporate Action Restriction',
-    reason: 'Non-disclosure of interest in related party deal transaction',
-    restrictedOn: '22 Sep 2026',
-    status: 'Active',
-    email: 'anita.sharma@farmvantara.in',
-    phone: '+91 98220 44556',
-    restrictedBy: 'Chief Compliance Officer',
-    duration: 'Permanent',
-    notes: 'Board compliance resolution #CR-2026-44 dated 22 Sep 2026.',
-    kycStatus: 'Verified',
-    pepStatus: 'Domestic PEP',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 3,
-    userId: 'USR-1003',
-    name: 'Vikram Malhotra',
-    initials: 'VM',
-    entity: 'Atirath Holdings',
-    role: 'Shareholder',
-    restrictionType: 'System Access Restriction',
-    reason: 'Multiple failed OTP logins from non-whitelisted foreign IP addresses',
-    restrictedOn: '20 Sep 2026',
-    status: 'Under Review',
-    email: 'vikram.m@gmail.com',
-    phone: '+91 98111 77889',
-    restrictedBy: 'InfoSec Admin',
-    duration: '15 days',
-    notes: 'Under security verification; device signature mismatched with primary token.',
-    kycStatus: 'Verified',
-    pepStatus: 'No',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 4,
-    userId: 'USR-1004',
-    name: 'Sanjay Varma',
-    initials: 'SV',
-    entity: 'Atirath Technologies',
-    role: 'Finance Manager',
-    restrictionType: 'Permanent Restriction',
-    reason: 'Insider trading violation reported during quarterly silent period',
-    restrictedOn: '18 Sep 2026',
-    status: 'Active',
-    email: 'sanjay.varma@atirathtech.com',
-    phone: '+91 97110 33445',
-    restrictedBy: 'Vigilance Committee',
-    duration: 'Indefinite',
-    notes: 'Internal vigilance committee report finding formal violation under SEBI PIT regulations.',
-    kycStatus: 'Verified',
-    pepStatus: 'No',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 5,
-    userId: 'USR-1005',
-    name: 'Pooja Patel',
-    initials: 'PP',
-    entity: 'Sunrise Ventures',
-    role: 'Investor',
-    restrictionType: 'Temporary Restriction',
-    reason: 'Expired KYC documentation and pending FATCA self-declaration',
-    restrictedOn: '16 Sep 2026',
-    status: 'Active',
-    email: 'pooja.patel@sunriseventures.in',
-    phone: '+91 99887 55667',
-    restrictedBy: 'KYC Operations Head',
-    duration: '30 days',
-    notes: 'Notice served on 16 Sep; restriction will automatically lift upon verified upload.',
-    kycStatus: 'Expired',
-    pepStatus: 'No',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 6,
-    userId: 'USR-1006',
-    name: 'Rahul Singhania',
-    initials: 'RS',
-    entity: 'Green Future Fund',
-    role: 'Director / KMP',
-    restrictionType: 'Corporate Action Restriction',
-    reason: 'Restriction lifted following regulatory clearance and statutory filing',
-    restrictedOn: '12 Sep 2026',
-    status: 'Reinstated',
-    email: 'rahul.s@greenfuturefund.org',
-    phone: '+91 80 4123 9988',
-    restrictedBy: 'Chief Compliance Officer',
-    duration: 'Lifted',
-    notes: 'SEBI clarification letter received and all past filings validated.',
-    kycStatus: 'Verified',
-    pepStatus: 'No',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 7,
-    userId: 'USR-1007',
-    name: 'Divya Krishnan',
-    initials: 'DK',
-    entity: 'Atirath Traders',
-    role: 'Institutional Broker',
-    restrictionType: 'Trading Restriction',
-    reason: 'Intraday margin shortfall cleared and settlement verified',
-    restrictedOn: '08 Sep 2026',
-    status: 'Reinstated',
-    email: 'divya.k@atirathtraders.com',
-    phone: '+91 40 2345 8899',
-    restrictedBy: 'Risk Officer',
-    duration: 'Lifted',
-    notes: 'All requisite margin calls met with bank guarantee confirmation.',
-    kycStatus: 'Verified',
-    pepStatus: 'No',
-    sanctionsCheck: 'Clear'
-  },
-  {
-    id: 8,
-    userId: 'USR-1008',
-    name: 'Arvind Mehta',
-    initials: 'AM',
-    entity: 'Farm Vantara',
-    role: 'Investor',
-    restrictionType: 'Permanent Restriction',
-    reason: 'SEBI debarment interim advisory notice received from regulator',
-    restrictedOn: '05 Sep 2026',
-    status: 'Under Review',
-    email: 'arvind.mehta@yahoo.com',
-    phone: '+91 98450 66778',
-    restrictedBy: 'Legal Compliance Head',
-    duration: 'Permanent',
-    notes: 'Legal counsel response submitted to SEBI adjudicating officer; hearing scheduled.',
-    kycStatus: 'Verified',
-    pepStatus: 'Close Associate of PEP',
-    sanctionsCheck: 'Advisory Active'
-  }
-];
 
 const RestrictedUsers: React.FC = () => {
   const navigate = useNavigate();
@@ -209,7 +47,7 @@ const RestrictedUsers: React.FC = () => {
   const [activeDetailsTab, setActiveDetailsTab] = useState('Details');
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
-  const [usersList, setUsersList] = useState<RestrictedUserItem[]>(mockRestrictedUsers);
+  const [usersList, setUsersList] = useState<RestrictedUserItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -239,13 +77,13 @@ const RestrictedUsers: React.FC = () => {
             }));
             setUsersList(mapped);
           } else {
-            setUsersList(mockRestrictedUsers);
+            setUsersList([]);
           }
         }
       })
       .catch((err) => {
         console.warn('Backend fetch error, using mock data:', err);
-        if (isMounted) setUsersList(mockRestrictedUsers);
+        if (isMounted) setUsersList([]);
       });
     return () => { isMounted = false; };
   }, [activeTab, searchQuery, entityFilter, restrictionTypeFilter, statusFilter]);

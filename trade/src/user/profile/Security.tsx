@@ -526,17 +526,17 @@ const Security: React.FC = () => {
                 </div>
               </div>
 
-              <div className="actions-container">
+              <div className="actions-container" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <button
                   className="btn-outline"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                   onClick={() => void handleDownloadActivity()}
                 >
                   <Download size={16} color="#1A56DB" /> Download Account Activity
                 </button>
                 <button
                   className="btn-outline danger"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                   onClick={() => void handleTerminateAll()}
                 >
                   <LogOut size={16} /> Logout from All Devices

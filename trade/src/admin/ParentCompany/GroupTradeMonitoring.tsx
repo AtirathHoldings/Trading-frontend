@@ -307,6 +307,7 @@ const GroupTradeMonitoring = () => {
           </div>
 
           <div className="gtm-pagination-info">
+            <span>Showing {filteredTrades.length === 0 ? 0 : 1} to {filteredTrades.length} of {tradesList.length} trades</span>
             <div className="gtm-pagination-controls" style={{ marginLeft: 'auto' }}>
               <button className="page-btn disabled">&lt;</button>
               <button className="page-btn active">1</button>
@@ -380,30 +381,30 @@ const GroupTradeMonitoring = () => {
               <a href="#" className="gtm-view-all">View All</a>
             </div>
             <div className="gtm-insights-list">
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#22c55e', background: '#dcfce7' }}><ArrowUpRight size={16} /></div>
-                <div className="insight-text">Trade volume increased by 18% compared to last quarter</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#3b82f6', background: '#dbeafe' }}><ShieldCheck size={16} /></div>
-                <div className="insight-text">No major market manipulation detected</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#a855f7', background: '#f3e8ff' }}><Building2 size={16} /></div>
-                <div className="insight-text">6 companies actively traded this month</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#f59e0b', background: '#fef3c7' }}><Clock size={16} /></div>
-                <div className="insight-text">Average settlement time improved by 28%</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#ef4444', background: '#fee2e2' }}><AlertTriangle size={16} /></div>
-                <div className="insight-text">3 unusual trade activities flagged for review</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#3b82f6', background: '#dbeafe' }}><FileCheck size={16} /></div>
-                <div className="insight-text">All trades are within regulatory limits</div>
-              </div>
+              {tradesList.length > 0 ? (
+                <>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#22c55e', background: '#dcfce7' }}><ArrowUpRight size={16} /></div>
+                    <div className="insight-text">{tradesList.length} total trades recorded</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#3b82f6', background: '#dbeafe' }}><ShieldCheck size={16} /></div>
+                    <div className="insight-text">{tradesList.filter(t => t.status === 'Settled').length} settled trades completed</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#a855f7', background: '#f3e8ff' }}><Building2 size={16} /></div>
+                    <div className="insight-text">{new Set(tradesList.map(t => t.company)).size} companies actively traded</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#ef4444', background: '#fee2e2' }}><AlertTriangle size={16} /></div>
+                    <div className="insight-text">{unusualActivityList.length} unusual trade activities flagged</div>
+                  </div>
+                </>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748b', fontSize: '13px' }}>
+                  No trade monitoring insights available
+                </div>
+              )}
             </div>
           </div>
 

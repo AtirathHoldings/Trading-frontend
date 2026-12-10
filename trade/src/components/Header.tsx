@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
-  Search, Bell, ChevronDown, LogOut, Star, 
-  TrendingUp, TrendingDown, ArrowRight, Loader2, Menu 
+  Bell, ChevronDown, LogOut, Star, 
+  TrendingUp, TrendingDown, Loader2, Menu 
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../style/Header.css';
@@ -12,7 +12,7 @@ import { marketFetch } from '../user/InternalMarket/marketApi';
 interface HeaderProps {
   placeholder?: string;
   onToggleSidebar?: () => void;
-  userSubtitle?: string;
+  userSubtitle?: string;  
 }
 
 interface WatchlistCompany {
@@ -24,10 +24,19 @@ interface WatchlistCompany {
   isPositive?: boolean;
 }
 
+const getBadgeText = (symbol?: string, companyName?: string): string => {
+  const source = (symbol || companyName || '').trim();
+  const lettersOnly = source.replace(/[^a-zA-Z]/g, '');
+
+  if (lettersOnly.length > 0) {
+    return lettersOnly.slice(0, 2).toUpperCase();
+  }
+
+  return source.slice(0, 2).toUpperCase() || 'CO';
+};
+
 const Header: React.FC<HeaderProps> = ({ 
-  placeholder = "Search companies, subsidiaries, trades, projects, reports...",
   onToggleSidebar,
-  userSubtitle
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -72,7 +81,10 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   const userInitials = isAdmin ? 'AD' : getInitials(userName);
-  const userId = isAdmin ? 'Subsidiary Administration' : (localStorage.getItem('userId') || 'Member ID: ATG10027');
+  const rawUserId = isAdmin ? 'Subsidiary Administration' : (localStorage.getItem('userId') || 'Member ID: ATG10027');
+  const userId = isAdmin
+    ? rawUserId
+    : rawUserId.replace(/\bATG(\d+)\b/i, (_, digits: string) => `ATG${digits.padStart(5, '0')}`);
 
   // Load real unread notifications count from backend API
   const loadUnreadCount = useCallback(async () => {
@@ -109,7 +121,6 @@ const Header: React.FC<HeaderProps> = ({
     try {
       setWatchlistLoading(true);
       const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
-      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
       // 1. Read cached IDs from localStorage
       let cachedIds: number[] = [];
@@ -231,13 +242,9 @@ const Header: React.FC<HeaderProps> = ({
         >
           <Menu size={22} color="#0F172A" />
         </button>
-        <div className="search-bar">
-          <Search size={16} color="#94A3B8" />
-          <input type="text" placeholder={placeholder} />
-        </div>
       </div>
       <div className="header-actions">
-        {/* Real Notification Bell (No dummy '3') */}
+        {/* Real Notification Bell */}
         <div 
           className="icon-with-badge" 
           onClick={() => navigate('/notifications')} 
@@ -312,10 +319,12 @@ const Header: React.FC<HeaderProps> = ({
                       key={c.companyId} 
                       className="hw-item" 
                       onClick={() => handleCompanyClick(c)}
-                      title={`Open ${c.companyName} to view overview & trade`}
+                      title={`Open ${c.companyName} (${c.symbol}) to view overview & trade`}
                     >
                       <div className="hw-item-left">
-                        <div className="hw-badge">{c.symbol}</div>
+                        <div className="hw-badge" title={`${c.companyName} (${c.symbol})`}>
+                          {getBadgeText(c.symbol, c.companyName)}
+                        </div>
                         <div className="hw-info">
                           <span className="hw-name">{c.companyName}</span>
                           <span className="hw-symbol">{c.symbol}</span>

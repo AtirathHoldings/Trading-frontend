@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import Header from '../../components/Header';
 import '../../style/tradestyle/OrderReview.css';
-import logoFull from '../../assets/images/logo-full.png';
 import logoIcon from '../../assets/images/logo-icon.png';
 import {
   formatExactInr,
@@ -45,13 +44,14 @@ const OrderReview: React.FC = () => {
   const location = useLocation();
   const state = (location.state as OrderReviewLocationState | null) || null;
 
-  const symbol = state?.symbol || state?.preview?.symbol || 'ATG-H';
+  const symbol = state?.symbol || state?.preview?.symbol || '';
   const orderSide: 'Buy' | 'Sell' =
     state?.orderSide ||
     (state?.preview?.orderSide?.toUpperCase() === 'SELL' ? 'Sell' : 'Buy');
-  const uiOrderType = state?.orderType || 'Limit Order';
-  const validityLabel = state?.validity || state?.preview?.validity || 'Day Order';
-  const validityCode = state?.validityCode || normalizeValidity(validityLabel);
+  const uiOrderType = state?.orderType || '';
+  const validityLabel = state?.validity || state?.preview?.validity || '';
+  const validityCode =
+    state?.validityCode || (validityLabel ? normalizeValidity(validityLabel) : undefined);
 
   const [preview, setPreview] = useState<OrderPreviewResult | null>(state?.preview || null);
   const [snapshot, setSnapshot] = useState<TradeTerminalSnapshot | null>(state?.snapshot || null);
@@ -61,6 +61,7 @@ const OrderReview: React.FC = () => {
 
   // Keep live header company snapshot updated
   useEffect(() => {
+    if (!symbol) return;
     let mounted = true;
     marketFetch(`/trade/terminal/${encodeURIComponent(symbol)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -92,7 +93,9 @@ const OrderReview: React.FC = () => {
         symbol: preview.symbol,
         companyId: preview.companyId || state?.companyId,
         orderSide: preview.orderSide || (orderSide === 'Sell' ? 'SELL' : 'BUY'),
-        orderType: preview.orderType || normalizeOrderType(uiOrderType, state?.stopLossEnabled),
+        orderType:
+          preview.orderType ||
+          (uiOrderType ? normalizeOrderType(uiOrderType, state?.stopLossEnabled) : undefined),
         quantity: preview.quantity,
         pricePerShare: preview.pricePerShare,
         validity: validityCode,
@@ -127,11 +130,12 @@ const OrderReview: React.FC = () => {
   };
 
   const comp = snapshot?.company;
+  const activeSymbol = comp?.symbol || preview?.symbol || symbol;
   const isPositive = (comp?.priceChange ?? 0) >= 0;
   const logoSrc = resolveApiAssetUrl(comp?.logoUrl) || logoIcon;
 
   const backToBuyState = {
-    symbol,
+    symbol: activeSymbol,
     companyId: comp?.companyId || preview?.companyId,
     orderSide,
     orderType: uiOrderType,
@@ -189,14 +193,16 @@ const OrderReview: React.FC = () => {
           <div className="or-company-details">
             <div className="or-company-id">
               <div className="or-comp-logo">
-                <img src={logoSrc} alt={preview?.symbol || symbol} />
+                <img src={logoSrc} alt={activeSymbol || 'Company'} />
               </div>
               <div className="or-comp-info">
-                <h2>{comp?.companyName || preview?.companyName || 'Atirath Holdings India Limited'}</h2>
+                <h2>{comp?.companyName || preview?.companyName || '-'}</h2>
                 <div className="or-comp-tags">
-                  <span className="or-tag-symbol">{comp?.symbol || preview?.symbol || symbol}</span>
-                  <span className="or-tag-active">{comp?.status || 'Active'}</span>
-                  <span className="or-tag-div">{comp?.sector || preview?.sector || 'Diversified'}</span>
+                  {activeSymbol && <span className="or-tag-symbol">{activeSymbol}</span>}
+                  {comp?.status && <span className="or-tag-active">{comp.status}</span>}
+                  {(comp?.sector || preview?.sector) && (
+                    <span className="or-tag-div">{comp?.sector || preview?.sector}</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -236,7 +242,10 @@ const OrderReview: React.FC = () => {
             <p style={{ color: '#475569', marginBottom: '16px' }}>
               No active order preview was found. Please enter your order details first.
             </p>
-            <button className="or-btn-confirm" onClick={() => navigate('/trade/buy', { state: { symbol, orderSide } })}>
+            <button
+              className="or-btn-confirm"
+              onClick={() => navigate('/trade/buy', { state: { symbol: activeSymbol, orderSide } })}
+            >
               Enter Order Details
             </button>
           </div>
@@ -262,7 +271,7 @@ const OrderReview: React.FC = () => {
                         className="or-green-text"
                         style={{ color: orderSide === 'Sell' ? '#ef4444' : '#16a34a' }}
                       >
-                        {orderSide} ({uiOrderType})
+                        {uiOrderType ? `${orderSide} (${uiOrderType})` : orderSide}
                       </td>
                     </tr>
                     <tr>
@@ -280,7 +289,7 @@ const OrderReview: React.FC = () => {
                     <tr>
                       <td>Validity</td>
                       <td>
-                        {validityLabel}{' '}
+                        {validityLabel || '-'}{' '}
                         {validityLabel.includes('Day Order') && (
                           <span className="or-light-text">(Valid till end of trading day)</span>
                         )}
@@ -291,7 +300,7 @@ const OrderReview: React.FC = () => {
                       <td>
                         {preview.stopLossEnabled && preview.stopPrice
                           ? formatExactInr(preview.stopPrice)
-                          : 'Not Set'}
+                          : '-'}
                       </td>
                     </tr>
                     <tr>
@@ -308,7 +317,7 @@ const OrderReview: React.FC = () => {
                 </div>
                 <ul className="or-info-list">
                   <li>
-                    This is a {(preview.orderType || 'LIMIT').toLowerCase()} order at{' '}
+                    This is a {(preview.orderType || uiOrderType || '').toLowerCase()} order at{' '}
                     {formatExactInr(preview.pricePerShare)}.
                   </li>
                   <li>

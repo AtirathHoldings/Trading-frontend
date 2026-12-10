@@ -35,176 +35,6 @@ interface SuspiciousTransactionItem {
   notes: string;
 }
 
-const mockSuspiciousTxns: SuspiciousTransactionItem[] = [
-  {
-    id: 1,
-    txnId: 'TXN-2042',
-    dateTime: '24 Sep 2026, 15:40',
-    entity: 'Atirath Holdings',
-    investor: 'Rajesh Verma',
-    initials: 'RV',
-    fromParty: 'Rajesh Verma',
-    toParty: 'Priya Nair',
-    shares: '25,000',
-    pricePerShare: '120.00',
-    amount: '30,00,000',
-    alertType: 'Unusual Trading Pattern',
-    riskLevel: 'High',
-    status: 'Under Investigation',
-    detectionSource: 'Surveillance Engine',
-    detectionRule: 'RUL-VOL-SPIKE-400',
-    detectedOn: '24 Sep 2026, 15:42',
-    confidenceScore: '94%',
-    notes: 'Volume spike 400% above 30-day moving average within 15 minutes of market close.'
-  },
-  {
-    id: 2,
-    txnId: 'TXN-2041',
-    dateTime: '23 Sep 2026, 11:20',
-    entity: 'Atirath Technologies',
-    investor: 'Amit Shah',
-    initials: 'AS',
-    fromParty: 'Amit Shah',
-    toParty: 'Deepak Joshi',
-    shares: '50,000',
-    pricePerShare: '150.00',
-    amount: '75,00,000',
-    alertType: 'Price Manipulation',
-    riskLevel: 'High',
-    status: 'Under Investigation',
-    detectionSource: 'Order Book Monitor',
-    detectionRule: 'RUL-BID-OFFER-DEVIATION',
-    detectedOn: '23 Sep 2026, 11:22',
-    confidenceScore: '89%',
-    notes: 'Price executed 18% above previous traded price with low market depth.'
-  },
-  {
-    id: 3,
-    txnId: 'TXN-2040',
-    dateTime: '22 Sep 2026, 16:15',
-    entity: 'Farm Vantara',
-    investor: 'Anand Rao',
-    initials: 'AR',
-    fromParty: 'Anand Rao',
-    toParty: 'Vikram Patel',
-    shares: '12,000',
-    pricePerShare: '85.00',
-    amount: '10,20,000',
-    alertType: 'Layering',
-    riskLevel: 'Medium',
-    status: 'Pending Info',
-    detectionSource: 'Order Feed Analyzer',
-    detectionRule: 'RUL-ORDER-CANCEL-RATIO',
-    detectedOn: '22 Sep 2026, 16:18',
-    confidenceScore: '76%',
-    notes: 'High cancel-to-trade ratio observed prior to execution.'
-  },
-  {
-    id: 4,
-    txnId: 'TXN-2039',
-    dateTime: '21 Sep 2026, 09:30',
-    entity: 'Atirath Traders',
-    investor: 'Sunita Sharma',
-    initials: 'SS',
-    fromParty: 'Sunita Sharma',
-    toParty: 'HDFC Bank',
-    shares: '80,000',
-    pricePerShare: '95.00',
-    amount: '76,00,000',
-    alertType: 'Insider Trading',
-    riskLevel: 'High',
-    status: 'Under Investigation',
-    detectionSource: 'Pre-Clearance Validator',
-    detectionRule: 'RUL-BLACKOUT-WINDOW',
-    detectedOn: '21 Sep 2026, 09:32',
-    confidenceScore: '92%',
-    notes: 'Trade registered during earnings blackout window.'
-  },
-  {
-    id: 5,
-    txnId: 'TXN-2038',
-    dateTime: '20 Sep 2026, 14:05',
-    entity: 'Tri Energy Battery',
-    investor: 'Suresh Mehta',
-    initials: 'SM',
-    fromParty: 'Suresh Mehta',
-    toParty: 'Company',
-    shares: '15,000',
-    pricePerShare: '110.00',
-    amount: '16,50,000',
-    alertType: 'Wash Trading',
-    riskLevel: 'Medium',
-    status: 'Resolved',
-    detectionSource: 'Account Linkage Service',
-    detectionRule: 'RUL-BENEFICIAL-OWNER-MATCH',
-    detectedOn: '20 Sep 2026, 14:08',
-    confidenceScore: '81%',
-    notes: 'Verified corporate treasury buyback transaction; no beneficial ownership conflict found.'
-  },
-  {
-    id: 6,
-    txnId: 'TXN-2037',
-    dateTime: '19 Sep 2026, 13:45',
-    entity: 'CS INTERIO',
-    investor: 'Karan Johar',
-    initials: 'KJ',
-    fromParty: 'Karan Johar',
-    toParty: 'Manish Roy',
-    shares: '8,000',
-    pricePerShare: '65.00',
-    amount: '5,20,000',
-    alertType: 'Other',
-    riskLevel: 'Low',
-    status: 'Closed (No Issue)',
-    detectionSource: 'Threshold Watchdog',
-    detectionRule: 'RUL-DAILY-LIMIT-CHECK',
-    detectedOn: '19 Sep 2026, 13:48',
-    confidenceScore: '65%',
-    notes: 'Authorized retail transfer within limits following document review.'
-  },
-  {
-    id: 7,
-    txnId: 'TXN-2036',
-    dateTime: '18 Sep 2026, 10:10',
-    entity: 'Royal One Heating',
-    investor: 'ESOP Trust',
-    initials: 'ET',
-    fromParty: 'ESOP Trust',
-    toParty: 'Rahul Dravid',
-    shares: '35,000',
-    pricePerShare: '50.00',
-    amount: '17,50,000',
-    alertType: 'Unusual Trading Pattern',
-    riskLevel: 'Medium',
-    status: 'Resolved',
-    detectionSource: 'Compliance Audit',
-    detectionRule: 'RUL-OFFMARKET-TRANSFER',
-    detectedOn: '18 Sep 2026, 10:12',
-    confidenceScore: '78%',
-    notes: 'Employee stock option exercise verified with board resolution.'
-  },
-  {
-    id: 8,
-    txnId: 'TXN-2035',
-    dateTime: '17 Sep 2026, 17:50',
-    entity: 'NEU1 Smart Stay',
-    investor: 'Rohit Sen',
-    initials: 'RS',
-    fromParty: 'Rohit Sen',
-    toParty: 'Priya Mehta',
-    shares: '20,000',
-    pricePerShare: '140.00',
-    amount: '28,00,000',
-    alertType: 'Price Manipulation',
-    riskLevel: 'Low',
-    status: 'Closed (No Issue)',
-    detectionSource: 'Volatility Monitor',
-    detectionRule: 'RUL-VOLATILITY-CHECK',
-    detectedOn: '17 Sep 2026, 17:52',
-    confidenceScore: '60%',
-    notes: 'Price adjustment verified against market fair valuation report.'
-  }
-];
 
 // Stacked Bar Chart: Suspicious Transactions Trend
 const trendData = [
@@ -243,7 +73,7 @@ const SuspiciousTransactions: React.FC = () => {
   const [activeDetailsTab, setActiveDetailsTab] = useState('Details');
   const [showRightPanel, setShowRightPanel] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
-  const [suspiciousList, setSuspiciousList] = useState<SuspiciousTransactionItem[]>(mockSuspiciousTxns);
+  const [suspiciousList, setSuspiciousList] = useState<SuspiciousTransactionItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -273,12 +103,12 @@ const SuspiciousTransactions: React.FC = () => {
           }));
           setSuspiciousList(mapped);
         } else if (isMounted) {
-          setSuspiciousList(mockSuspiciousTxns);
+          setSuspiciousList([]);
         }
       })
       .catch((err: any) => {
         console.warn('Failed to load suspicious transactions:', err);
-        if (isMounted) setSuspiciousList(mockSuspiciousTxns);
+        if (isMounted) setSuspiciousList([]);
       });
     return () => { isMounted = false; };
   }, [activeTab, searchQuery, riskFilter, alertTypeFilter, statusFilter]);

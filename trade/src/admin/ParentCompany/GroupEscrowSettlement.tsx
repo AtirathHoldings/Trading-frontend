@@ -536,7 +536,7 @@ const GroupEscrowSettlement: React.FC = () => {
 
             {/* Pagination */}
             <div className="ges-pagination-bar">
-              <span>Showing 1 to {filteredTransactions.length} of 1,248 transactions</span>
+              <span>Showing {filteredTransactions.length === 0 ? 0 : 1} to {filteredTransactions.length} of {transactionsList.length} transactions</span>
               <div className="ges-pagination-controls">
                 <button type="button" className="ges-page-btn" disabled>
                   <ChevronLeft size={13} />

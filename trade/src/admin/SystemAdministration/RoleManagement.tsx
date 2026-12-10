@@ -52,178 +52,6 @@ interface RoleRecord {
   conditionsCount?: number;
 }
 
-const initialRoles: RoleRecord[] = [
-  {
-    id: 1,
-    name: 'System Administrator',
-    type: 'System',
-    description: 'Full system access',
-    usersAssigned: 3,
-    status: 'Active',
-    accessLevel: 'Full Access',
-    createdOn: '01 Jan 2026',
-    initials: 'SA',
-    createdTime: '01 Jan 2026, 09:00 AM',
-    createdBy: 'System',
-    lastUpdated: '20 Sep 2026, 11:30 AM',
-    totalPermissions: 64,
-    modulesCount: 16,
-    conditionsCount: 0
-  },
-  {
-    id: 2,
-    name: 'Company Admin',
-    type: 'System',
-    description: 'Manage company settings',
-    usersAssigned: 5,
-    status: 'Active',
-    accessLevel: 'High',
-    createdOn: '02 Jan 2026',
-    initials: 'CA',
-    createdTime: '02 Jan 2026, 10:00 AM',
-    createdBy: 'System',
-    lastUpdated: '18 Sep 2026, 02:15 PM',
-    totalPermissions: 52,
-    modulesCount: 14,
-    conditionsCount: 1
-  },
-  {
-    id: 3,
-    name: 'Operations Manager',
-    type: 'System',
-    description: 'Manage trading operations across the platform.',
-    usersAssigned: 8,
-    status: 'Active',
-    accessLevel: 'High',
-    createdOn: '02 Jan 2026',
-    initials: 'OM',
-    createdTime: '02 Jan 2026, 10:30 AM',
-    createdBy: 'System',
-    lastUpdated: '15 Sep 2026, 09:45 AM',
-    totalPermissions: 48,
-    modulesCount: 13,
-    conditionsCount: 2
-  },
-  {
-    id: 4,
-    name: 'Trade Analyst',
-    type: 'Custom',
-    description: 'Create and analyse trades',
-    usersAssigned: 12,
-    status: 'Active',
-    accessLevel: 'Medium',
-    createdOn: '05 Jan 2026',
-    initials: 'TA',
-    createdTime: '05 Jan 2026, 11:15 AM',
-    createdBy: 'Admin',
-    lastUpdated: '10 Sep 2026, 04:30 PM',
-    totalPermissions: 36,
-    modulesCount: 9,
-    conditionsCount: 3
-  },
-  {
-    id: 5,
-    name: 'Settlement Executive',
-    type: 'Custom',
-    description: 'Manage settlements',
-    usersAssigned: 10,
-    status: 'Active',
-    accessLevel: 'Medium',
-    createdOn: '05 Jan 2026',
-    initials: 'SE',
-    createdTime: '05 Jan 2026, 02:20 PM',
-    createdBy: 'Admin',
-    lastUpdated: '08 Sep 2026, 01:10 PM',
-    totalPermissions: 32,
-    modulesCount: 8,
-    conditionsCount: 2
-  },
-  {
-    id: 6,
-    name: 'Compliance Officer',
-    type: 'System',
-    description: 'Compliance and KYC',
-    usersAssigned: 6,
-    status: 'Active',
-    accessLevel: 'Medium',
-    createdOn: '06 Jan 2026',
-    initials: 'CO',
-    createdTime: '06 Jan 2026, 09:45 AM',
-    createdBy: 'System',
-    lastUpdated: '14 Sep 2026, 03:00 PM',
-    totalPermissions: 40,
-    modulesCount: 10,
-    conditionsCount: 4
-  },
-  {
-    id: 7,
-    name: 'Finance Executive',
-    type: 'Custom',
-    description: 'Payments and reconciliation',
-    usersAssigned: 8,
-    status: 'Active',
-    accessLevel: 'Medium',
-    createdOn: '06 Jan 2026',
-    initials: 'FE',
-    createdTime: '06 Jan 2026, 01:30 PM',
-    createdBy: 'Admin',
-    lastUpdated: '12 Sep 2026, 10:20 AM',
-    totalPermissions: 34,
-    modulesCount: 8,
-    conditionsCount: 2
-  },
-  {
-    id: 8,
-    name: 'Investor Manager',
-    type: 'Custom',
-    description: 'Manage investors',
-    usersAssigned: 4,
-    status: 'Active',
-    accessLevel: 'Medium',
-    createdOn: '07 Jan 2026',
-    initials: 'IM',
-    createdTime: '07 Jan 2026, 11:00 AM',
-    createdBy: 'Admin',
-    lastUpdated: '09 Sep 2026, 05:15 PM',
-    totalPermissions: 28,
-    modulesCount: 7,
-    conditionsCount: 1
-  },
-  {
-    id: 9,
-    name: 'Report Viewer',
-    type: 'Custom',
-    description: 'View reports and dashboards',
-    usersAssigned: 18,
-    status: 'Active',
-    accessLevel: 'Low',
-    createdOn: '07 Jan 2026',
-    initials: 'RV',
-    createdTime: '07 Jan 2026, 03:40 PM',
-    createdBy: 'Admin',
-    lastUpdated: '01 Sep 2026, 09:00 AM',
-    totalPermissions: 16,
-    modulesCount: 5,
-    conditionsCount: 1
-  },
-  {
-    id: 10,
-    name: 'Read Only User',
-    type: 'System',
-    description: 'Read-only access to platform',
-    usersAssigned: 54,
-    status: 'Active',
-    accessLevel: 'Low',
-    createdOn: '08 Jan 2026',
-    initials: 'RO',
-    createdTime: '08 Jan 2026, 10:00 AM',
-    createdBy: 'System',
-    lastUpdated: '25 Aug 2026, 02:00 PM',
-    totalPermissions: 12,
-    modulesCount: 4,
-    conditionsCount: 0
-  }
-];
 
 interface CustomSelectOption {
   label: string;
@@ -765,46 +593,54 @@ export default function RoleManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRoles.map((r) => {
-                    const isSelected = selectedRole?.id === r.id && isDetailsOpen;
-                    const levelClass = (r.accessLevel || 'Full Access').toLowerCase().replace(' ', '-');
-                    return (
-                      <tr
-                        key={r.id}
-                        className={isSelected ? 'selected' : ''}
-                        onClick={() => handleRowClick(r)}
-                      >
-                        <td className="role-col-id">{r.id}</td>
-                        <td className="role-col-name" title={r.name}>{r.name}</td>
-                        <td className="role-col-type">
-                          <span className={`role-type-pill ${(r.type || 'System').toLowerCase()}`}>
-                            {r.type}
-                          </span>
-                        </td>
-                        <td className="role-col-desc" title={r.description}>{r.description}</td>
-                        <td className="role-col-users">{r.usersAssigned}</td>
-                        <td className="role-col-status">
-                          <span className={`role-status-pill ${(r.status || 'Active').toLowerCase()}`}>
-                            <span className={`role-status-dot ${(r.status || 'Active').toLowerCase()}`}></span>
-                            {r.status}
-                          </span>
-                        </td>
-                        <td className="role-col-level">
-                          <span className={`role-level-pill ${levelClass}`}>
-                            {r.accessLevel}
-                          </span>
-                        </td>
-                        <td className="role-col-created">{r.createdOn}</td>
-                      </tr>
-                    );
-                  })}
+                  {filteredRoles.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No roles found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRoles.map((r) => {
+                      const isSelected = selectedRole?.id === r.id && isDetailsOpen;
+                      const levelClass = (r.accessLevel || 'Full Access').toLowerCase().replace(' ', '-');
+                      return (
+                        <tr
+                          key={r.id}
+                          className={isSelected ? 'selected' : ''}
+                          onClick={() => handleRowClick(r)}
+                        >
+                          <td className="role-col-id">{r.id}</td>
+                          <td className="role-col-name" title={r.name}>{r.name}</td>
+                          <td className="role-col-type">
+                            <span className={`role-type-pill ${(r.type || 'System').toLowerCase()}`}>
+                              {r.type}
+                            </span>
+                          </td>
+                          <td className="role-col-desc" title={r.description}>{r.description}</td>
+                          <td className="role-col-users">{r.usersAssigned}</td>
+                          <td className="role-col-status">
+                            <span className={`role-status-pill ${(r.status || 'Active').toLowerCase()}`}>
+                              <span className={`role-status-dot ${(r.status || 'Active').toLowerCase()}`}></span>
+                              {r.status}
+                            </span>
+                          </td>
+                          <td className="role-col-level">
+                            <span className={`role-level-pill ${levelClass}`}>
+                              {r.accessLevel}
+                            </span>
+                          </td>
+                          <td className="role-col-created">{r.createdOn}</td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
 
             {/* Pagination Footer */}
             <div className="role-pagination-bar">
-              <span>Showing 1 to 10 of 24 roles</span>
+              <span>Showing {filteredRoles.length === 0 ? 0 : 1} to {filteredRoles.length} of {roles.length} roles</span>
 
               <div className="role-pagination-controls">
                 <button
@@ -993,7 +829,7 @@ export default function RoleManagement() {
                           <span className="role-timeline-dot green"></span>
                           <div className="role-timeline-content">
                             <span className="role-timeline-title">User assigned</span>
-                            <span className="role-timeline-time">12 Sep 2026, 04:20 PM by Priya Mehta</span>
+                            <span className="role-timeline-time">-</span>
                           </div>
                         </div>
                         <div className="role-timeline-item">
@@ -1064,7 +900,7 @@ export default function RoleManagement() {
                 {detailsSubTab === 'Users' && (
                   <div style={{ padding: '6px 0', fontSize: '9px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ fontWeight: 700, color: '#0f172a' }}>Assigned Users ({selectedRole.usersAssigned})</div>
-                    {['Rakesh Kumar (Operations Manager)', 'Priya Mehta (Finance Executive)', 'Vikram Rao (Trade Analyst)'].map((u, i) => (
+                    {[].map((u, i) => (
                       <div key={i} style={{ padding: '6px', background: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <UserCheck size={12} color="#16a34a" />
                         <span>{u}</span>
@@ -1081,7 +917,7 @@ export default function RoleManagement() {
                     </div>
                     <div style={{ borderLeft: '2px solid #16a34a', paddingLeft: '8px' }}>
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>Added 2 New Users to Role</div>
-                      <div style={{ fontSize: '8px', color: '#94a3b8' }}>12 Sep 2026, 04:20 PM - Priya Mehta</div>
+                      <div style={{ fontSize: '8px', color: '#94a3b8' }}>-</div>
                     </div>
                     <div style={{ borderLeft: '2px solid #ea580c', paddingLeft: '8px' }}>
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>Role Description Updated</div>

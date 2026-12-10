@@ -920,10 +920,6 @@ const Sidebar = () => {
               <Receipt size={20} />
               {!isCollapsed && <span>Transactions</span>}
             </NavLink>
-            <NavLink to="/reports" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}>
-              <FileText size={20} />
-              {!isCollapsed && <span>Reports</span>}
-            </NavLink>
             <NavLink to="/pending-actions" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}>
               <AlertCircle size={20} />
               {!isCollapsed && <span>Pending Actions</span>}
@@ -953,17 +949,14 @@ const Sidebar = () => {
                   <NavLink to="/kyc" className={({ isActive }) => `sidebar-settings-sublink ${isActive ? 'active' : ''}`}>
                     KYC & Verification
                   </NavLink>
-                  <NavLink to="/bank-accounts" className={({ isActive }) => `sidebar-settings-sublink ${isActive ? 'active' : ''}`}>
-                    Bank & Settlement Accounts
+                  <NavLink to="/bank-accounts" className={({ isActive }) => `sidebar-settings-sublink ${isActive ? 'active' : ''}`} style={{ whiteSpace: 'normal', lineHeight: '1.3' }}>
+                    Bank & Settlement<br />Accounts
                   </NavLink>
                   <NavLink to="/security" className={({ isActive }) => `sidebar-settings-sublink ${isActive ? 'active' : ''}`}>
                     Security
                   </NavLink>
                   <NavLink to="/active-devices" className={({ isActive }) => `sidebar-settings-sublink ${isActive ? 'active' : ''}`}>
                     Active Devices
-                  </NavLink>
-                  <NavLink to="/notification-preferences" className={({ isActive }) => `sidebar-settings-sublink ${isActive || location.pathname === '/notifications' ? 'active' : ''}`}>
-                    Notifications
                   </NavLink>
                   <NavLink to="/documents" className={({ isActive }) => `sidebar-settings-sublink ${isActive ? 'active' : ''}`}>
                     Documents

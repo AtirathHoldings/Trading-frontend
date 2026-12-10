@@ -364,24 +364,29 @@ const Positions = () => {
           </div>
 
           {/* Right Column - Position Value Trend */}
-          <div className="pos-chart-card" style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="pos-chart-card" style={{ display: 'flex', flexDirection: 'column', background: '#080E24', borderColor: '#1E293B' }}>
             <div className="pos-card-title" style={{ justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1A56DB', fontWeight: 700, fontSize: '18px' }}>
-                <BarChart2 size={20} color="#1A56DB" /> Position Value Trend
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#F8FAFC', fontWeight: 700, fontSize: '18px' }}>
+                <BarChart2 size={20} color="#3B82F6" /> Position Value Trend
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', gap: '4px', background: '#0F172A', padding: '3px', borderRadius: '8px', border: '1px solid #1E293B' }}>
                 {['1M', '3M', '6M', '1Y', 'All'].map((opt) => (
                   <button
                     key={opt}
                     className={`pos-timeline-btn ${timeline === opt ? 'active' : ''}`}
                     onClick={() => setTimeline(opt)}
+                    style={{
+                      color: timeline === opt ? '#FFFFFF' : '#94A3B8',
+                      background: timeline === opt ? '#2563EB' : 'transparent',
+                      borderColor: 'transparent',
+                    }}
                   >
                     {opt}
                   </button>
                 ))}
               </div>
             </div>
-            <div style={{ height: '300px', width: '100%', marginTop: '24px' }}>
+            <div style={{ height: '300px', width: '100%', marginTop: '24px', background: '#080E24', borderRadius: '10px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trendChartData} margin={{ top: 20, right: 0, left: -10, bottom: 0 }}>
                   <defs>
@@ -390,9 +395,9 @@ const Positions = () => {
                       <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#64748B' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={formatPortfolioAxisInr} />
-                  <CartesianGrid vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} tickFormatter={formatPortfolioAxisInr} />
+                  <CartesianGrid vertical={false} stroke="#1E293B" />
                   <Tooltip content={<CustomTooltip />} />
                   <Area type="monotone" dataKey="value" stroke="#3B82F6" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
                 </AreaChart>

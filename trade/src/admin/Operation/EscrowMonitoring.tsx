@@ -15,7 +15,6 @@ import {
   ChevronRight,
   CreditCard,
   Share2,
-  ExternalLink,
   Lock,
   ShieldCheck,
   PieChart
@@ -25,141 +24,152 @@ import { adminOperationsApi } from '../adminApi';
 import '../../adminstyle/operationstyle/EscrowMonitoring.css';
 
 interface EscrowAccountItem {
-  id: number;
+  id: number | string;
   escrowId: string;
   company: string;
   tradeId: string;
   investor: string;
   shareClass: string;
   amount: string;
-  status: 'Available' | 'On Hold' | 'Pending Release' | 'Disputed';
+  amountNum: number;
+  status: 'Available' | 'On Hold' | 'Pending Release' | 'Disputed' | 'Released' | '';
   createdOn: string;
   expectedRelease: string;
-}
-
-interface UpcomingReleaseItem {
-  id: number;
-  escrowId: string;
-  company: string;
-  amount: string;
-  expectedRelease: string;
-  daysLeft: number;
-}
-
-interface EscrowExceptionItem {
-  id: number;
-  escrowId: string;
-  type: 'Dispute' | 'Hold';
-  amount: string;
+  releasedOn: string;
+  bank: string;
+  accountNo: string;
+  ifsc: string;
+  totalAmount: string;
+  releasedAmount: string;
+  onHoldAmount: string;
+  pendingAmount: string;
+  availableAmount: string;
+  kyc: string;
+  aml: string;
+  sanctions: string;
+  documents: number;
   reason: string;
-  daysSince: number;
 }
 
-const mockEscrowAccounts: EscrowAccountItem[] = [
-  { id: 1, escrowId: 'ESC-401', company: 'Atirath Holdings', tradeId: 'TRD-2026-901', investor: 'Rajesh Kumar', shareClass: 'Equity - A', amount: '₹ 15,40,000', status: 'Available', createdOn: '24 Sep 2026', expectedRelease: '28 Sep 2026' },
-  { id: 2, escrowId: 'ESC-402', company: 'Farm Vantara', tradeId: 'TRD-2026-902', investor: 'Sunrise Ventures', shareClass: 'Equity - B', amount: '₹ 42,00,000', status: 'On Hold', createdOn: '24 Sep 2026', expectedRelease: '30 Sep 2026' },
-  { id: 3, escrowId: 'ESC-403', company: 'Atirath Technologies', tradeId: 'TRD-2026-903', investor: 'Priya Mehta', shareClass: 'Preference', amount: '₹ 8,90,000', status: 'Pending Release', createdOn: '23 Sep 2026', expectedRelease: '26 Sep 2026' },
-  { id: 4, escrowId: 'ESC-404', company: 'Atirath Traders', tradeId: 'TRD-2026-904', investor: 'Anand Verma', shareClass: 'Equity - C', amount: '₹ 22,50,000', status: 'Available', createdOn: '22 Sep 2026', expectedRelease: '27 Sep 2026' },
-  { id: 5, escrowId: 'ESC-405', company: 'Sunrise Ventures', tradeId: 'TRD-2026-905', investor: 'Vikram Patel', shareClass: 'Equity - A', amount: '₹ 18,00,000', status: 'Disputed', createdOn: '21 Sep 2026', expectedRelease: '05 Oct 2026' },
-  { id: 6, escrowId: 'ESC-406', company: 'Green Future Fund', tradeId: 'TRD-2026-906', investor: 'Sunita Reddy', shareClass: 'Equity - B', amount: '₹ 12,00,000', status: 'Pending Release', createdOn: '20 Sep 2026', expectedRelease: '25 Sep 2026' },
-  { id: 7, escrowId: 'ESC-407', company: 'Atirath Holdings', tradeId: 'TRD-2026-907', investor: 'Deepak Joshi', shareClass: 'Equity - A', amount: '₹ 35,00,000', status: 'Available', createdOn: '19 Sep 2026', expectedRelease: '29 Sep 2026' },
-  { id: 8, escrowId: 'ESC-408', company: 'Farm Vantara', tradeId: 'TRD-2026-908', investor: 'Rahul Singhania', shareClass: 'Equity - B', amount: '₹ 14,00,000', status: 'On Hold', createdOn: '18 Sep 2026', expectedRelease: '02 Oct 2026' }
-];
+// ---------- helpers ----------
+const toNum = (v: any): number => {
+  if (typeof v === 'number') return v;
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, ''));
+  return isNaN(n) ? 0 : n;
+};
+
+const fmt = (v: any): string => {
+  if (v === undefined || v === null || v === '') return '-';
+  if (typeof v === 'number') return v.toLocaleString('en-IN');
+  return String(v);
+};
+
+const niceMax = (v: number): number => {
+  if (v <= 0) return 4;
+  const step = Math.pow(10, Math.floor(Math.log10(v)));
+  return Math.ceil(v / step) * step;
+};
+
+const smoothPath = (pts: { x: number; y: number }[]): string =>
+  pts
+    .map((p, i) =>
+      i === 0
+        ? `M ${p.x} ${p.y}`
+        : `C ${(pts[i - 1].x + p.x) / 2} ${pts[i - 1].y}, ${(pts[i - 1].x + p.x) / 2} ${p.y}, ${p.x} ${p.y}`
+    )
+    .join(' ');
+
+const fmtCr = (v: number): string => (v >= 0.1 ? v.toFixed(1) : v.toFixed(2));
+
+const daysDiff = (dateStr: string, direction: 'until' | 'since'): string => {
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return '-';
+  const ms = direction === 'until' ? d.getTime() - Date.now() : Date.now() - d.getTime();
+  return `${Math.max(Math.ceil(ms / 86400000), 0)} days`;
+};
+
+const pillCls = (s: string) => (s || '').toLowerCase().replace(/\s+/g, '-');
 
 const EscrowMonitoring: React.FC = () => {
-  const [selectedCompany, setSelectedCompany] = useState('Atirath Holdings');
+  const [selectedCompany, setSelectedCompany] = useState('All Companies');
   const [showCompanyMenu, setShowCompanyMenu] = useState(false);
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+  const [dateRange] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'onhold' | 'pendingrelease' | 'released' | 'disputed' | 'exceptions'>('all');
   const [detailTab, setDetailTab] = useState<'details' | 'transactions' | 'history' | 'notes'>('details');
   const [selectedEscrowId, setSelectedEscrowId] = useState<string>('');
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
 
-  const companies = [
-    'All Companies',
-    'Atirath Holdings',
-    'Atirath Traders',
-    'Farm Vantara',
-    'Sunrise Ventures',
-    'Green Future Fund'
-  ];
+  const [apiKpis, setApiKpis] = useState<any[]>([]);
+  const [escrowListState, setEscrowListState] = useState<EscrowAccountItem[]>([]);
+  const [upcomingReleases, setUpcomingReleases] = useState<any[]>([]);
+  const [escrowExceptions, setEscrowExceptions] = useState<any[]>([]);
 
-  // Top 5 KPI Cards exactly matching image
-  const kpiData = [
-    {
-      label: 'Total Escrow Balance',
-      value: '₹ 12.8 Cr',
-      change: '+25%',
-      compareText: 'vs last quarter',
-      icon: <Landmark size={18} strokeWidth={2.4} />,
-      colorClass: 'teal',
-      trendClass: 'green-trend'
-    },
-    {
-      label: 'On Hold',
-      value: '₹ 2.4 Cr',
-      change: '+12%',
-      compareText: 'vs last quarter',
-      icon: <Clock size={18} strokeWidth={2.4} />,
-      colorClass: 'red-light',
-      trendClass: 'red-trend'
-    },
-    {
-      label: 'Released (This Quarter)',
-      value: '₹ 8.6 Cr',
-      change: '+32%',
-      compareText: 'vs last quarter',
-      icon: <Share2 size={18} strokeWidth={2.4} />,
-      colorClass: 'green',
-      trendClass: 'green-trend'
-    },
-    {
-      label: 'Pending Release',
-      value: '₹ 1.8 Cr',
-      change: '+18%',
-      compareText: 'vs last quarter',
-      icon: <Clock size={18} strokeWidth={2.4} />,
-      colorClass: 'orange',
-      trendClass: 'red-trend'
-    },
-    {
-      label: 'Exceptions',
-      value: '6',
-      change: '+200%',
-      compareText: 'vs last quarter',
-      icon: <AlertTriangle size={18} strokeWidth={2.4} />,
-      colorClass: 'rose',
-      trendClass: 'red-trend'
-    }
-  ];
-
-  const [escrowListState, setEscrowListState] = useState<EscrowAccountItem[]>(mockEscrowAccounts);
-  const [upcomingReleases, setUpcomingReleases] = useState<any[]>(
-    mockEscrowAccounts.filter((e: EscrowAccountItem) => e.status === 'Pending Release').slice(0, 4).map((e: EscrowAccountItem) => ({
-      id: e.id,
-      escrowId: e.escrowId,
-      company: e.company,
-      amount: e.amount,
-      expectedRelease: e.expectedRelease,
-      daysLeft: '2 days'
-    }))
-  );
-  const [escrowExceptions, setEscrowExceptions] = useState<any[]>(
-    mockEscrowAccounts.filter((e: EscrowAccountItem) => e.status === 'Disputed' || e.status === 'On Hold').slice(0, 3).map((e: EscrowAccountItem) => ({
-      id: e.id,
-      escrowId: e.escrowId,
-      type: e.status,
-      amount: e.amount,
-      reason: `${e.status} status flagged for verification`,
-      daysSince: '2 days'
-    }))
-  );
+  // Company options derived from live data
+  const companies = ['All Companies', ...Array.from(new Set(escrowListState.map(e => e.company).filter(c => c && c !== '-')))];
 
   const totalEscrow = escrowListState.length;
   const onHoldCount = escrowListState.filter(e => e.status === 'On Hold').length;
   const pendingReleaseCount = escrowListState.filter(e => e.status === 'Pending Release').length;
   const availableCount = escrowListState.filter(e => e.status === 'Available').length;
   const disputedCount = escrowListState.filter(e => e.status === 'Disputed').length;
+
+  const sumBy = (pred: (e: EscrowAccountItem) => boolean) =>
+    escrowListState.filter(pred).reduce((s, e) => s + e.amountNum, 0);
+  const rupees = (v: number) => `₹ ${v.toLocaleString('en-IN')}`;
+
+  const totalAmount = sumBy(() => true);
+  const availableAmount = sumBy(e => e.status === 'Available');
+  const releasedAmountTotal = sumBy(e => e.status === 'Released');
+  const maintainedAmountTotal = sumBy(e => e.status !== 'Released');
+
+  // Top 5 KPI Cards wired to live API response (fallback: computed from live list)
+  const kpiData = [
+    {
+      label: apiKpis[0]?.label || 'Total Escrow Balance',
+      value: apiKpis[0]?.value || rupees(totalAmount),
+      change: apiKpis[0]?.change || '',
+      compareText: apiKpis[0]?.subtitle || '',
+      icon: <Landmark size={18} strokeWidth={2.4} />,
+      colorClass: 'teal',
+      trendClass: 'green-trend'
+    },
+    {
+      label: apiKpis[1]?.label || 'On Hold / Locked',
+      value: apiKpis[1]?.value || rupees(sumBy(e => e.status === 'On Hold')),
+      change: apiKpis[1]?.change || '',
+      compareText: apiKpis[1]?.subtitle || '',
+      icon: <Clock size={18} strokeWidth={2.4} />,
+      colorClass: 'red-light',
+      trendClass: 'red-trend'
+    },
+    {
+      label: apiKpis[2]?.label || 'Released / Completed',
+      value: apiKpis[2]?.value || rupees(releasedAmountTotal),
+      change: apiKpis[2]?.change || '',
+      compareText: apiKpis[2]?.subtitle || '',
+      icon: <Share2 size={18} strokeWidth={2.4} />,
+      colorClass: 'green',
+      trendClass: 'green-trend'
+    },
+    {
+      label: apiKpis[3]?.label || 'Pending Release',
+      value: apiKpis[3]?.value || rupees(sumBy(e => e.status === 'Pending Release')),
+      change: apiKpis[3]?.change || '',
+      compareText: apiKpis[3]?.subtitle || '',
+      icon: <Clock size={18} strokeWidth={2.4} />,
+      colorClass: 'orange',
+      trendClass: 'red-trend'
+    },
+    {
+      label: apiKpis[4]?.label || 'Exceptions / Cancelled',
+      value: apiKpis[4]?.value || String(disputedCount),
+      change: apiKpis[4]?.change || '',
+      compareText: apiKpis[4]?.subtitle || '',
+      icon: <AlertTriangle size={18} strokeWidth={2.4} />,
+      colorClass: 'rose',
+      trendClass: 'red-trend'
+    }
+  ];
 
   // Donut chart status breakdown matching live data
   const donutBreakdown = [
@@ -169,40 +179,122 @@ const EscrowMonitoring: React.FC = () => {
     { label: 'Disputed', count: disputedCount, pct: totalEscrow ? `${((disputedCount / totalEscrow) * 100).toFixed(1)}%` : '0%', color: '#8b5cf6', bg: '#ede9fe' }
   ];
 
+  // Monthly trend (₹ Cr) computed from live data, grouped by createdOn month
+  const monthly = (() => {
+    const map = new Map<string, { key: string; label: string; ts: number; maintained: number; released: number }>();
+    escrowListState.forEach(e => {
+      const d = new Date(e.createdOn);
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
+          ts: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
+          maintained: 0,
+          released: 0
+        });
+      }
+      const m = map.get(key)!;
+      if (e.status === 'Released') m.released += e.amountNum / 1e7;
+      else m.maintained += e.amountNum / 1e7;
+    });
+    return Array.from(map.values()).sort((a, b) => a.ts - b.ts).slice(-6);
+  })();
+
+  const axisMax = niceMax(monthly.reduce((mx, m) => Math.max(mx, m.maintained, m.released), 0));
+  const pts = monthly.map((m, i) => ({ x: 45 + i * 58, y: 92 - (m.maintained / axisMax) * 72 }));
+  const peakBalance = monthly.reduce<(typeof monthly)[number] | null>((b, m) => (!b || m.maintained > b.maintained ? m : b), null);
+
   useEffect(() => {
     let isMounted = true;
     adminOperationsApi.getEscrowMonitoring(activeTab)
       .then((data: any) => {
         if (isMounted) {
+          if (Array.isArray(data?.kpis)) {
+            setApiKpis(data.kpis);
+          }
           const items = data?.accounts || data?.escrowAccounts || [];
           if (Array.isArray(items) && items.length > 0) {
-            const mapped = items.map((e: any, idx: number) => ({
-              id: e.id || e.number || idx + 1,
-              escrowId: e.escrowId || `ESC-40${idx + 1}`,
-              company: e.company || 'Atirath Holdings',
-              tradeId: e.tradeId || `TRD-2026-90${idx + 1}`,
-              investor: e.investor || 'Investor',
-              shareClass: e.shareClass || 'Equity - A',
-              amount: typeof e.amount === 'number' ? e.amount.toLocaleString('en-IN') : (e.amount || '0'),
-              status: e.status || 'Available',
-              createdOn: e.createdOn || '24 Sep 2026',
-              expectedRelease: e.expectedRelease || '28 Sep 2026'
-            }));
+            const mapped = items.map((e: any, idx: number) => {
+              const id = e.id ?? e.number ?? idx + 1;
+              return {
+                id,
+                escrowId: e.escrowId || String(id),
+                company: e.company || '-',
+                tradeId: e.tradeId || '-',
+                investor: e.investor || '-',
+                shareClass: e.shareClass || '-',
+                amount: typeof e.amount === 'number' ? e.amount.toLocaleString('en-IN') : (e.amount || '-'),
+                amountNum: toNum(e.amount),
+                status: e.status || '',
+                createdOn: e.createdOn || '-',
+                expectedRelease: e.expectedRelease || '-',
+                releasedOn: e.releasedOn || '-',
+                bank: e.bank || e.escrowBank || '-',
+                accountNo: e.accountNo || '-',
+                ifsc: e.ifsc || e.ifscCode || '-',
+                totalAmount: fmt(e.totalAmount ?? e.amount),
+                releasedAmount: fmt(e.releasedAmount),
+                onHoldAmount: fmt(e.onHoldAmount),
+                pendingAmount: fmt(e.pendingAmount),
+                availableAmount: fmt(e.availableAmount),
+                kyc: e.kycStatus || e.kyc || '-',
+                aml: e.aml || e.amlStatus || '-',
+                sanctions: e.sanctions || e.sanctionsStatus || '-',
+                documents: Number(e.documents ?? e.documentsCount ?? 0) || 0,
+                reason: e.reason || '-'
+              } as EscrowAccountItem;
+            });
             setEscrowListState(mapped);
             if (data?.upcomingReleases && Array.isArray(data.upcomingReleases)) {
               setUpcomingReleases(data.upcomingReleases);
+            } else {
+              setUpcomingReleases(
+                mapped
+                  .filter((e: EscrowAccountItem) => e.status === 'Pending Release')
+                  .slice(0, 4)
+                  .map((e: EscrowAccountItem) => ({
+                    id: e.id,
+                    escrowId: e.escrowId,
+                    company: e.company,
+                    amount: e.amount,
+                    expectedRelease: e.expectedRelease,
+                    daysLeft: daysDiff(e.expectedRelease, 'until')
+                  }))
+              );
             }
             if (data?.exceptions && Array.isArray(data.exceptions)) {
               setEscrowExceptions(data.exceptions);
+            } else {
+              setEscrowExceptions(
+                mapped
+                  .filter((e: EscrowAccountItem) => e.status === 'Disputed' || e.status === 'On Hold')
+                  .slice(0, 3)
+                  .map((e: EscrowAccountItem) => ({
+                    id: e.id,
+                    escrowId: e.escrowId,
+                    type: e.status,
+                    amount: e.amount,
+                    reason: e.reason,
+                    daysSince: daysDiff(e.createdOn, 'since')
+                  }))
+              );
             }
           } else {
-            setEscrowListState(mockEscrowAccounts);
+            setEscrowListState([]);
+            setUpcomingReleases([]);
+            setEscrowExceptions([]);
           }
         }
       })
       .catch((err) => {
-        console.warn('Backend fetch error, fallback to mock escrow accounts:', err);
-        if (isMounted) setEscrowListState(mockEscrowAccounts);
+        console.warn('Backend fetch error:', err);
+        if (isMounted) {
+          setEscrowListState([]);
+          setUpcomingReleases([]);
+          setEscrowExceptions([]);
+        }
       });
     return () => { isMounted = false; };
   }, [activeTab, selectedCompany]);
@@ -226,9 +318,12 @@ const EscrowMonitoring: React.FC = () => {
   };
 
   const renderStatusBadge = (status: string) => {
-    const cls = (status || "").toLowerCase().replace(/\s+/g, '-');
+    const cls = pillCls(status);
     return <span className={`em-status-pill ${cls}`}>{status}</span>;
   };
+
+  const renderCompPill = (value: string) =>
+    value && value !== '-' ? <span className={`em-comp-pill ${pillCls(value)}`}>{value}</span> : <>-</>;
 
   return (
     <div className="escrow-monitoring-screen-wrapper">
@@ -290,7 +385,7 @@ const EscrowMonitoring: React.FC = () => {
             {/* Date Range Picker */}
             <div className="em-select-box">
               <Calendar size={13} color="#2563eb" />
-              <span>{dateRange}</span>
+              <span>{dateRange || 'Select Date Range'}</span>
               <ChevronDown size={13} color="#2563eb" />
             </div>
 
@@ -315,19 +410,21 @@ const EscrowMonitoring: React.FC = () => {
                   <span className="em-metric-val">{kpi.value}</span>
                 </div>
               </div>
-              <div className={`em-metric-bottom-trend ${kpi.trendClass}`}>
-                <span>↑ {kpi.change}</span>
-                <span className="comp-txt">{kpi.compareText}</span>
-              </div>
+              {(kpi.change || kpi.compareText) && (
+                <div className={`em-metric-bottom-trend ${kpi.trendClass}`}>
+                  {kpi.change && <span>↑ {kpi.change}</span>}
+                  {kpi.compareText && <span className="comp-txt">{kpi.compareText}</span>}
+                </div>
+              )}
             </div>
           ))}
         </div>
 
         {/* 4. SPLIT LAYOUT: Main Content (Left) + Escrow Details (Right) */}
         <div className="em-split-layout">
-          {/* LEFT COLUMN: Upper Charts + Tabs + s + Table + Bottom Tables */}
+          {/* LEFT COLUMN */}
           <div className="em-left-container">
-            {/* Upper Two Charts Row: Escrow Balance Trend & Escrow Status Distribution */}
+            {/* Upper Two Charts Row */}
             <div className="em-top-charts-row">
               {/* Left Chart: Escrow Balance Trend */}
               <div className="em-chart-card">
@@ -341,7 +438,7 @@ const EscrowMonitoring: React.FC = () => {
                       <p className="em-chart-card-subtitle">Monthly trajectory of maintained vs. released escrow funds</p>
                     </div>
                   </div>
-                  <span className="em-chart-count-badge">6 Months</span>
+                  <span className="em-chart-count-badge">{monthly.length} {monthly.length === 1 ? 'Month' : 'Months'}</span>
                 </div>
 
                 <div className="em-chart-legend-top">
@@ -358,130 +455,107 @@ const EscrowMonitoring: React.FC = () => {
                 <div className="em-line-chart-wrap">
                   <svg viewBox="0 0 360 115" preserveAspectRatio="none">
                     <defs>
-                      {/* Gradient fill under the Maintained Balance spline curve */}
                       <linearGradient id="emTrendGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
                         <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
                       </linearGradient>
-
-                      {/* Gradient for Released Escrow Funds column bars */}
                       <linearGradient id="emReleasedBarGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#34d399" stopOpacity="0.55" />
                         <stop offset="100%" stopColor="#a7f3d0" stopOpacity="0.25" />
                       </linearGradient>
                     </defs>
 
-                    {/* Y-axis guidelines */}
-                    <line x1="28" y1="20" x2="350" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="23" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">20</text>
+                    {/* Y-axis guidelines (scaled from live data) */}
+                    {[4, 3, 2, 1, 0].map(step => {
+                      const y = 92 - (step / 4) * 72;
+                      return (
+                        <g key={step}>
+                          <line
+                            x1="28" y1={y} x2="350" y2={y}
+                            stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
+                            strokeWidth={step === 0 ? 1 : undefined}
+                            strokeDasharray={step === 0 ? undefined : '3 3'}
+                          />
+                          <text x="24" y={y + 3} fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">
+                            {Number(((axisMax * step) / 4).toFixed(2))}
+                          </text>
+                        </g>
+                      );
+                    })}
 
-                    <line x1="28" y1="38" x2="350" y2="38" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="41" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">15</text>
-
-                    <line x1="28" y1="56" x2="350" y2="56" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="59" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">10</text>
-
-                    <line x1="28" y1="74" x2="350" y2="74" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="77" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">5</text>
-
-                    <line x1="28" y1="92" x2="350" y2="92" stroke="#e2e8f0" strokeWidth="1" />
-                    <text x="24" y="94.5" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">0</text>
-
-                    {/* Y-axis rotated unit label */}
                     <text x="8" y="56" fontSize="7" fill="#64748b" transform="rotate(-90 8,56)" textAnchor="middle" fontWeight="600">
                       Amount (₹ Cr)
                     </text>
 
-                    {/* 6 Monthly Released Escrow Funds Column Bars */}
-                    {/* Apr 2026: 1.8 Cr */}
-                    <rect x="36" y="80" width="18" height="12" rx="3.5" fill="url(#emReleasedBarGrad)" />
-                    {/* May 2026: 3.4 Cr */}
-                    <rect x="94" y="69" width="18" height="23" rx="3.5" fill="url(#emReleasedBarGrad)" />
-                    {/* Jun 2026: 4.2 Cr */}
-                    <rect x="152" y="64" width="18" height="28" rx="3.5" fill="url(#emReleasedBarGrad)" />
-                    {/* Jul 2026: 5.1 Cr */}
-                    <rect x="210" y="57" width="18" height="35" rx="3.5" fill="url(#emReleasedBarGrad)" />
-                    {/* Aug 2026: 7.8 Cr */}
-                    <rect x="268" y="39" width="18" height="53" rx="3.5" fill="url(#emReleasedBarGrad)" />
-                    {/* Sep 2026: 8.5 Cr */}
-                    <rect x="326" y="34" width="18" height="58" rx="3.5" fill="url(#emReleasedBarGrad)" />
+                    {monthly.length === 0 ? (
+                      <text x="190" y="58" fontSize="9" fill="#94a3b8" textAnchor="middle" fontWeight="500">
+                        No trend data available
+                      </text>
+                    ) : (
+                      <>
+                        {/* Released funds bars */}
+                        {monthly.map((m, i) => {
+                          const h = (m.released / axisMax) * 72;
+                          return <rect key={m.key} x={pts[i].x - 9} y={92 - h} width="18" height={h} rx="3.5" fill="url(#emReleasedBarGrad)" />;
+                        })}
 
-                    {/* Soft Gradient Area Fill under the Trend Curve */}
-                    <path
-                      d="M 45 76 C 74 65, 74 55, 103 55 C 132 55, 132 61, 161 61 C 190 61, 190 53, 219 53 C 248 53, 248 43, 277 43 C 306 43, 306 46, 335 46 L 335 92 L 45 92 Z"
-                      fill="url(#emTrendGrad)"
-                    />
+                        {monthly.length >= 2 && (
+                          <>
+                            <path
+                              d={`${smoothPath(pts)} L ${pts[pts.length - 1].x} 92 L ${pts[0].x} 92 Z`}
+                              fill="url(#emTrendGrad)"
+                            />
+                            <path
+                              d={smoothPath(pts)}
+                              fill="none"
+                              stroke="#2563eb"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                            />
+                          </>
+                        )}
 
-                    {/* Smooth Spline Trend Line (Maintained Balance in ₹ Cr) */}
-                    <path
-                      d="M 45 76 C 74 65, 74 55, 103 55 C 132 55, 132 61, 161 61 C 190 61, 190 53, 219 53 C 248 53, 248 43, 277 43 C 306 43, 306 46, 335 46"
-                      fill="none"
-                      stroke="#2563eb"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                    />
-
-                    {/* Value Labels Above Dots */}
-                    <text x="45" y="68" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹4.5</text>
-                    <text x="103" y="47" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹10.2</text>
-                    <text x="161" y="53" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹8.6</text>
-                    <text x="219" y="45" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹10.8</text>
-                    <text x="277" y="35" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹13.6</text>
-                    <text x="335" y="38" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹12.8</text>
-
-                    {/* Glowing Data Point Rings */}
-                    <circle cx="45" cy="76" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="45" cy="76" r="1.8" fill="#2563eb" />
-
-                    <circle cx="103" cy="55" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="103" cy="55" r="1.8" fill="#2563eb" />
-
-                    <circle cx="161" cy="61" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="161" cy="61" r="1.8" fill="#2563eb" />
-
-                    <circle cx="219" cy="53" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="219" cy="53" r="1.8" fill="#2563eb" />
-
-                    <circle cx="277" cy="43" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="277" cy="43" r="1.8" fill="#2563eb" />
-
-                    <circle cx="335" cy="46" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="335" cy="46" r="1.8" fill="#2563eb" />
-
-                    {/* 6 Month X-axis Labels (Apr to Sep) */}
-                    <text x="45" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Apr 2026</text>
-                    <text x="103" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">May 2026</text>
-                    <text x="161" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jun 2026</text>
-                    <text x="219" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jul 2026</text>
-                    <text x="277" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Aug 2026</text>
-                    <text x="335" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Sep 2026</text>
+                        {monthly.map((m, i) => (
+                          <g key={`pt-${m.key}`}>
+                            <text x={pts[i].x} y={pts[i].y - 8} fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹{fmtCr(m.maintained)}</text>
+                            <circle cx={pts[i].x} cy={pts[i].y} r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
+                            <circle cx={pts[i].x} cy={pts[i].y} r="1.8" fill="#2563eb" />
+                            <text x={pts[i].x} y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">{m.label}</text>
+                          </g>
+                        ))}
+                      </>
+                    )}
                   </svg>
                 </div>
 
-                {/* Micro Metric Stat Summary Strip to utilize vertical gap */}
+                {/* Micro Metric Stat Summary Strip */}
                 <div className="em-trend-stats-strip">
                   <div className="em-trend-stat-chip">
                     <span className="chip-label">Active Balance:</span>
-                    <span className="chip-val">₹12.8 Cr</span>
+                    <span className="chip-val">₹{fmtCr(maintainedAmountTotal / 1e7)} Cr</span>
                   </div>
                   <div className="em-trend-stat-chip">
                     <span className="chip-label">Total Released:</span>
-                    <span className="chip-val">₹30.8 Cr</span>
+                    <span className="chip-val">₹{fmtCr(releasedAmountTotal / 1e7)} Cr</span>
                   </div>
                   <div className="em-trend-stat-chip">
                     <span className="chip-label">Peak Balance:</span>
-                    <span className="chip-val highlight">Aug (₹13.6 Cr)</span>
+                    <span className="chip-val highlight">{peakBalance ? `${peakBalance.label} (₹${fmtCr(peakBalance.maintained)} Cr)` : '-'}</span>
                   </div>
                 </div>
 
                 {/* Footer Insight Pill matching right Donut Card */}
                 <div className="em-donut-footer-insight">
                   <span className="em-donut-insight-dot" />
-                  <span><strong>Active escrow custody</strong> stabilized at <strong>₹12.8 Cr</strong>, with cumulative fund releases reaching <strong>₹30.8 Cr</strong>.</span>
+                  {totalEscrow === 0 ? (
+                    <span>No escrow balance data available yet.</span>
+                  ) : (
+                    <span><strong>Active escrow custody</strong> is <strong>₹{fmtCr(maintainedAmountTotal / 1e7)} Cr</strong>, with cumulative fund releases of <strong>₹{fmtCr(releasedAmountTotal / 1e7)} Cr</strong>.</span>
+                  )}
                 </div>
               </div>
 
-              {/* Right Chart: Escrow Status Distribution matching 1st image design */}
+              {/* Right Chart: Escrow Status Distribution */}
               <div className="em-chart-card">
                 <div className="em-chart-card-header">
                   <div className="em-chart-card-title-wrap">
@@ -493,58 +567,41 @@ const EscrowMonitoring: React.FC = () => {
                       <p className="em-chart-card-subtitle">Capital allocation across escrow accounts</p>
                     </div>
                   </div>
-                  <span className="em-chart-count-badge">₹ 12.8 Cr Total</span>
+                  <span className="em-chart-count-badge">₹ {fmtCr(totalAmount / 1e7)} Cr Total</span>
                 </div>
 
                 <div className="em-donut-layout">
-                  {/* Left: Donut Visual with bold center metrics */}
                   <div className="em-donut-visual-box">
                     <svg viewBox="0 0 120 120">
                       <g transform="rotate(-90 60 60)">
                         <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {/* Available: 67.2% (185.8) #10b981 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#10b981"
-                          strokeWidth="11"
-                          strokeDasharray="185.8 276.5"
-                          strokeDashoffset="0"
-                          className="em-donut-slice"
-                        />
-                        {/* On Hold: 18.8% (52.0) #f59e0b */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#f59e0b"
-                          strokeWidth="11"
-                          strokeDasharray="52.0 276.5"
-                          strokeDashoffset="-185.8"
-                          className="em-donut-slice"
-                        />
-                        {/* Pending Release: 10.2% (28.2) #ef4444 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#ef4444"
-                          strokeWidth="11"
-                          strokeDasharray="28.2 276.5"
-                          strokeDashoffset="-237.8"
-                          className="em-donut-slice"
-                        />
-                        {/* Disputed: 3.8% (10.5) #8b5cf6 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#8b5cf6"
-                          strokeWidth="11"
-                          strokeDasharray="10.5 276.5"
-                          strokeDashoffset="-266.0"
-                          className="em-donut-slice"
-                        />
+                        {totalEscrow === 0 ? (
+                          <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="11" />
+                        ) : (
+                          (() => {
+                            let offset = 0;
+                            const circumference = 276.5;
+                            return donutBreakdown.map((item, idx) => {
+                              const dash = (item.count / totalEscrow) * circumference;
+                              const currentOffset = offset;
+                              offset -= dash;
+                              return (
+                                <circle
+                                  key={idx}
+                                  cx="60" cy="60" r="44"
+                                  fill="none"
+                                  stroke={item.color}
+                                  strokeWidth="11"
+                                  strokeDasharray={`${dash} ${circumference}`}
+                                  strokeDashoffset={currentOffset}
+                                  className="em-donut-slice"
+                                />
+                              );
+                            });
+                          })()
+                        )}
                       </g>
 
-                      {/* SVG Centered Text */}
                       <text
                         x="60"
                         y="55"
@@ -554,7 +611,7 @@ const EscrowMonitoring: React.FC = () => {
                         fontWeight="800"
                         fill="#0f172a"
                       >
-                        12.8 Cr
+                        {totalEscrow}
                       </text>
                       <text
                         x="60"
@@ -571,7 +628,6 @@ const EscrowMonitoring: React.FC = () => {
                     </svg>
                   </div>
 
-                  {/* Right: Modern Structured Category Breakdown Rows */}
                   <div className="em-donut-legend-breakdown">
                     {donutBreakdown.map((item, idx) => (
                       <div key={idx} className="em-breakdown-card-row">
@@ -587,7 +643,6 @@ const EscrowMonitoring: React.FC = () => {
                             <span className="em-breakdown-pct">{item.pct}</span>
                           </div>
                         </div>
-                        {/* Visual Progress Bar beneath row */}
                         <div className="em-breakdown-track">
                           <div
                             className="em-breakdown-fill"
@@ -602,7 +657,11 @@ const EscrowMonitoring: React.FC = () => {
                 {/* Footer Insight Pill */}
                 <div className="em-donut-footer-insight">
                   <span className="em-donut-insight-dot" />
-                  <span><strong>Available</strong> escrow balance accounts for <strong>67.2%</strong> of total capital in custody.</span>
+                  {totalAmount === 0 ? (
+                    <span>No escrow capital in custody yet.</span>
+                  ) : (
+                    <span><strong>Available</strong> escrow balance accounts for <strong>{((availableAmount / totalAmount) * 100).toFixed(1)}%</strong> of total capital in custody.</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -702,54 +761,56 @@ const EscrowMonitoring: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {escrowListState.map(item => (
-                      <tr
-                        key={item.id}
-                        className={isDetailsOpen && selectedEscrowId === item.escrowId ? 'selected-row' : ''}
-                        onClick={() => handleSelectRow(item.escrowId)}
-                      >
-                        <td>{item.id}</td>
-                        <td
-                          className="em-code-col"
-                          style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectRow(item.escrowId);
-                          }}
-                        >
-                          {item.escrowId}
-                        </td>
-                        <td>{item.company}</td>
-                        <td className="em-code-col">{item.tradeId}</td>
-                        <td>{item.investor}</td>
-                        <td>{item.shareClass}</td>
-                        <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
-                        <td>{renderStatusBadge(item.status)}</td>
-                        <td>{item.createdOn}</td>
-                        <td>{item.expectedRelease}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button className="em-action-dots-btn">
-                            <MoreVertical size={13} />
-                          </button>
+                    {escrowListState.length === 0 ? (
+                      <tr>
+                        <td colSpan={11} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          No escrow accounts found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      escrowListState.map(item => (
+                        <tr
+                          key={item.id}
+                          className={isDetailsOpen && selectedEscrowId === item.escrowId ? 'selected-row' : ''}
+                          onClick={() => handleSelectRow(item.escrowId)}
+                        >
+                          <td>{item.id}</td>
+                          <td
+                            className="em-code-col"
+                            style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectRow(item.escrowId);
+                            }}
+                          >
+                            {item.escrowId}
+                          </td>
+                          <td>{item.company}</td>
+                          <td className="em-code-col">{item.tradeId}</td>
+                          <td>{item.investor}</td>
+                          <td>{item.shareClass}</td>
+                          <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
+                          <td>{renderStatusBadge(item.status)}</td>
+                          <td>{item.createdOn}</td>
+                          <td>{item.expectedRelease}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button className="em-action-dots-btn">
+                              <MoreVertical size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Pagination */}
               <div className="em-pagination-bar">
-                <span>Showing 1 to 10 of 156 escrow accounts</span>
+                <span>Showing {escrowListState.length === 0 ? 0 : 1} to {escrowListState.length} of {escrowListState.length} escrow accounts</span>
                 <div className="em-page-controls">
                   <button className="em-page-btn"><ChevronLeft size={11} /></button>
                   <button className="em-page-btn active">1</button>
-                  <button className="em-page-btn">2</button>
-                  <button className="em-page-btn">3</button>
-                  <button className="em-page-btn">4</button>
-                  <button className="em-page-btn">5</button>
-                  <span style={{ margin: '0 2px' }}>...</span>
-                  <button className="em-page-btn">16</button>
                   <button className="em-page-btn"><ChevronRight size={11} /></button>
                   <select className="em-page-size-select">
                     <option>10 / page</option>
@@ -782,16 +843,24 @@ const EscrowMonitoring: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {upcomingReleases.map(row => (
-                        <tr key={row.id}>
-                          <td>{row.id}</td>
-                          <td className="em-code-col">{row.escrowId}</td>
-                          <td>{row.company}</td>
-                          <td>{row.amount}</td>
-                          <td>{row.expectedRelease}</td>
-                          <td className="em-days-left-red">{row.daysLeft}</td>
+                      {upcomingReleases.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                            No upcoming releases
+                          </td>
                         </tr>
-                      ))}
+                      ) : (
+                        upcomingReleases.map(row => (
+                          <tr key={row.id}>
+                            <td>{row.id}</td>
+                            <td className="em-code-col">{row.escrowId}</td>
+                            <td>{row.company}</td>
+                            <td>{row.amount}</td>
+                            <td>{row.expectedRelease}</td>
+                            <td className="em-days-left-red">{row.daysLeft}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -817,20 +886,28 @@ const EscrowMonitoring: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {escrowExceptions.map(row => (
-                        <tr key={row.id}>
-                          <td>{row.id}</td>
-                          <td className="em-code-col">{row.escrowId}</td>
-                          <td>
-                            <span className={`em-type-pill-mini ${(row.type || "Transfer").toLowerCase()}`}>
-                              {row.type}
-                            </span>
+                      {escrowExceptions.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                            No escrow exceptions
                           </td>
-                          <td>{row.amount}</td>
-                          <td>{row.reason}</td>
-                          <td className="em-days-left-red">{row.daysSince}</td>
                         </tr>
-                      ))}
+                      ) : (
+                        escrowExceptions.map(row => (
+                          <tr key={row.id}>
+                            <td>{row.id}</td>
+                            <td className="em-code-col">{row.escrowId}</td>
+                            <td>
+                              <span className={`em-type-pill-mini ${pillCls(row.type)}`}>
+                                {row.type}
+                              </span>
+                            </td>
+                            <td>{row.amount}</td>
+                            <td>{row.reason}</td>
+                            <td className="em-days-left-red">{row.daysSince}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -862,7 +939,7 @@ const EscrowMonitoring: React.FC = () => {
                   <div>
                     <div className="em-escrow-id-title">{selectedEscrow.escrowId}</div>
                     <div className="em-escrow-type-subtitle">{selectedEscrow.company}</div>
-                    <div className="em-created-time-text">Created on {selectedEscrow.createdOn}, 11:20 AM</div>
+                    <div className="em-created-time-text">Created on {selectedEscrow.createdOn}</div>
                   </div>
                 </div>
                 {renderStatusBadge(selectedEscrow.status)}
@@ -938,7 +1015,7 @@ const EscrowMonitoring: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Created On</td>
-                      <td className="value-td">{selectedEscrow.createdOn}, 11:20 AM</td>
+                      <td className="value-td">{selectedEscrow.createdOn}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Expected Release</td>
@@ -946,19 +1023,19 @@ const EscrowMonitoring: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Released On</td>
-                      <td className="value-td">-</td>
+                      <td className="value-td">{selectedEscrow.releasedOn}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Escrow Bank</td>
-                      <td className="value-td">HDFC Bank</td>
+                      <td className="value-td">{selectedEscrow.bank}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Account No</td>
-                      <td className="value-td">50200012345678</td>
+                      <td className="value-td">{selectedEscrow.accountNo}</td>
                     </tr>
                     <tr>
                       <td className="label-td">IFSC Code</td>
-                      <td className="value-td">HDFC0001234</td>
+                      <td className="value-td">{selectedEscrow.ifsc}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -973,23 +1050,23 @@ const EscrowMonitoring: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">Total Amount</td>
-                      <td className="value-td">3,25,00,000</td>
+                      <td className="value-td">{selectedEscrow.totalAmount}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Released Amount</td>
-                      <td className="value-td">0</td>
+                      <td className="value-td">{selectedEscrow.releasedAmount}</td>
                     </tr>
                     <tr>
                       <td className="label-td">On Hold Amount</td>
-                      <td className="value-td">0</td>
+                      <td className="value-td">{selectedEscrow.onHoldAmount}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Pending Amount</td>
-                      <td className="value-td">0</td>
+                      <td className="value-td">{selectedEscrow.pendingAmount}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Available Amount</td>
-                      <td className="value-td">3,25,00,000</td>
+                      <td className="value-td">{selectedEscrow.availableAmount}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1004,21 +1081,15 @@ const EscrowMonitoring: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">KYC Status</td>
-                      <td className="value-td">
-                        <span className="em-comp-pill verified">Verified</span>
-                      </td>
+                      <td className="value-td">{renderCompPill(selectedEscrow.kyc)}</td>
                     </tr>
                     <tr>
                       <td className="label-td">AML </td>
-                      <td className="value-td">
-                        <span className="em-comp-pill clear">Clear</span>
-                      </td>
+                      <td className="value-td">{renderCompPill(selectedEscrow.aml)}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Sanctions </td>
-                      <td className="value-td">
-                        <span className="em-comp-pill clear">Clear</span>
-                      </td>
+                      <td className="value-td">{renderCompPill(selectedEscrow.sanctions)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1034,22 +1105,28 @@ const EscrowMonitoring: React.FC = () => {
                     <tr>
                       <td className="label-td">Related Trade</td>
                       <td className="value-td">
-                        TR-2026-001
-                        <span className="em-view-link">View</span>
+                        {selectedEscrow.tradeId}
+                        {selectedEscrow.tradeId !== '-' && <span className="em-view-link">View</span>}
                       </td>
                     </tr>
                     <tr>
                       <td className="label-td">Investor Profile</td>
                       <td className="value-td">
-                        Rakesh Kumar
-                        <span className="em-view-link">View</span>
+                        {selectedEscrow.investor}
+                        {selectedEscrow.investor !== '-' && <span className="em-view-link">View</span>}
                       </td>
                     </tr>
                     <tr>
                       <td className="label-td">Documents</td>
                       <td className="value-td">
-                        3 Documents
-                        <span className="em-view-link">View</span>
+                        {selectedEscrow.documents > 0 ? (
+                          <>
+                            {selectedEscrow.documents} {selectedEscrow.documents === 1 ? 'Document' : 'Documents'}
+                            <span className="em-view-link">View</span>
+                          </>
+                        ) : (
+                          '-'
+                        )}
                       </td>
                     </tr>
                   </tbody>

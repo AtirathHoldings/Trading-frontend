@@ -196,10 +196,6 @@ const PnLReport = () => {
             </div>
           </div>
           <div className="pnl-header-right">
-            <div className="pnl-date-picker">
-              <Clock size={14} color="#64748B" />
-              <span>{data?.dateRange || 'Last 6 Months'}</span>
-            </div>
             <button className="pnl-btn-secondary" onClick={() => window.print()}>
               <Download size={14} /> Export PDF
             </button>
@@ -269,19 +265,19 @@ const PnLReport = () => {
         {/* Middle Row */}
         <div className="pnl-middle-row">
           {/* Chart */}
-          <div className="pnl-card">
-            <div className="pnl-card-title"><BarChart2 size={16} /> P&amp;L Trend</div>
-            <div style={{ height: '240px', marginTop: '10px' }}>
+          <div className="pnl-card" style={{ background: '#080E24', borderColor: '#1E293B' }}>
+            <div className="pnl-card-title" style={{ color: '#F8FAFC' }}><BarChart2 size={16} color="#3B82F6" /> P&amp;L Trend</div>
+            <div style={{ height: '240px', marginTop: '10px', background: '#080E24', borderRadius: '10px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={trendData} margin={{ top: 20, right: 20, bottom: 0, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: '#64748B' }} axisLine={false} tickLine={false} tickFormatter={formatPortfolioAxisInr} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
+                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} tickFormatter={formatPortfolioAxisInr} />
                   <Tooltip formatter={(value: any) => [formatPortfolioAxisInr(Number(value || 0)), '']} />
-                  <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', color: '#64748B' }} />
+                  <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', color: '#94A3B8' }} />
                   <Bar dataKey="realized" name="Realized P&L" stackId="a" fill="#3B82F6" radius={[0, 0, 0, 0]} barSize={30} />
                   <Bar dataKey="unrealized" name="Unrealized P&L" stackId="a" fill="#10B981" radius={[4, 4, 0, 0]} barSize={30} opacity={0.6} />
-                  <Line type="monotone" dataKey="total" name="Total P&L" stroke="#1E3A8A" strokeWidth={3} dot={{ r: 4, fill: '#1E3A8A' }} />
+                  <Line type="monotone" dataKey="total" name="Total P&L" stroke="#60A5FA" strokeWidth={3} dot={{ r: 4, fill: '#60A5FA' }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

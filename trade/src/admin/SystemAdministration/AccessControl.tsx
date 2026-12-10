@@ -65,307 +65,6 @@ interface AccessRecord {
   }[];
 }
 
-const initialAccessRecords: AccessRecord[] = [
-  {
-    id: 1,
-    userName: 'Rakesh Kumar',
-    initials: 'RK',
-    avatarColor: 'blue',
-    email: 'rakesh.kumar@atirath.com',
-    empId: 'EMP-2026-001',
-    department: 'Operations',
-    company: 'Atirath Holdings',
-    roles: 'Operations Manager',
-    moduleAccess: 'Trading, Settlement +3',
-    accessLevel: 'Full Access',
-    status: 'Active',
-    grantedOn: '01 Jan 2026',
-    expiresOn: '-',
-    grantedTime: '01 Jan 2026, 10:00 AM',
-    lastUpdated: '15 Sep 2026, 09:30 AM',
-    updatedBy: 'Admin User',
-    primaryRole: 'Operations Manager',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Trade Management', level: 'Full Access' },
-      { name: 'Settlement', level: 'Full Access' },
-      { name: 'Escrow', level: 'Full Access' },
-      { name: 'Disputes', level: 'Limited' },
-      { name: 'Reports', level: 'Read Only' },
-      { name: 'System Administration', level: 'No Access' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Access updated', time: '15 Sep 2026, 09:30 AM by Admin User' },
-      { type: 'yellow', title: 'Role assigned', time: '01 Jan 2026, 10:00 AM by System' },
-      { type: 'red', title: 'Module access changed', time: '20 Dec 2025, 04:15 PM by Admin User' }
-    ]
-  },
-  {
-    id: 2,
-    userName: 'Priya Mehta',
-    initials: 'PM',
-    avatarColor: 'green',
-    email: 'priya.mehta@atirath.com',
-    empId: 'EMP-2026-002',
-    department: 'Finance',
-    company: 'Atirath Holdings',
-    roles: 'Finance Executive',
-    moduleAccess: 'Payments, Reconciliation',
-    accessLevel: 'Full Access',
-    status: 'Active',
-    grantedOn: '01 Jan 2026',
-    expiresOn: '-',
-    grantedTime: '01 Jan 2026, 10:15 AM',
-    lastUpdated: '14 Sep 2026, 11:20 AM',
-    updatedBy: 'Admin User',
-    primaryRole: 'Finance Executive',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Payments', level: 'Full Access' },
-      { name: 'Reconciliation', level: 'Full Access' },
-      { name: 'Reports', level: 'Limited' },
-      { name: 'Disputes', level: 'Read Only' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Payment approval rights granted', time: '14 Sep 2026, 11:20 AM by Admin User' },
-      { type: 'yellow', title: 'Role assigned', time: '01 Jan 2026, 10:15 AM by System' }
-    ]
-  },
-  {
-    id: 3,
-    userName: 'Vikram Rao',
-    initials: 'VR',
-    avatarColor: 'purple',
-    email: 'vikram.rao@atirath.com',
-    empId: 'EMP-2026-003',
-    department: 'Trading',
-    company: 'Atirath Holdings',
-    roles: 'Trade Analyst',
-    moduleAccess: 'Trading, Reports',
-    accessLevel: 'Limited',
-    status: 'Active',
-    grantedOn: '02 Jan 2026',
-    expiresOn: '31 Dec 2026',
-    grantedTime: '02 Jan 2026, 11:00 AM',
-    lastUpdated: '12 Sep 2026, 03:40 PM',
-    updatedBy: 'Rakesh Kumar',
-    primaryRole: 'Trade Analyst',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Trade Execution', level: 'Limited' },
-      { name: 'Analytics & Reports', level: 'Read Only' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Access expiry extended to 31 Dec 2026', time: '12 Sep 2026, 03:40 PM by Rakesh Kumar' }
-    ]
-  },
-  {
-    id: 4,
-    userName: 'Neha Sharma',
-    initials: 'NS',
-    avatarColor: 'blue',
-    email: 'neha.sharma@atirath.com',
-    empId: 'EMP-2026-004',
-    department: 'Compliance',
-    company: 'Atirath Holdings',
-    roles: 'Compliance Officer',
-    moduleAccess: 'KYC, Compliance +2',
-    accessLevel: 'Limited',
-    status: 'Active',
-    grantedOn: '02 Jan 2026',
-    expiresOn: '-',
-    grantedTime: '02 Jan 2026, 09:30 AM',
-    lastUpdated: '10 Sep 2026, 02:15 PM',
-    updatedBy: 'Admin User',
-    primaryRole: 'Compliance Officer',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'KYC Verification', level: 'Full Access' },
-      { name: 'Compliance Review', level: 'Full Access' },
-      { name: 'Audit Logs', level: 'Read Only' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'KYC review permissions granted', time: '10 Sep 2026, 02:15 PM by Admin User' }
-    ]
-  },
-  {
-    id: 5,
-    userName: 'Suresh Kumar',
-    initials: 'SK',
-    avatarColor: 'blue',
-    email: 'suresh.kumar@atirath.com',
-    empId: 'EMP-2026-005',
-    department: 'Operations',
-    company: 'Atirath Holdings',
-    roles: 'Settlement Executive',
-    moduleAccess: 'Settlement, Escrow',
-    accessLevel: 'Limited',
-    status: 'Active',
-    grantedOn: '03 Jan 2026',
-    expiresOn: '31 Dec 2026',
-    grantedTime: '03 Jan 2026, 10:45 AM',
-    lastUpdated: '08 Sep 2026, 01:20 PM',
-    updatedBy: 'Rakesh Kumar',
-    primaryRole: 'Settlement Executive',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Settlement Clearing', level: 'Limited' },
-      { name: 'Escrow Operations', level: 'Limited' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Escrow module access updated', time: '08 Sep 2026, 01:20 PM by Rakesh Kumar' }
-    ]
-  },
-  {
-    id: 6,
-    userName: 'Lakshmi Narayan',
-    initials: 'LN',
-    avatarColor: 'green',
-    email: 'lakshmi.narayan@atirath.com',
-    empId: 'EMP-2026-006',
-    department: 'Investor Relations',
-    company: 'Atirath Holdings',
-    roles: 'Investor Manager',
-    moduleAccess: 'Investors, Reports',
-    accessLevel: 'Read Only',
-    status: 'Active',
-    grantedOn: '03 Jan 2026',
-    expiresOn: '-',
-    grantedTime: '03 Jan 2026, 02:15 PM',
-    lastUpdated: '05 Sep 2026, 10:00 AM',
-    updatedBy: 'Admin User',
-    primaryRole: 'Investor Manager',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Investor Directory', level: 'Read Only' },
-      { name: 'Holdings Reports', level: 'Read Only' }
-    ],
-    recentActivities: [
-      { type: 'yellow', title: 'Role assigned', time: '03 Jan 2026, 02:15 PM by System' }
-    ]
-  },
-  {
-    id: 7,
-    userName: 'Ananya Reddy',
-    initials: 'AR',
-    avatarColor: 'orange',
-    email: 'ananya.reddy@atirath.com',
-    empId: 'EMP-2026-007',
-    department: 'System Administration',
-    company: 'Atirath Holdings',
-    roles: 'System Administrator',
-    moduleAccess: 'All Modules',
-    accessLevel: 'Full Access',
-    status: 'Active',
-    grantedOn: '01 Jan 2026',
-    expiresOn: '-',
-    grantedTime: '01 Jan 2026, 09:00 AM',
-    lastUpdated: '01 Sep 2026, 09:15 AM',
-    updatedBy: 'System',
-    primaryRole: 'System Administrator',
-    additionalRoles: 'Security Admin',
-    inheritedRoles: 'All System Roles',
-    modules: [
-      { name: 'All Modules', level: 'Full Access' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Full access verified', time: '01 Sep 2026, 09:15 AM by System' }
-    ]
-  },
-  {
-    id: 8,
-    userName: 'Sunil Verma',
-    initials: 'SV',
-    avatarColor: 'pink',
-    email: 'sunil.verma@atirath.com',
-    empId: 'EMP-2026-008',
-    department: 'Operations',
-    company: 'Atirath Holdings',
-    roles: 'Operations Executive',
-    moduleAccess: 'Trading, Disputes',
-    accessLevel: 'Limited',
-    status: 'Pending',
-    grantedOn: '15 Sep 2026',
-    expiresOn: '-',
-    grantedTime: '15 Sep 2026, 04:30 PM',
-    lastUpdated: '15 Sep 2026, 04:30 PM',
-    updatedBy: 'Rakesh Kumar',
-    primaryRole: 'Operations Executive',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Trading Review', level: 'Limited' },
-      { name: 'Disputes Management', level: 'Limited' }
-    ],
-    recentActivities: [
-      { type: 'yellow', title: 'Access request submitted, awaiting approval', time: '15 Sep 2026, 04:30 PM by Rakesh Kumar' }
-    ]
-  },
-  {
-    id: 9,
-    userName: 'Kavya Iyer',
-    initials: 'KI',
-    avatarColor: 'pink',
-    email: 'kavya.iyer@atirath.com',
-    empId: 'EMP-2026-009',
-    department: 'Trading',
-    company: 'Atirath Holdings',
-    roles: 'Trade Executive',
-    moduleAccess: 'Trading',
-    accessLevel: 'Limited',
-    status: 'Active',
-    grantedOn: '04 Jan 2026',
-    expiresOn: '31 Dec 2026',
-    grantedTime: '04 Jan 2026, 01:15 PM',
-    lastUpdated: '28 Aug 2026, 03:00 PM',
-    updatedBy: 'Vikram Rao',
-    primaryRole: 'Trade Executive',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Trading Terminal', level: 'Limited' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Terminal permissions validated', time: '28 Aug 2026, 03:00 PM by Vikram Rao' }
-    ]
-  },
-  {
-    id: 10,
-    userName: 'Rajesh Mehta',
-    initials: 'RM',
-    avatarColor: 'orange',
-    email: 'rajesh.mehta@atirath.com',
-    empId: 'EMP-2026-010',
-    department: 'Finance',
-    company: 'Atirath Holdings',
-    roles: 'Finance Manager',
-    moduleAccess: 'Payments, Reports +2',
-    accessLevel: 'Full Access',
-    status: 'Active',
-    grantedOn: '04 Jan 2026',
-    expiresOn: '-',
-    grantedTime: '04 Jan 2026, 03:45 PM',
-    lastUpdated: '25 Aug 2026, 05:40 PM',
-    updatedBy: 'Admin User',
-    primaryRole: 'Finance Manager',
-    additionalRoles: '-',
-    inheritedRoles: '-',
-    modules: [
-      { name: 'Payment Approval', level: 'Full Access' },
-      { name: 'Financial Statements', level: 'Full Access' },
-      { name: 'Settlement Escrow', level: 'Limited' }
-    ],
-    recentActivities: [
-      { type: 'blue', title: 'Payment approval limits updated', time: '25 Aug 2026, 05:40 PM by Admin User' }
-    ]
-  }
-];
 
 export const AccessControl: React.FC = () => {
   const [accessRecords, setAccessRecords] = useState<AccessRecord[]>([]);
@@ -789,7 +488,14 @@ export const AccessControl: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRecords.map((r) => {
+                  {filteredRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan={11} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No access records found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRecords.map((r) => {
                     const isSelected = selectedRecord?.id === r.id && isDetailsOpen;
                     const levelClass = (r.accessLevel || 'Full Access').toLowerCase().replace(' ', '-');
                     return (
@@ -837,14 +543,15 @@ export const AccessControl: React.FC = () => {
                         </td>
                       </tr>
                     );
-                  })}
+                  })
+                )}
                 </tbody>
               </table>
             </div>
 
             {/* Pagination Footer */}
             <div className="access-pagination-bar">
-              <span>Showing 1 to 10 of 128 access records</span>
+              <span>Showing {filteredRecords.length === 0 ? 0 : 1} to {filteredRecords.length} of {accessRecords.length} access records</span>
 
               <div className="access-pagination-controls">
                 <button

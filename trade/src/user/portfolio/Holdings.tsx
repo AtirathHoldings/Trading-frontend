@@ -236,7 +236,7 @@ const Holdings = () => {
               <span className="hp-kpi-label">{totalValueKpi?.title || 'Total Holdings Value'}</span>
               <span className="hp-kpi-value">{totalValueKpi?.formattedAmount || '₹ 0'}</span>
               <span className={`hp-kpi-subtext ${totalValueKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
-                {totalValueKpi?.formattedChangePercentage || '0.00%'} {totalValueKpi?.comparisonLabel || ''}
+                {totalValueKpi?.formattedChangePercentage || '0.00%'} vs. previous month
               </span>
             </div>
           </div>
@@ -258,7 +258,7 @@ const Holdings = () => {
               <span className="hp-kpi-label">{investedKpi?.title || 'Invested Amount'}</span>
               <span className="hp-kpi-value">{investedKpi?.formattedAmount || '₹ 0'}</span>
               <span className={`hp-kpi-subtext ${investedKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
-                {investedKpi?.formattedChangePercentage || '0.00%'} {investedKpi?.comparisonLabel || ''}
+                {investedKpi?.formattedChangePercentage || '0.00%'} vs. previous month
               </span>
             </div>
           </div>
@@ -272,7 +272,7 @@ const Holdings = () => {
                 {unrealizedKpi?.formattedAmount || '₹ 0'}
               </span>
               <span className={`hp-kpi-subtext ${unrealizedKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
-                {unrealizedKpi?.formattedChangePercentage || '0.00%'} {unrealizedKpi?.comparisonLabel || ''}
+                {unrealizedKpi?.formattedChangePercentage || '0.00%'} vs. previous month
               </span>
             </div>
           </div>
@@ -350,10 +350,6 @@ const Holdings = () => {
               <option value="PROFIT">In Profit</option>
               <option value="LOSS">In Loss</option>
             </select>
-          </div>
-          <div className="hp-refresh" onClick={loadHoldings} style={{ cursor: 'pointer' }}>
-            {data?.asOfDate ? `As on ${data.asOfDate}` : 'Live'}{' '}
-            <RefreshCw size={14} color="#1A56DB" style={{ cursor: 'pointer' }} />
           </div>
         </div>
 

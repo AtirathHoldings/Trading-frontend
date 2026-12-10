@@ -41,7 +41,12 @@ export default function Login() {
     return '';
   });
 
-  const [password, setPassword] = useState<string>('');
+  const [password, setPassword] = useState<string>(() => {
+    if (localStorage.getItem('trade_remember_me') === 'true') {
+      return localStorage.getItem('trade_remember_password') || '';
+    }
+    return '';
+  });
 
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -58,10 +63,30 @@ export default function Login() {
   const [disconnectingDeviceId, setDisconnectingDeviceId] = useState<string | null>(null);
   const [deviceLimitError, setDeviceLimitError] = useState('');
 
+  const handleEmailChange = (val: string) => {
+    setEmail(val);
+    setEmailError('');
+    if (rememberMe) {
+      localStorage.setItem('trade_remember_email', val.trim());
+    }
+  };
+
+  const handlePasswordChange = (val: string) => {
+    setPassword(val);
+    setPasswordError('');
+    if (rememberMe) {
+      localStorage.setItem('trade_remember_password', val);
+    }
+  };
+
   const handleRememberMeToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
     const isChecked = e.target.checked;
     setRememberMe(isChecked);
-    if (!isChecked) {
+    if (isChecked) {
+      localStorage.setItem('trade_remember_me', 'true');
+      if (email.trim()) localStorage.setItem('trade_remember_email', email.trim());
+      if (password) localStorage.setItem('trade_remember_password', password);
+    } else {
       localStorage.removeItem('trade_remember_me');
       localStorage.removeItem('trade_remember_email');
       localStorage.removeItem('trade_remember_password');
@@ -69,13 +94,14 @@ export default function Login() {
   };
 
   const persistRememberMe = () => {
-    localStorage.removeItem('trade_remember_password');
     if (rememberMe) {
       localStorage.setItem('trade_remember_me', 'true');
       localStorage.setItem('trade_remember_email', email.trim());
+      localStorage.setItem('trade_remember_password', password);
     } else {
       localStorage.removeItem('trade_remember_me');
       localStorage.removeItem('trade_remember_email');
+      localStorage.removeItem('trade_remember_password');
     }
   };
 
@@ -377,7 +403,7 @@ export default function Login() {
               name="userIdentifier"
               className="input-field" 
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => handleEmailChange(e.target.value)}
               autoComplete="off"
               onKeyDown={(e) => { if (e.key === 'Enter') handleSignIn(); }}
             />
@@ -392,7 +418,7 @@ export default function Login() {
               name="userPassword"
               className="input-field" 
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => handlePasswordChange(e.target.value)}
               autoComplete="new-password"
               onKeyDown={(e) => { if (e.key === 'Enter') handleSignIn(); }}
             />

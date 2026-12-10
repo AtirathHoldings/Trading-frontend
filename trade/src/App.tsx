@@ -44,8 +44,10 @@ import BuyShares from './user/Trade/BuyShares';
 import OrderReview from './user/Trade/OrderReview';
 import OrderConfirmation from './user/Trade/OrderConfirmation';
 import OrderDetails from './user/Orders/OrderDetails';
+import OrderStatus from './user/Orders/OrderStatus';
 import Positions from './user/portfolio/Positions';
 import TradeHistory from './user/portfolio/TradeHistory';
+import TradeDetails from './user/portfolio/TradeDetails';
 import PortfolioAnalytics from './user/portfolio/PortfolioAnalytics';
 import PnLReport from './user/portfolio/PnLReport';
 import OwnershipStatement from './user/portfolio/OwnershipStatement';
@@ -149,6 +151,8 @@ function App() {
           <Route path="/portfolio-overview" element={<PortfolioOverview />} />
           <Route path="/portfolio/positions" element={<Positions />} />
           <Route path="/portfolio/trade-history" element={<TradeHistory />} />
+          <Route path="/portfolio/trade-details" element={<TradeDetails />} />
+          <Route path="/portfolio/trade-details/:tradeId" element={<TradeDetails />} />
           <Route path="/portfolio/analytics" element={<PortfolioAnalytics />} />
           <Route path="/portfolio/pnl-report" element={<PnLReport />} />
           <Route path="/portfolio/ownership-statement" element={<OwnershipStatement />} />
@@ -187,6 +191,7 @@ function App() {
           <Route path="/trade/confirmation" element={<OrderConfirmation />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/orders/details" element={<OrderDetails />} />
+          <Route path="/orders/status" element={<OrderStatus />} />
           <Route path="/order-book" element={<Navigate to="/company-details" state={{ activeTab: 'Order Book' }} replace />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/kyc" element={<KycVerification />} />

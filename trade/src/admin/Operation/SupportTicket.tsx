@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Search,
@@ -8,8 +7,6 @@ import {
   Calendar,
   MoreVertical,
   AlertTriangle,
-  TrendingUp,
-  TrendingDown,
   BarChart3,
   X,
   FileText,
@@ -20,7 +17,6 @@ import {
   CheckCircle,
   PieChart,
   Layers,
-  ArrowUpRight,
   User,
   Plus,
   MessageSquare
@@ -57,6 +53,17 @@ interface TicketItem {
   lastUpdated?: string;
 }
 
+// Builds a smooth bezier path through the given points
+const smoothPath = (pts: { x: number; y: number }[]) =>
+  pts.reduce((acc, p, i) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+    const prev = pts[i - 1];
+    const mx = (prev.x + p.x) / 2;
+    return `${acc} C ${mx} ${prev.y}, ${mx} ${p.y}, ${p.x} ${p.y}`;
+  }, '');
+
+const CIRC = 2 * Math.PI * 44;
+
 export const SupportTicket: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'All Tickets' | 'Open' | 'In Progress' | 'Resolved' | 'Closed' | 'My Tickets'>('All Tickets');
   const [selectedTicketId, setSelectedTicketId] = useState<string>('');
@@ -68,8 +75,9 @@ export const SupportTicket: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState<string>('All Priorities');
   const [statusFilter, setStatusFilter] = useState<string>('All Status');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
-  // Bottom Trend State for Support Ticket Volume & SLA Performance
+  // Bottom Trend State
   const [trendTimeframe, setTrendTimeframe] = useState<'6m' | 'ytd' | '1y'>('6m');
   const [activeHoverPoint, setActiveHoverPoint] = useState<number | null>(null);
   const [showRaisedBars, setShowRaisedBars] = useState<boolean>(true);
@@ -79,172 +87,7 @@ export const SupportTicket: React.FC = () => {
   const leftContainerRef = useRef<HTMLDivElement>(null);
   const [detailsPanelHeight, setDetailsPanelHeight] = useState<number | undefined>(undefined);
 
-  const mockTickets: TicketItem[] = [
-    {
-      id: 1,
-      ticketId: 'TK-2026-001',
-      subject: 'Delay in physical share certificate dematerialization',
-      category: 'Transfer',
-      company: 'Atirath Holdings',
-      raisedBy: 'Vikram Mehta',
-      priority: 'High',
-      status: 'Open',
-      raisedOn: '26 Nov 2026',
-      raisedTime: '26 Nov 2026, 11:20 AM',
-      expectedResolution: '2 days',
-      assignedTo: 'Support Desk 1',
-      description: 'Physical certificates submitted 10 days ago, pending RTA demat verification',
-      slaTarget: '2 days',
-      timeElapsed: '1 day',
-      timeRemaining: '1 day',
-      relatedTrade: '-',
-      relatedSettlement: '-',
-      relatedTransfer: 'TRF-9021',
-      myTicket: false,
-      remarks: 'Documents forwarded to RTA',
-      attachments: 'certificate_scan.pdf',
-      sourceChannel: 'Web Portal',
-      escalationTier: 'Tier 1',
-      lastUpdated: '26 Nov 2026, 01:00 PM'
-    },
-    {
-      id: 2,
-      ticketId: 'TK-2026-002',
-      subject: 'Escrow payment confirmation not received for completed trade',
-      category: 'Escrow',
-      company: 'Sunrise Ventures',
-      raisedBy: 'Ananya Roy',
-      priority: 'High',
-      status: 'In Progress',
-      raisedOn: '25 Nov 2026',
-      raisedTime: '25 Nov 2026, 02:40 PM',
-      expectedResolution: '1 day',
-      assignedTo: 'Support Desk 2',
-      description: 'Funds debited via net banking but escrow balance shows pending',
-      slaTarget: '1 day',
-      timeElapsed: '18 hours',
-      timeRemaining: '6 hours',
-      relatedTrade: 'TRD-4819',
-      relatedSettlement: '-',
-      relatedTransfer: '-',
-      myTicket: true,
-      remarks: 'Checking with banking partner API',
-      attachments: 'bank_receipt.pdf',
-      sourceChannel: 'Email',
-      escalationTier: 'Tier 2',
-      lastUpdated: '26 Nov 2026, 10:30 AM'
-    },
-    {
-      id: 3,
-      ticketId: 'TK-2026-003',
-      subject: 'Query regarding stamp duty calculation on inter-depository transfer',
-      category: 'General',
-      company: 'Farm Vantara',
-      raisedBy: 'Rajesh Kumar',
-      priority: 'Medium',
-      status: 'Open',
-      raisedOn: '25 Nov 2026',
-      raisedTime: '25 Nov 2026, 09:15 AM',
-      expectedResolution: '3 days',
-      assignedTo: 'Tax & Compliance',
-      description: 'Investor requesting breakup of stamp duty fees applicable on gift transfer',
-      slaTarget: '3 days',
-      timeElapsed: '1 day',
-      timeRemaining: '2 days',
-      relatedTrade: '-',
-      relatedSettlement: '-',
-      relatedTransfer: 'TRF-3110',
-      myTicket: false,
-      remarks: 'Awaiting advisory input',
-      attachments: '-',
-      sourceChannel: 'Web Portal',
-      escalationTier: 'Tier 1',
-      lastUpdated: '25 Nov 2026, 09:15 AM'
-    },
-    {
-      id: 4,
-      ticketId: 'TK-2026-004',
-      subject: 'Settlement payout discrepancy in linked bank account',
-      category: 'Settlement',
-      company: 'Atirath Traders',
-      raisedBy: 'Pooja Sharma',
-      priority: 'High',
-      status: 'Escalated',
-      raisedOn: '24 Nov 2026',
-      raisedTime: '24 Nov 2026, 04:30 PM',
-      expectedResolution: '1 day',
-      assignedTo: 'Operations Lead',
-      description: 'Payout of ₹ 4,80,000 processed instead of expected ₹ 4,85,000',
-      slaTarget: '1 day',
-      timeElapsed: '2 days',
-      timeRemaining: 'Overdue',
-      relatedTrade: '-',
-      relatedSettlement: 'STL-8842',
-      relatedTransfer: '-',
-      myTicket: true,
-      remarks: 'Bank transaction fee deduction under investigation',
-      attachments: 'statement.pdf',
-      sourceChannel: 'Phone',
-      escalationTier: 'Tier 3',
-      lastUpdated: '26 Nov 2026, 11:00 AM'
-    },
-    {
-      id: 5,
-      ticketId: 'TK-2026-005',
-      subject: 'Bank account change request for future payouts',
-      category: 'Account',
-      company: 'Green Future Fund',
-      raisedBy: 'Amitabh Reddy',
-      priority: 'Low',
-      status: 'Resolved',
-      raisedOn: '23 Nov 2026',
-      raisedTime: '23 Nov 2026, 11:00 AM',
-      expectedResolution: '2 days',
-      assignedTo: 'KYC Operations',
-      description: 'Penny drop verification completed successfully for new HDFC bank account',
-      slaTarget: '2 days',
-      timeElapsed: '1 day',
-      timeRemaining: '0 days',
-      relatedTrade: '-',
-      relatedSettlement: '-',
-      relatedTransfer: '-',
-      myTicket: false,
-      remarks: 'Bank details updated in primary records',
-      attachments: 'cancelled_cheque.jpg',
-      sourceChannel: 'Web Portal',
-      escalationTier: 'Tier 1',
-      lastUpdated: '24 Nov 2026, 03:00 PM'
-    },
-    {
-      id: 6,
-      ticketId: 'TK-2026-006',
-      subject: 'Login two-factor authentication SMS failure',
-      category: 'Technical',
-      company: 'Global Agri Fund',
-      raisedBy: 'Deepa Varma',
-      priority: 'Medium',
-      status: 'Closed',
-      raisedOn: '22 Nov 2026',
-      raisedTime: '22 Nov 2026, 08:30 AM',
-      expectedResolution: '4 hours',
-      assignedTo: 'IT Support',
-      description: 'SMS gateway queue resolved and alternate TOTP authenticator enabled',
-      slaTarget: '4 hours',
-      timeElapsed: '2 hours',
-      timeRemaining: '0 hours',
-      relatedTrade: '-',
-      relatedSettlement: '-',
-      relatedTransfer: '-',
-      myTicket: false,
-      remarks: 'Issue resolved by user',
-      attachments: '-',
-      sourceChannel: 'Web Portal',
-      escalationTier: 'Tier 1',
-      lastUpdated: '22 Nov 2026, 10:30 AM'
-    }
-  ];
-
-  const [ticketsList, setTicketsList] = useState<TicketItem[]>(mockTickets);
+  const [ticketsList, setTicketsList] = useState<TicketItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -254,38 +97,38 @@ export const SupportTicket: React.FC = () => {
         if (items.length > 0) {
           const mapped = items.map((t: any, idx: number) => ({
             id: t.id || t.number || idx + 1,
-            ticketId: t.ticketId || `TK-2026-${String(idx + 1).padStart(3, '0')}`,
-            subject: t.subject || 'Support Request',
-            category: t.category || 'General',
-            company: t.company || '',
-            raisedBy: t.raisedBy || 'User',
-            priority: t.priority || 'Medium',
+            ticketId: t.ticketId || '-',
+            subject: t.subject || '-',
+            category: t.category || 'Others',
+            company: t.company || '-',
+            raisedBy: t.raisedBy || '-',
+            priority: t.priority || 'Low',
             status: t.status || 'Open',
-            raisedOn: t.raisedOn || 'Today',
-            raisedTime: t.raisedTime || `${t.raisedOn || 'Today'}, 10:00 AM`,
-            expectedResolution: t.expectedResolution || '2 days',
-            assignedTo: t.assignedTo || 'Support Desk',
-            description: t.description || `Ticket ${t.ticketId || ''} raised regarding ${t.subject || ''}`,
-            slaTarget: t.slaTarget || '2 days',
-            timeElapsed: t.timeElapsed || '1 day',
-            timeRemaining: t.timeRemaining || '1 day',
+            raisedOn: t.raisedOn || '-',
+            raisedTime: t.raisedTime || t.raisedOn || '-',
+            expectedResolution: t.expectedResolution || '-',
+            assignedTo: t.assignedTo || '-',
+            description: t.description || '-',
+            slaTarget: t.slaTarget || '-',
+            timeElapsed: t.timeElapsed || '-',
+            timeRemaining: t.timeRemaining || '-',
             relatedTrade: t.relatedTrade || '-',
             relatedSettlement: t.relatedSettlement || '-',
             relatedTransfer: t.relatedTransfer || '-',
-            myTicket: false,
-            remarks: t.remarks || 'Under processing',
+            myTicket: !!t.myTicket,
+            remarks: t.remarks || '-',
             attachments: t.attachments || '-',
-            sourceChannel: t.sourceChannel || 'Web Portal',
-            escalationTier: t.escalationTier || 'Level 1 Support',
-            lastUpdated: t.lastUpdated || `${t.raisedOn || 'Today'}, 11:00 AM`
+            sourceChannel: t.sourceChannel || '-',
+            escalationTier: t.escalationTier || '-',
+            lastUpdated: t.lastUpdated || '-'
           }));
           setTicketsList(mapped);
         } else {
-          setTicketsList(mockTickets);
+          setTicketsList([]);
         }
       }
     }).catch(() => {
-      if (isMounted) setTicketsList(mockTickets);
+      if (isMounted) setTicketsList([]);
     });
     return () => { isMounted = false; };
   }, [statusFilter, priorityFilter]);
@@ -314,7 +157,7 @@ export const SupportTicket: React.FC = () => {
     ? (ticketsList.find(t => t.ticketId === selectedTicketId) || null)
     : null;
 
-  // ing
+  // Filtering
   const filteredTickets = ticketsList.filter(t => {
     if (activeTab === 'Open' && t.status !== 'Open') return false;
     if (activeTab === 'In Progress' && t.status !== 'In Progress') return false;
@@ -328,18 +171,28 @@ export const SupportTicket: React.FC = () => {
     if (statusFilter !== 'All Status' && t.status !== statusFilter) return false;
 
     if (searchQuery.trim() !== '') {
-      const q = (searchQuery || "").toLowerCase();
+      const q = (searchQuery || '').toLowerCase();
       const match =
-        (t.ticketId || "").toLowerCase().includes(q) ||
-        (t.subject || "").toLowerCase().includes(q) ||
-        (t.company || "").toLowerCase().includes(q) ||
-        (t.raisedBy || "").toLowerCase().includes(q) ||
-        (t.category || "").toLowerCase().includes(q);
+        (t.ticketId || '').toLowerCase().includes(q) ||
+        (t.subject || '').toLowerCase().includes(q) ||
+        (t.company || '').toLowerCase().includes(q) ||
+        (t.raisedBy || '').toLowerCase().includes(q) ||
+        (t.category || '').toLowerCase().includes(q);
       if (!match) return false;
     }
 
     return true;
   });
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(filteredTickets.length / pageSize));
+  const pagedTickets = filteredTickets.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const startIdx = filteredTickets.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const endIdx = Math.min(currentPage * pageSize, filteredTickets.length);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery, companyFilter, categoryFilter, priorityFilter, statusFilter, pageSize]);
 
   const handleRowClick = (item: TicketItem) => {
     setSelectedTicketId(item.ticketId);
@@ -364,7 +217,7 @@ export const SupportTicket: React.FC = () => {
     setActiveTab('All Tickets');
   };
 
-  // Top KPI counts dynamically derived from ticketsList
+  // Top KPI counts
   const kpiCounts = useMemo(() => {
     return {
       total: ticketsList.length,
@@ -375,11 +228,12 @@ export const SupportTicket: React.FC = () => {
     };
   }, [ticketsList]);
 
-  // Card 1: Donut Breakdown Data dynamically derived from ticketsList
+  // Card 1: Donut breakdown
   const donutBreakdown = useMemo(() => {
     const total = ticketsList.length;
     if (total === 0) return [];
     const types = ['Trade', 'Settlement', 'Transfer', 'Payment', 'Compliance', 'Reporting', 'User Management', 'Others'];
+    const known = types.slice(0, 7);
     const colors: Record<string, { color: string; bg: string }> = {
       'Trade': { color: '#ef4444', bg: '#fee2e2' },
       'Settlement': { color: '#06b6d4', bg: '#cffafe' },
@@ -391,13 +245,35 @@ export const SupportTicket: React.FC = () => {
       'Others': { color: '#ec4899', bg: '#fce7f3' }
     };
     return types.map(t => {
-      const count = ticketsList.filter(item => item.category === t || (t === 'Others' && !types.slice(0, 7).includes(item.category))).length;
+      const count = ticketsList.filter(item => item.category === t || (t === 'Others' && !known.includes(item.category))).length;
       const pct = ((count / total) * 100).toFixed(1) + '%';
       return { label: t, count, pct, color: colors[t].color, bg: colors[t].bg };
     });
   }, [ticketsList]);
 
-  // Card 2: Ticket Root Causes Data dynamically derived from ticketsList
+  const donutSlices = useMemo(() => {
+    const total = ticketsList.length;
+    let offset = 0;
+    return donutBreakdown.map(item => {
+      const len = total ? (item.count / total) * CIRC : 0;
+      const slice = { ...item, len, offset };
+      offset += len;
+      return slice;
+    });
+  }, [donutBreakdown, ticketsList.length]);
+
+  const typeInsight = useMemo(() => {
+    if (donutBreakdown.length === 0) return null;
+    const top2 = [...donutBreakdown].sort((a, b) => b.count - a.count).slice(0, 2).filter(i => i.count > 0);
+    if (top2.length === 0) return null;
+    const sum = top2.reduce((s, i) => s + i.count, 0);
+    return {
+      names: top2.map(i => i.label).join(' & '),
+      pct: ((sum / ticketsList.length) * 100).toFixed(1) + '%'
+    };
+  }, [donutBreakdown, ticketsList.length]);
+
+  // Card 2: Ticket root causes
   const ticketRootCauses = useMemo(() => {
     const total = ticketsList.length;
     if (total === 0) return [];
@@ -417,93 +293,73 @@ export const SupportTicket: React.FC = () => {
     }).sort((a, b) => b.count - a.count);
   }, [ticketsList]);
 
-  // 6-Month Support Ticket Volume & SLA Performance Data (Apr 2026 – Sep 2026, totaling 142 tickets)
-  const monthlyTicketData = [
-    {
-      month: 'Apr 2026',
-      raised: 16,
-      resolved: 14,
-      slaRate: '87.5%',
-      avgTime: '2.4d',
-      topCategory: 'Trade execution delay',
-      x: 110,
-      barH_raised: 56,
-      barY_raised: 114,
-      barH_resolved: 49,
-      barY_resolved: 121,
-      ySla: 88
-    },
-    {
-      month: 'May 2026',
-      raised: 20,
-      resolved: 18,
-      slaRate: '90.0%',
-      avgTime: '2.2d',
-      topCategory: 'Settlement release lag',
-      x: 230,
-      barH_raised: 70,
-      barY_raised: 100,
-      barH_resolved: 63,
-      barY_resolved: 107,
-      ySla: 77
-    },
-    {
-      month: 'Jun 2026',
-      raised: 25,
-      resolved: 22,
-      slaRate: '88.0%',
-      avgTime: '2.1d',
-      topCategory: 'Demat transfer pending',
-      x: 350,
-      barH_raised: 87.5,
-      barY_raised: 82.5,
-      barH_resolved: 77,
-      barY_resolved: 93,
-      ySla: 86
-    },
-    {
-      month: 'Jul 2026',
-      raised: 22,
-      resolved: 20,
-      slaRate: '90.9%',
-      avgTime: '1.9d',
-      topCategory: 'Trade execution delay',
-      x: 470,
-      barH_raised: 77,
-      barY_raised: 93,
-      barH_resolved: 70,
-      barY_resolved: 100,
-      ySla: 73
-    },
-    {
-      month: 'Aug 2026',
-      raised: 27,
-      resolved: 24,
-      slaRate: '88.9%',
-      avgTime: '1.8d',
-      topCategory: 'Gateway timeout / error',
-      x: 590,
-      barH_raised: 94.5,
-      barY_raised: 75.5,
-      barH_resolved: 84,
-      barY_resolved: 86,
-      ySla: 82
-    },
-    {
-      month: 'Sep 2026',
-      raised: 32,
-      resolved: 29,
-      slaRate: '90.6%',
-      avgTime: '1.6d',
-      topCategory: 'Trade execution delay',
-      x: 710,
-      barH_raised: 112,
-      barY_raised: 58,
-      barH_resolved: 101.5,
-      barY_resolved: 68.5,
-      ySla: 74
-    },
-  ];
+  // Trend data derived from real tickets (uses raisedOn date)
+  const trend = useMemo(() => {
+    const map = new Map<string, { date: Date; raised: number; resolved: number; cats: Record<string, number> }>();
+    ticketsList.forEach(t => {
+      const dt = new Date(t.raisedOn);
+      if (isNaN(dt.getTime())) return;
+      const key = `${dt.getFullYear()}-${dt.getMonth()}`;
+      const e = map.get(key) || { date: new Date(dt.getFullYear(), dt.getMonth(), 1), raised: 0, resolved: 0, cats: {} };
+      e.raised++;
+      if (t.status === 'Resolved' || t.status === 'Closed') e.resolved++;
+      e.cats[t.category] = (e.cats[t.category] || 0) + 1;
+      map.set(key, e);
+    });
+
+    let rows = Array.from(map.values()).sort((a, b) => a.date.getTime() - b.date.getTime());
+    if (trendTimeframe === 'ytd') rows = rows.filter(r => r.date.getFullYear() === new Date().getFullYear());
+    else rows = rows.slice(trendTimeframe === '6m' ? -6 : -12);
+
+    const maxVal = Math.max(...rows.map(r => r.raised), 0);
+    const maxY = Math.max(4, Math.ceil(maxVal / 4) * 4);
+    const step = rows.length > 1 ? 600 / (rows.length - 1) : 0;
+
+    const data = rows.map((r, i) => {
+      const x = rows.length > 1 ? 110 + i * step : 410;
+      const hR = (r.raised / maxY) * 140;
+      const hS = (r.resolved / maxY) * 140;
+      const ratePct = r.raised ? (r.resolved / r.raised) * 100 : 0;
+      const top = Object.entries(r.cats).sort((a, b) => b[1] - a[1])[0];
+      return {
+        month: r.date.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
+        raised: r.raised,
+        resolved: r.resolved,
+        rate: ratePct.toFixed(1) + '%',
+        topCategory: top ? top[0] : '-',
+        x,
+        barH_raised: hR,
+        barY_raised: 170 - hR,
+        barH_resolved: hS,
+        barY_resolved: 170 - hS,
+        // right axis is 0–100%
+        yRate: 170 - (ratePct / 100) * 140
+      };
+    });
+
+    const line = smoothPath(data.map(d => ({ x: d.x, y: d.yRate })));
+    const totalRaised = data.reduce((s, d) => s + d.raised, 0);
+    const totalResolved = data.reduce((s, d) => s + d.resolved, 0);
+    const peak = data.reduce(
+      (m, d) => (d.raised > (m?.raised ?? -1) ? d : m),
+      null as null | (typeof data)[0]
+    );
+
+    return {
+      data,
+      maxY,
+      line,
+      area: data.length ? `${line} L ${data[data.length - 1].x} 170 L ${data[0].x} 170 Z` : '',
+      totalRaised,
+      totalResolved,
+      rate: totalRaised ? ((totalResolved / totalRaised) * 100).toFixed(1) + '%' : '0%',
+      avgResolved: data.length ? (totalResolved / data.length).toFixed(1) : '0',
+      peak
+    };
+  }, [ticketsList, trendTimeframe]);
+
+  const monthlyTicketData = trend.data;
+  const hover = activeHoverPoint !== null ? monthlyTicketData[activeHoverPoint] : null;
 
   return (
     <div className="support-ticket-screen-wrapper">
@@ -519,17 +375,6 @@ export const SupportTicket: React.FC = () => {
           </div>
 
           <div className="st-header-controls">
-            <div className="st-select-box">
-              <span>Atirath Holdings</span>
-              <ChevronDown size={14} color="#64748b" />
-            </div>
-
-            <div className="st-select-box">
-              <Calendar size={13} color="#64748b" />
-              <span>01 Apr 2026 - 30 Sep 2026</span>
-              <ChevronDown size={14} color="#64748b" />
-            </div>
-
             <button className="st-create-btn">
               <Plus size={14} strokeWidth={2.5} />
               <span>Create Ticket</span>
@@ -539,7 +384,6 @@ export const SupportTicket: React.FC = () => {
 
         {/* Top 6 KPI Cards Strip */}
         <div className="st-kpi-strip">
-          {/* Card 1 */}
           <div className="st-metric-card">
             <div className="st-metric-top-row">
               <div className="st-circle-avatar emerald">
@@ -550,14 +394,8 @@ export const SupportTicket: React.FC = () => {
                 <span className="st-metric-val">{kpiCounts.total}</span>
               </div>
             </div>
-            <div className="st-metric-bottom-trend positive">
-              <TrendingUp size={12} />
-              <span>+0%</span>
-              <span className="comp-txt">vs last quarter</span>
-            </div>
           </div>
 
-          {/* Card 2 */}
           <div className="st-metric-card">
             <div className="st-metric-top-row">
               <div className="st-circle-avatar rose">
@@ -568,14 +406,8 @@ export const SupportTicket: React.FC = () => {
                 <span className="st-metric-val">{kpiCounts.open}</span>
               </div>
             </div>
-            <div className="st-metric-bottom-trend negative">
-              <TrendingUp size={12} />
-              <span>+0%</span>
-              <span className="comp-txt">vs last quarter</span>
-            </div>
           </div>
 
-          {/* Card 3 */}
           <div className="st-metric-card">
             <div className="st-metric-top-row">
               <div className="st-circle-avatar blue">
@@ -586,14 +418,8 @@ export const SupportTicket: React.FC = () => {
                 <span className="st-metric-val">{kpiCounts.inProgress}</span>
               </div>
             </div>
-            <div className="st-metric-bottom-trend positive">
-              <TrendingUp size={12} />
-              <span>+0%</span>
-              <span className="comp-txt">vs last quarter</span>
-            </div>
           </div>
 
-          {/* Card 4 */}
           <div className="st-metric-card">
             <div className="st-metric-top-row">
               <div className="st-circle-avatar green">
@@ -604,14 +430,8 @@ export const SupportTicket: React.FC = () => {
                 <span className="st-metric-val">{kpiCounts.resolved}</span>
               </div>
             </div>
-            <div className="st-metric-bottom-trend positive">
-              <TrendingUp size={12} />
-              <span>+0%</span>
-              <span className="comp-txt">vs last quarter</span>
-            </div>
           </div>
 
-          {/* Card 5 */}
           <div className="st-metric-card">
             <div className="st-metric-top-row">
               <div className="st-circle-avatar gray">
@@ -622,14 +442,8 @@ export const SupportTicket: React.FC = () => {
                 <span className="st-metric-val">{kpiCounts.closed}</span>
               </div>
             </div>
-            <div className="st-metric-bottom-trend positive">
-              <TrendingUp size={12} />
-              <span>+0%</span>
-              <span className="comp-txt">vs last quarter</span>
-            </div>
           </div>
 
-          {/* Card 6 */}
           <div className="st-metric-card">
             <div className="st-metric-top-row">
               <div className="st-circle-avatar indigo">
@@ -637,13 +451,8 @@ export const SupportTicket: React.FC = () => {
               </div>
               <div className="st-metric-text-group">
                 <span className="st-metric-lbl">Avg. Resolution Time</span>
-                <span className="st-metric-val">{ticketsList.length > 0 ? '2.6 Days' : '0 Days'}</span>
+                <span className="st-metric-val">-</span>
               </div>
-            </div>
-            <div className="st-metric-bottom-trend positive">
-              <TrendingDown size={12} />
-              <span>-30%</span>
-              <span className="comp-txt">vs last quarter</span>
             </div>
           </div>
         </div>
@@ -761,82 +570,105 @@ export const SupportTicket: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredTickets.map((row) => {
-                      const isSelected = selectedTicketId === row.ticketId;
-                      const priorityClass = (row.priority || "Medium").toLowerCase();
-                      const statusClass = (row.status || 'Open').toLowerCase().replace(' ', '-');
+                    {pagedTickets.length === 0 ? (
+                      <tr>
+                        <td colSpan={11} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          No support tickets found
+                        </td>
+                      </tr>
+                    ) : (
+                      pagedTickets.map((row) => {
+                        const priorityClass = (row.priority || 'Low').toLowerCase();
+                        const statusClass = (row.status || 'Open').toLowerCase().replace(' ', '-');
 
-                      return (
-                        <tr
-                          key={row.id}
-                          className={isDetailsOpen && selectedTicketId === row.ticketId ? 'selected-row' : ''}
-                          onClick={() => handleRowClick(row)}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <td>{row.id}</td>
-                          <td
-                            className="st-code-col"
-                            style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleRowClick(row);
-                            }}
+                        return (
+                          <tr
+                            key={row.id}
+                            className={isDetailsOpen && selectedTicketId === row.ticketId ? 'selected-row' : ''}
+                            onClick={() => handleRowClick(row)}
+                            style={{ cursor: 'pointer' }}
                           >
-                            {row.ticketId}
-                          </td>
-                          <td className="st-subject-col" title={row.subject}>{row.subject}</td>
-                          <td>{row.category}</td>
-                          <td>{row.company}</td>
-                          <td>{row.raisedBy}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className={`st-priority-pill ${priorityClass}`}>{row.priority}</span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className={`st-status-pill ${statusClass}`}>{row.status}</span>
-                          </td>
-                          <td>{row.raisedOn}</td>
-                          <td>{row.expectedResolution}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button className="st-action-dots-btn" title="Actions" onClick={(e) => e.stopPropagation()}>
-                              <MoreVertical size={14} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                            <td>{row.id}</td>
+                            <td
+                              className="st-code-col"
+                              style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRowClick(row);
+                              }}
+                            >
+                              {row.ticketId}
+                            </td>
+                            <td className="st-subject-col" title={row.subject}>{row.subject}</td>
+                            <td>{row.category}</td>
+                            <td>{row.company}</td>
+                            <td>{row.raisedBy}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className={`st-priority-pill ${priorityClass}`}>{row.priority}</span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className={`st-status-pill ${statusClass}`}>{row.status}</span>
+                            </td>
+                            <td>{row.raisedOn}</td>
+                            <td>{row.expectedResolution}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <button className="st-action-dots-btn" title="Actions" onClick={(e) => e.stopPropagation()}>
+                                <MoreVertical size={14} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Pagination Bar */}
               <div className="st-pagination-bar">
-                <span>Showing 1 to 10 of 142 tickets</span>
+                <span>Showing {startIdx} to {endIdx} of {filteredTickets.length} tickets</span>
 
                 <div className="st-page-controls">
-                  <button className="st-page-btn" title="Previous page">
+                  <button
+                    className="st-page-btn"
+                    title="Previous page"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(p => p - 1)}
+                  >
                     <ChevronLeft size={13} />
                   </button>
-                  <button className={`st-page-btn ${currentPage === 1 ? 'active' : ''}`} onClick={() => setCurrentPage(1)}>1</button>
-                  <button className={`st-page-btn ${currentPage === 2 ? 'active' : ''}`} onClick={() => setCurrentPage(2)}>2</button>
-                  <button className={`st-page-btn ${currentPage === 3 ? 'active' : ''}`} onClick={() => setCurrentPage(3)}>3</button>
-                  <button className={`st-page-btn ${currentPage === 4 ? 'active' : ''}`} onClick={() => setCurrentPage(4)}>4</button>
-                  <button className={`st-page-btn ${currentPage === 5 ? 'active' : ''}`} onClick={() => setCurrentPage(5)}>5</button>
-                  <span style={{ fontSize: '10px', color: '#94a3b8', padding: '0 2px' }}>...</span>
-                  <button className={`st-page-btn ${currentPage === 15 ? 'active' : ''}`} onClick={() => setCurrentPage(15)}>15</button>
-                  <button className="st-page-btn" title="Next page">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                    <button
+                      key={p}
+                      className={`st-page-btn ${currentPage === p ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(p)}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                  <button
+                    className="st-page-btn"
+                    title="Next page"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(p => p + 1)}
+                  >
                     <ChevronRight size={13} />
                   </button>
 
-                  <select className="st-page-size-select" defaultValue="10">
-                    <option value="10">10 / page</option>
-                    <option value="25">25 / page</option>
-                    <option value="50">50 / page</option>
+                  <select
+                    className="st-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => setPageSize(Number(e.target.value))}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
             </div>
 
-            {/* UPPER 2-CARDS ROW (INSIDE LEFT CONTAINER, UNDER TABLE) */}
+            {/* 2-CARDS ROW (INSIDE LEFT CONTAINER, UNDER TABLE) */}
             <div className="st-bottom-charts-row">
               {/* Card 1: Tickets by Category */}
               <div className="st-bottom-chart-card">
@@ -850,98 +682,31 @@ export const SupportTicket: React.FC = () => {
                       <p className="st-chart-card-subtitle">Distribution across transaction categories</p>
                     </div>
                   </div>
-                  <span className="st-chart-count-badge">142 Total</span>
+                  <span className="st-chart-count-badge">{kpiCounts.total} Total</span>
                 </div>
 
                 <div className="st-donut-layout">
-                  {/* Left: Donut Visual with bold center metrics */}
+                  {/* Left: Donut Visual */}
                   <div className="st-donut-visual-box">
                     <svg viewBox="0 0 120 120">
                       <g transform="rotate(-90 60 60)">
                         <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {/* Trade: 26.8% (74.1) #ef4444 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#ef4444"
-                          strokeWidth="11"
-                          strokeDasharray="74.1 276.5"
-                          strokeDashoffset="0"
-                          className="st-donut-slice"
-                        />
-                        {/* Settlement: 16.9% (46.7) #06b6d4 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#06b6d4"
-                          strokeWidth="11"
-                          strokeDasharray="46.7 276.5"
-                          strokeDashoffset="-74.1"
-                          className="st-donut-slice"
-                        />
-                        {/* Transfer: 14.8% (40.9) #a855f7 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#a855f7"
-                          strokeWidth="11"
-                          strokeDasharray="40.9 276.5"
-                          strokeDashoffset="-120.8"
-                          className="st-donut-slice"
-                        />
-                        {/* Payment: 11.3% (31.2) #2563eb */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#2563eb"
-                          strokeWidth="11"
-                          strokeDasharray="31.2 276.5"
-                          strokeDashoffset="-161.7"
-                          className="st-donut-slice"
-                        />
-                        {/* Compliance: 9.9% (27.4) #f59e0b */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#f59e0b"
-                          strokeWidth="11"
-                          strokeDasharray="27.4 276.5"
-                          strokeDashoffset="-192.9"
-                          className="st-donut-slice"
-                        />
-                        {/* Reporting: 7.0% (19.4) #10b981 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#10b981"
-                          strokeWidth="11"
-                          strokeDasharray="19.4 276.5"
-                          strokeDashoffset="-220.3"
-                          className="st-donut-slice"
-                        />
-                        {/* User Management: 6.3% (17.4) #6366f1 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#6366f1"
-                          strokeWidth="11"
-                          strokeDasharray="17.4 276.5"
-                          strokeDashoffset="-239.7"
-                          className="st-donut-slice"
-                        />
-                        {/* Others: 7.0% (19.4) #ec4899 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#ec4899"
-                          strokeWidth="11"
-                          strokeDasharray="19.4 276.5"
-                          strokeDashoffset="-257.1"
-                          className="st-donut-slice"
-                        />
+                        {donutSlices.filter(s => s.count > 0).map(s => (
+                          <circle
+                            key={s.label}
+                            cx="60"
+                            cy="60"
+                            r="44"
+                            fill="none"
+                            stroke={s.color}
+                            strokeWidth="11"
+                            strokeDasharray={`${s.len} ${CIRC}`}
+                            strokeDashoffset={-s.offset}
+                            className="st-donut-slice"
+                          />
+                        ))}
                       </g>
 
-                      {/* SVG Centered Text */}
                       <text
                         x="60"
                         y="55"
@@ -951,7 +716,7 @@ export const SupportTicket: React.FC = () => {
                         fontWeight="800"
                         fill="#0f172a"
                       >
-                        142
+                        {kpiCounts.total}
                       </text>
                       <text
                         x="60"
@@ -968,7 +733,7 @@ export const SupportTicket: React.FC = () => {
                     </svg>
                   </div>
 
-                  {/* Right: Modern Structured Category Breakdown Rows */}
+                  {/* Right: Category Breakdown Rows */}
                   <div className="st-donut-legend-breakdown">
                     {donutBreakdown.map((item, idx) => (
                       <div key={idx} className="st-breakdown-card-row">
@@ -984,7 +749,6 @@ export const SupportTicket: React.FC = () => {
                             <span className="st-breakdown-pct">{item.pct}</span>
                           </div>
                         </div>
-                        {/* Visual Progress Bar beneath row */}
                         <div className="st-breakdown-track">
                           <div
                             className="st-breakdown-fill"
@@ -996,11 +760,14 @@ export const SupportTicket: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Footer Insight Pill */}
-                <div className="st-donut-footer-insight">
-                  <span className="st-donut-insight-dot" />
-                  <span><strong>Trade & Settlement</strong> account for <strong>43.7%</strong> of all support tickets.</span>
-                </div>
+                {typeInsight && (
+                  <div className="st-donut-footer-insight">
+                    <span className="st-donut-insight-dot" />
+                    <span>
+                      <strong>{typeInsight.names}</strong> account for <strong>{typeInsight.pct}</strong> of all support tickets.
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Card 2: Ticket Root Causes */}
@@ -1012,10 +779,10 @@ export const SupportTicket: React.FC = () => {
                     </div>
                     <div>
                       <h4 className="st-chart-card-title">Ticket Root Causes</h4>
-                      <p className="st-chart-card-subtitle">Root cause breakdown across 142 tickets</p>
+                      <p className="st-chart-card-subtitle">{`Root cause breakdown across ${kpiCounts.total} tickets`}</p>
                     </div>
                   </div>
-                  <span className="st-chart-count-badge">8 Causes</span>
+                  <span className="st-chart-count-badge">{ticketRootCauses.length} Causes</span>
                 </div>
 
                 <div className="st-reasons-list">
@@ -1035,11 +802,14 @@ export const SupportTicket: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Footer Insight Pill */}
-                <div className="st-donut-footer-insight">
-                  <span className="st-donut-insight-dot" style={{ backgroundColor: '#ef4444' }} />
-                  <span><strong>Trade & Settlement</strong> issues account for <strong>43.7%</strong> of root causes.</span>
-                </div>
+                {ticketRootCauses[0] && (
+                  <div className="st-donut-footer-insight">
+                    <span className="st-donut-insight-dot" style={{ backgroundColor: '#ef4444' }} />
+                    <span>
+                      Top cause: <strong>{ticketRootCauses[0].reason}</strong> — <strong>{ticketRootCauses[0].pct}</strong> of all tickets.
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1053,7 +823,6 @@ export const SupportTicket: React.FC = () => {
                 maxHeight: detailsPanelHeight ? `${detailsPanelHeight}px` : undefined
               }}
             >
-              {/* Header with Close ✕ */}
               <div className="st-details-header">
                 <h3>Ticket Details</h3>
                 <button
@@ -1065,7 +834,6 @@ export const SupportTicket: React.FC = () => {
                 </button>
               </div>
 
-              {/* Scrollable Content Body */}
               <div className="st-details-content-body">
                 {/* Profile Card */}
                 <div className="st-details-summary-card">
@@ -1108,7 +876,8 @@ export const SupportTicket: React.FC = () => {
                     className={`st-detail-tab ${activeDetailTab === 'activity' ? 'active' : ''}`}
                     onClick={() => setActiveDetailTab('activity')}
                   >
-                    </button>
+                    Activity
+                  </button>
                 </div>
 
                 {/* Section 1: Ticket Information */}
@@ -1141,7 +910,7 @@ export const SupportTicket: React.FC = () => {
                     <tr>
                       <td className="label-td">Priority</td>
                       <td className="value-td">
-                        <span className={`st-priority-pill ${(currentTicket.priority || 'Medium').toLowerCase()}`}>
+                        <span className={`st-priority-pill ${(currentTicket.priority || 'Low').toLowerCase()}`}>
                           {currentTicket.priority}
                         </span>
                       </td>
@@ -1219,14 +988,13 @@ export const SupportTicket: React.FC = () => {
                   </tbody>
                 </table>
 
-                {/* Resolution SLA Target Card */}
+                {/* Resolution SLA Target Card (real values only) */}
                 <div className="st-cycle-card">
                   <div className="st-cycle-card-header">
                     <div className="st-cycle-header-left">
                       <Clock size={11} color="#2563eb" />
                       <span className="st-cycle-title">Resolution SLA Target</span>
                     </div>
-                    <span className="st-cycle-badge">On Track</span>
                   </div>
 
                   <div className="st-cycle-dashed-divider" />
@@ -1234,21 +1002,17 @@ export const SupportTicket: React.FC = () => {
                   <div className="st-cycle-grid">
                     <div className="st-cycle-col">
                       <span className="st-cycle-label">Target Resolution</span>
-                      <span className="st-cycle-val">{currentTicket.expectedResolution}, 05:00 PM</span>
+                      <span className="st-cycle-val">{currentTicket.expectedResolution}</span>
                     </div>
 
                     <div className="st-cycle-col">
                       <span className="st-cycle-label">SLA Window</span>
-                      <span className="st-cycle-val highlight">{currentTicket.timeRemaining} remaining</span>
+                      <span className="st-cycle-val highlight">{currentTicket.timeRemaining}</span>
                     </div>
                   </div>
-
-                  <p className="st-cycle-desc">
-                    Automated escalation triggers if ticket remains unresolved past the 24-hour SLA benchmark.
-                  </p>
                 </div>
 
-                {/* Section 4: Additional Information (Fills gap between SLA Target & Ticket Actions) */}
+                {/* Section 4: Additional Information */}
                 <div className="st-section-title" style={{ marginTop: '10px' }}>
                   <FileText size={13} color="#2563eb" />
                   <span>Additional Information</span>
@@ -1257,11 +1021,11 @@ export const SupportTicket: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">Channel</td>
-                      <td className="value-td">{currentTicket.sourceChannel || 'Investor Web Portal'}</td>
+                      <td className="value-td">{currentTicket.sourceChannel || '-'}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Escalation Tier</td>
-                      <td className="value-td">{currentTicket.escalationTier || 'Level 1 Support'}</td>
+                      <td className="value-td">{currentTicket.escalationTier || '-'}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Remarks</td>
@@ -1284,7 +1048,7 @@ export const SupportTicket: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Last Updated</td>
-                      <td className="value-td">{currentTicket.lastUpdated || '30 Sep 2026, 01:15 PM'}</td>
+                      <td className="value-td">{currentTicket.lastUpdated || '-'}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1318,22 +1082,21 @@ export const SupportTicket: React.FC = () => {
           )}
         </div>
 
-        {/* ENHANCED BOTTOM FULL TREND CARD (100% FULL WIDTH SPANNING) */}
+        {/* BOTTOM FULL TREND CARD (100% FULL WIDTH) */}
         <div className="st-bottom-full-trend-card">
-          {/* 1. Header with Title, Legend, and Timeframe controls */}
+          {/* 1. Header */}
           <div className="st-trend-card-top-header">
             <div className="st-trend-title-group">
               <div className="st-trend-icon-circle">
                 <BarChart3 size={16} color="#2563eb" />
               </div>
               <div className="st-trend-title-text">
-                <h3>Support Ticket Volume & SLA Performance</h3>
-                <p>Monthly distribution of raised vs. resolved tickets and SLA compliance rate (Apr 2026 – Sep 2026)</p>
+                <h3>Support Ticket Volume & Resolution</h3>
+                <p>Monthly distribution of raised vs. resolved tickets and resolution rate</p>
               </div>
             </div>
 
             <div className="st-trend-header-controls">
-              {/* Interactive Legend Toggles */}
               <div className="st-trend-legend-group">
                 <button
                   type="button"
@@ -1342,7 +1105,7 @@ export const SupportTicket: React.FC = () => {
                   title="Toggle Raised Tickets bars"
                 >
                   <span className="st-legend-dot blue" />
-                  <span>Raised Tickets (142)</span>
+                  <span>Raised Tickets ({trend.totalRaised})</span>
                 </button>
                 <button
                   type="button"
@@ -1351,39 +1114,38 @@ export const SupportTicket: React.FC = () => {
                   title="Toggle Resolved Tickets bars"
                 >
                   <span className="st-legend-dot green" />
-                  <span>Resolved Tickets (127)</span>
+                  <span>Resolved Tickets ({trend.totalResolved})</span>
                 </button>
                 <button
                   type="button"
                   className={`st-trend-legend-pill ${showSlaLine ? 'active' : 'inactive'}`}
                   onClick={() => setShowSlaLine(!showSlaLine)}
-                  title="Toggle SLA Compliance curve"
+                  title="Toggle Resolution Rate curve"
                 >
                   <span className="st-legend-dot purple" />
-                  <span>SLA Compliance Rate (%)</span>
+                  <span>Resolution Rate (%)</span>
                 </button>
               </div>
 
-              {/* Timeframe Buttons */}
               <div className="st-trend-timeframe-btns">
                 <button
                   type="button"
                   className={trendTimeframe === '6m' ? 'active' : ''}
-                  onClick={() => setTrendTimeframe('6m')}
+                  onClick={() => { setTrendTimeframe('6m'); setActiveHoverPoint(null); }}
                 >
                   6 Months
                 </button>
                 <button
                   type="button"
                   className={trendTimeframe === 'ytd' ? 'active' : ''}
-                  onClick={() => setTrendTimeframe('ytd')}
+                  onClick={() => { setTrendTimeframe('ytd'); setActiveHoverPoint(null); }}
                 >
                   YTD
                 </button>
                 <button
                   type="button"
                   className={trendTimeframe === '1y' ? 'active' : ''}
-                  onClick={() => setTrendTimeframe('1y')}
+                  onClick={() => { setTrendTimeframe('1y'); setActiveHoverPoint(null); }}
                 >
                   1 Year
                 </button>
@@ -1391,310 +1153,279 @@ export const SupportTicket: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Top Summary KPI Row */}
+          {/* 2. Summary KPI Row */}
           <div className="st-trend-kpi-summary-row">
             <div className="st-trend-kpi-box">
               <div className="st-trend-kpi-lbl">Total Tickets Raised</div>
               <div className="st-trend-kpi-val-row">
-                <span className="st-trend-kpi-val blue">142</span>
-                <span className="st-trend-kpi-chip positive">
-                  <ArrowUpRight size={10} /> +18.4%
-                </span>
+                <span className="st-trend-kpi-val blue">{trend.totalRaised}</span>
               </div>
-              <span className="st-trend-kpi-sub">Across 10 active subsidiaries</span>
             </div>
 
             <div className="st-trend-kpi-box">
               <div className="st-trend-kpi-lbl">Resolved Tickets</div>
               <div className="st-trend-kpi-val-row">
-                <span className="st-trend-kpi-val green">127</span>
-                <span className="st-trend-kpi-chip positive">89.4% Rate</span>
+                <span className="st-trend-kpi-val green">{trend.totalResolved}</span>
+                <span className="st-trend-kpi-chip positive">{trend.rate} Rate</span>
               </div>
-              <span className="st-trend-kpi-sub">21.2 avg. resolved / month</span>
+              <span className="st-trend-kpi-sub">{trend.avgResolved} avg. resolved / month</span>
             </div>
 
             <div className="st-trend-kpi-box">
-              <div className="st-trend-kpi-lbl">SLA Compliance Rate</div>
+              <div className="st-trend-kpi-lbl">Resolution Rate</div>
               <div className="st-trend-kpi-val-row">
-                <span className="st-trend-kpi-val purple">90.6%</span>
-                <span className="st-trend-kpi-chip blue">Target &gt;85%</span>
+                <span className="st-trend-kpi-val purple">{trend.rate}</span>
               </div>
-              <span className="st-trend-kpi-sub">Zero 24h escalation breaches</span>
-            </div>
-
-            <div className="st-trend-kpi-box">
-              <div className="st-trend-kpi-lbl">Avg. Resolution Speed</div>
-              <div className="st-trend-kpi-val-row">
-                <span className="st-trend-kpi-val">1.8 Days</span>
-                <span className="st-trend-kpi-chip positive">25% Faster</span>
-              </div>
-              <span className="st-trend-kpi-sub">Down from 2.4d in April</span>
             </div>
           </div>
 
-          {/* 3. Interactive SVG Combo Chart (Grouped Bars + SLA Spline Line) */}
+          {/* 3. Interactive SVG Combo Chart */}
           <div className="st-trend-chart-wrap" onClick={() => setActiveHoverPoint(null)}>
-            <svg viewBox="0 0 800 205" className="st-trend-svg" preserveAspectRatio="none">
-              <defs>
-                {/* Gradient for Raised Bars */}
-                <linearGradient id="stBarGradRaised" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" />
-                  <stop offset="100%" stopColor="#1d4ed8" />
-                </linearGradient>
+            {monthlyTicketData.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 0', color: '#64748b', fontSize: '12px' }}>
+                No trend data available
+              </div>
+            ) : (
+              <svg viewBox="0 0 800 205" className="st-trend-svg" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="stBarGradRaised" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#3b82f6" />
+                    <stop offset="100%" stopColor="#1d4ed8" />
+                  </linearGradient>
 
-                {/* Gradient for Resolved Bars */}
-                <linearGradient id="stBarGradResolved" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#34d399" />
-                  <stop offset="100%" stopColor="#059669" />
-                </linearGradient>
+                  <linearGradient id="stBarGradResolved" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#059669" />
+                  </linearGradient>
 
-                {/* Gradient for SLA Area under curve */}
-                <linearGradient id="stSlaGradArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.22" />
-                  <stop offset="75%" stopColor="#8b5cf6" stopOpacity="0.04" />
-                  <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.0" />
-                </linearGradient>
+                  <linearGradient id="stSlaGradArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.22" />
+                    <stop offset="75%" stopColor="#8b5cf6" stopOpacity="0.04" />
+                    <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.0" />
+                  </linearGradient>
 
-                {/* Shadow filter for SLA spline curve */}
-                <filter id="stGlowSla" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#8b5cf6" floodOpacity="0.32" />
-                </filter>
-              </defs>
+                  <filter id="stGlowSla" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#8b5cf6" floodOpacity="0.32" />
+                  </filter>
+                </defs>
 
-              {/* Horizontal Grid lines */}
-              <line x1="50" y1="30" x2="750" y2="30" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="33" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">40</text>
-              <text x="758" y="33" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">100%</text>
+                {/* Horizontal Grid lines (left: count, right: 0-100%) */}
+                <line x1="50" y1="30" x2="750" y2="30" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="42" y="33" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">{trend.maxY}</text>
+                <text x="758" y="33" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">100%</text>
 
-              <line x1="50" y1="65" x2="750" y2="65" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="68" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">30</text>
-              <text x="758" y="68" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">95%</text>
+                <line x1="50" y1="65" x2="750" y2="65" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="42" y="68" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">{trend.maxY * 0.75}</text>
+                <text x="758" y="68" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">75%</text>
 
-              <line x1="50" y1="100" x2="750" y2="100" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="103" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">20</text>
-              <text x="758" y="103" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">85%</text>
+                <line x1="50" y1="100" x2="750" y2="100" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="42" y="103" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">{trend.maxY * 0.5}</text>
+                <text x="758" y="103" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">50%</text>
 
-              <line x1="50" y1="135" x2="750" y2="135" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="138" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">10</text>
-              <text x="758" y="138" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">75%</text>
+                <line x1="50" y1="135" x2="750" y2="135" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="42" y="138" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">{trend.maxY * 0.25}</text>
+                <text x="758" y="138" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">25%</text>
 
-              {/* Baseline */}
-              <line x1="50" y1="170" x2="750" y2="170" stroke="#e2e8f0" strokeWidth="1.2" />
-              <text x="42" y="173" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">0</text>
-              <text x="758" y="173" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">70%</text>
+                {/* Baseline */}
+                <line x1="50" y1="170" x2="750" y2="170" stroke="#e2e8f0" strokeWidth="1.2" />
+                <text x="42" y="173" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">0</text>
+                <text x="758" y="173" fontSize="8" fill="#a855f7" textAnchor="start" fontWeight="600">0%</text>
 
-              {/* 90% SLA Benchmark Target line */}
-              <line x1="50" y1="77" x2="750" y2="77" stroke="#8b5cf6" strokeDasharray="4 4" strokeWidth="1" strokeOpacity="0.5" />
-              <text x="745" y="73" fontSize="7" fill="#7c3aed" textAnchor="end" fontWeight="700">90% SLA Target Benchmark</text>
+                {/* Left Y-axis title */}
+                <text x="14" y="100" fontSize="7.5" fill="#64748b" fontWeight="600" transform="rotate(-90 14,100)" textAnchor="middle">
+                  Ticket Volume (Count)
+                </text>
 
-              {/* Left Y-axis vertical title */}
-              <text x="14" y="100" fontSize="7.5" fill="#64748b" fontWeight="600" transform="rotate(-90 14,100)" textAnchor="middle">
-                Ticket Volume (Count)
-              </text>
+                {/* Right Y-axis title */}
+                <text x="788" y="100" fontSize="7.5" fill="#7c3aed" fontWeight="600" transform="rotate(90 788,100)" textAnchor="middle">
+                  Resolution Rate (%)
+                </text>
 
-              {/* Right Y-axis vertical title */}
-              <text x="788" y="100" fontSize="7.5" fill="#7c3aed" fontWeight="600" transform="rotate(90 788,100)" textAnchor="middle">
-                SLA Compliance (%)
-              </text>
-
-              {/* Grouped Bars and Monthly Markers */}
-              {monthlyTicketData.map((d, idx) => {
-                const isActive = activeHoverPoint === idx;
-                return (
-                  <g key={`month-${idx}`}>
-                    {/* Hover Column Highlight */}
-                    {isActive && (
-                      <rect
-                        x={d.x - 36}
-                        y="26"
-                        width="72"
-                        height="144"
-                        rx="6"
-                        fill="#3b82f6"
-                        fillOpacity="0.06"
-                      />
-                    )}
-
-                    {/* Raised Tickets Bar */}
-                    {showRaisedBars && (
-                      <g
-                        className="st-chart-bar-group"
-                        style={{ cursor: 'pointer' }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
-                        }}
-                      >
+                {/* Grouped Bars and Month Labels */}
+                {monthlyTicketData.map((d, idx) => {
+                  const isActive = activeHoverPoint === idx;
+                  return (
+                    <g key={`month-${idx}`}>
+                      {isActive && (
                         <rect
-                          x={d.x - 22}
-                          y={d.barY_raised}
-                          width="19"
-                          height={d.barH_raised}
-                          rx="3"
-                          fill="url(#stBarGradRaised)"
-                          className={`st-chart-bar st-chart-bar-raised ${isActive ? 'highlighted' : ''}`}
+                          x={d.x - 36}
+                          y="26"
+                          width="72"
+                          height="144"
+                          rx="6"
+                          fill="#3b82f6"
+                          fillOpacity="0.06"
                         />
-                        <text
-                          x={d.x - 12.5}
-                          y={d.barY_raised - 4}
-                          fontSize="8"
-                          fontWeight="700"
-                          fill="#1d4ed8"
-                          textAnchor="middle"
+                      )}
+
+                      {showRaisedBars && (
+                        <g
+                          className="st-chart-bar-group"
+                          style={{ cursor: 'pointer' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
+                          }}
                         >
-                          {d.raised}
-                        </text>
-                      </g>
-                    )}
-
-                    {/* Resolved Tickets Bar */}
-                    {showResolvedBars && (
-                      <g
-                        className="st-chart-bar-group"
-                        style={{ cursor: 'pointer' }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
-                        }}
-                      >
-                        <rect
-                          x={d.x + 3}
-                          y={d.barY_resolved}
-                          width="19"
-                          height={d.barH_resolved}
-                          rx="3"
-                          fill="url(#stBarGradResolved)"
-                          className={`st-chart-bar st-chart-bar-resolved ${isActive ? 'highlighted' : ''}`}
-                        />
-                        <text
-                          x={d.x + 12.5}
-                          y={d.barY_resolved - 4}
-                          fontSize="8"
-                          fontWeight="700"
-                          fill="#059669"
-                          textAnchor="middle"
-                        >
-                          {d.resolved}
-                        </text>
-                      </g>
-                    )}
-
-                    {/* X-axis Month Label (clickable) */}
-                    <text
-                      x={d.x}
-                      y="188"
-                      fontSize="8"
-                      fontWeight={isActive ? "800" : "600"}
-                      fill={isActive ? "#1d4ed8" : "#64748b"}
-                      textAnchor="middle"
-                      style={{ cursor: 'pointer', userSelect: 'none' }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
-                      }}
-                    >
-                      {d.month}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Overlay SLA Compliance Spline Area & Curve */}
-              {showSlaLine && (
-                <>
-                  <path
-                    d="M 110 88 C 170 88, 170 77, 230 77 C 290 77, 290 86, 350 86 C 410 86, 410 73, 470 73 C 530 73, 530 82, 590 82 C 650 82, 650 74, 710 74 L 710 170 L 110 170 Z"
-                    fill="url(#stSlaGradArea)"
-                  />
-                  <path
-                    d="M 110 88 C 170 88, 170 77, 230 77 C 290 77, 290 86, 350 86 C 410 86, 410 73, 470 73 C 530 73, 530 82, 590 82 C 650 82, 650 74, 710 74"
-                    fill="none"
-                    stroke="#7c3aed"
-                    strokeWidth="2.5"
-                    filter="url(#stGlowSla)"
-                  />
-
-                  {/* SLA Curve Node Anchors and Callouts */}
-                  {monthlyTicketData.map((d, idx) => {
-                    const isActive = activeHoverPoint === idx;
-                    return (
-                      <g
-                        key={`sla-node-${idx}`}
-                        className="st-clickable-node"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
-                        }}
-                      >
-                        <circle
-                          cx={d.x}
-                          cy={d.ySla}
-                          r="14"
-                          fill="transparent"
-                        />
-                        <circle
-                          cx={d.x}
-                          cy={d.ySla}
-                          r={isActive ? 8 : 0}
-                          fill="#8b5cf6"
-                          opacity={isActive ? 0.28 : 0}
-                          className="st-node-halo-sla"
-                        />
-                        <circle
-                          cx={d.x}
-                          cy={d.ySla}
-                          r={isActive ? 5.5 : 4}
-                          fill="#ffffff"
-                          stroke="#7c3aed"
-                          strokeWidth={isActive ? 3 : 2}
-                          className="st-node-circle-sla"
-                        />
-                        {/* SLA Percentage Badge */}
-                        <g transform={`translate(${d.x}, ${d.ySla - 12})`}>
                           <rect
-                            x="-15"
-                            y="-8"
-                            width="30"
-                            height="12"
+                            x={d.x - 22}
+                            y={d.barY_raised}
+                            width="19"
+                            height={d.barH_raised}
                             rx="3"
-                            fill={isActive ? "#7c3aed" : "#f5f3ff"}
-                            stroke={isActive ? "#6d28d9" : "#ddd6fe"}
-                            strokeWidth="1"
+                            fill="url(#stBarGradRaised)"
+                            className={`st-chart-bar st-chart-bar-raised ${isActive ? 'highlighted' : ''}`}
                           />
                           <text
-                            x="0"
-                            y="1"
+                            x={d.x - 12.5}
+                            y={d.barY_raised - 4}
+                            fontSize="8"
+                            fontWeight="700"
+                            fill="#1d4ed8"
                             textAnchor="middle"
-                            dominantBaseline="central"
-                            fontSize="7"
-                            fontWeight="800"
-                            fill={isActive ? "#ffffff" : "#6d28d9"}
                           >
-                            {d.slaRate}
+                            {d.raised}
                           </text>
                         </g>
-                      </g>
-                    );
-                  })}
-                </>
-              )}
-            </svg>
+                      )}
 
-            {/* Interactive Floating HTML Tooltip */}
-            {activeHoverPoint !== null && (
+                      {showResolvedBars && (
+                        <g
+                          className="st-chart-bar-group"
+                          style={{ cursor: 'pointer' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
+                          }}
+                        >
+                          <rect
+                            x={d.x + 3}
+                            y={d.barY_resolved}
+                            width="19"
+                            height={d.barH_resolved}
+                            rx="3"
+                            fill="url(#stBarGradResolved)"
+                            className={`st-chart-bar st-chart-bar-resolved ${isActive ? 'highlighted' : ''}`}
+                          />
+                          <text
+                            x={d.x + 12.5}
+                            y={d.barY_resolved - 4}
+                            fontSize="8"
+                            fontWeight="700"
+                            fill="#059669"
+                            textAnchor="middle"
+                          >
+                            {d.resolved}
+                          </text>
+                        </g>
+                      )}
+
+                      <text
+                        x={d.x}
+                        y="188"
+                        fontSize="8"
+                        fontWeight={isActive ? '800' : '600'}
+                        fill={isActive ? '#1d4ed8' : '#64748b'}
+                        textAnchor="middle"
+                        style={{ cursor: 'pointer', userSelect: 'none' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
+                        }}
+                      >
+                        {d.month}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Resolution Rate Spline Area & Curve */}
+                {showSlaLine && (
+                  <>
+                    <path d={trend.area} fill="url(#stSlaGradArea)" />
+                    <path
+                      d={trend.line}
+                      fill="none"
+                      stroke="#7c3aed"
+                      strokeWidth="2.5"
+                      filter="url(#stGlowSla)"
+                    />
+
+                    {monthlyTicketData.map((d, idx) => {
+                      const isActive = activeHoverPoint === idx;
+                      return (
+                        <g
+                          key={`sla-node-${idx}`}
+                          className="st-clickable-node"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
+                          }}
+                        >
+                          <circle cx={d.x} cy={d.yRate} r="14" fill="transparent" />
+                          <circle
+                            cx={d.x}
+                            cy={d.yRate}
+                            r={isActive ? 8 : 0}
+                            fill="#8b5cf6"
+                            opacity={isActive ? 0.28 : 0}
+                            className="st-node-halo-sla"
+                          />
+                          <circle
+                            cx={d.x}
+                            cy={d.yRate}
+                            r={isActive ? 5.5 : 4}
+                            fill="#ffffff"
+                            stroke="#7c3aed"
+                            strokeWidth={isActive ? 3 : 2}
+                            className="st-node-circle-sla"
+                          />
+                          <g transform={`translate(${d.x}, ${d.yRate - 12})`}>
+                            <rect
+                              x="-15"
+                              y="-8"
+                              width="30"
+                              height="12"
+                              rx="3"
+                              fill={isActive ? '#7c3aed' : '#f5f3ff'}
+                              stroke={isActive ? '#6d28d9' : '#ddd6fe'}
+                              strokeWidth="1"
+                            />
+                            <text
+                              x="0"
+                              y="1"
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize="7"
+                              fontWeight="800"
+                              fill={isActive ? '#ffffff' : '#6d28d9'}
+                            >
+                              {d.rate}
+                            </text>
+                          </g>
+                        </g>
+                      );
+                    })}
+                  </>
+                )}
+              </svg>
+            )}
+
+            {/* Floating Tooltip */}
+            {hover && activeHoverPoint !== null && (
               <div
                 className="st-chart-interactive-tooltip"
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                  left: `${(monthlyTicketData[activeHoverPoint].x / 800) * 100}%`,
-                  top: `${Math.max(5, (monthlyTicketData[activeHoverPoint].ySla / 205) * 100 - 32)}%`,
+                  left: `${(hover.x / 800) * 100}%`,
+                  top: `${Math.max(5, (hover.yRate / 205) * 100 - 32)}%`,
                   transform: activeHoverPoint >= 4 ? 'translate(-102%, -8px)' : 'translate(12px, -8px)'
                 }}
               >
                 <div className="st-tooltip-header">
                   <div className="st-tooltip-title-wrap">
-                    <span className="st-tooltip-month">{monthlyTicketData[activeHoverPoint].month}</span>
-                    <span className="st-tooltip-badge purple">{monthlyTicketData[activeHoverPoint].slaRate} SLA Met</span>
+                    <span className="st-tooltip-month">{hover.month}</span>
+                    <span className="st-tooltip-badge purple">{hover.rate} Resolved</span>
                   </div>
                   <button
                     type="button"
@@ -1714,59 +1445,46 @@ export const SupportTicket: React.FC = () => {
                   <div className="st-tooltip-row">
                     <span className="st-tooltip-dot blue" />
                     <span className="st-tooltip-label">Tickets Raised:</span>
-                    <span className="st-tooltip-val blue">{monthlyTicketData[activeHoverPoint].raised}</span>
+                    <span className="st-tooltip-val blue">{hover.raised}</span>
                   </div>
                   <div className="st-tooltip-row">
                     <span className="st-tooltip-dot green" />
                     <span className="st-tooltip-label">Tickets Resolved:</span>
-                    <span className="st-tooltip-val green">{monthlyTicketData[activeHoverPoint].resolved}</span>
-                  </div>
-                  <div className="st-tooltip-row">
-                    <span className="st-tooltip-dot purple" />
-                    <span className="st-tooltip-label">Avg. Resolution:</span>
-                    <span className="st-tooltip-val purple">{monthlyTicketData[activeHoverPoint].avgTime}</span>
+                    <span className="st-tooltip-val green">{hover.resolved}</span>
                   </div>
                   <div className="st-tooltip-divider" />
                   <div className="st-tooltip-footer-note">
-                    Primary Driver: <strong>{monthlyTicketData[activeHoverPoint].topCategory}</strong>
+                    Primary Driver: <strong>{hover.topCategory}</strong>
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* 4. Bottom Analytical Key Insights Strip */}
-          <div className="st-trend-insights-footer">
-            <div className="st-trend-insight-item">
-              <div className="st-insight-icon-box amber">
-                <AlertTriangle size={15} />
+          {/* 4. Insights Strip (real data only) */}
+          {trend.peak && (
+            <div className="st-trend-insights-footer">
+              <div className="st-trend-insight-item">
+                <div className="st-insight-icon-box amber">
+                  <AlertTriangle size={15} />
+                </div>
+                <div className="st-insight-text">
+                  <span className="st-insight-title">Peak Month: {trend.peak.month}</span>
+                  <p>{trend.peak.raised} tickets were raised in this month.</p>
+                </div>
               </div>
-              <div className="st-insight-text">
-                <span className="st-insight-title">Quarter-End Ticket Volume Surge</span>
-                <p>32 tickets logged in Sep 2026 driven by quarter-end portfolio rebalancing and trade validation checks.</p>
-              </div>
-            </div>
 
-            <div className="st-trend-insight-item">
-              <div className="st-insight-icon-box green">
-                <CheckCircle2 size={15} />
-              </div>
-              <div className="st-insight-text">
-                <span className="st-insight-title">High SLA Resolution Standard</span>
-                <p>89.4% overall ticket resolution rate maintained, with zero critical breaches in escrow settlement disputes.</p>
-              </div>
-            </div>
-
-            <div className="st-trend-insight-item">
-              <div className="st-insight-icon-box blue">
-                <Clock size={15} />
-              </div>
-              <div className="st-insight-text">
-                <span className="st-insight-title">Turnaround Time Optimization</span>
-                <p>Average resolution cycle dropped from 2.4 days in April to 1.6 days in September, beating target benchmarks.</p>
+              <div className="st-trend-insight-item">
+                <div className="st-insight-icon-box green">
+                  <CheckCircle2 size={15} />
+                </div>
+                <div className="st-insight-text">
+                  <span className="st-insight-title">{trend.rate} Resolution Rate</span>
+                  <p>{trend.totalResolved} of {trend.totalRaised} tickets have been resolved or closed.</p>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </main>
     </div>

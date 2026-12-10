@@ -350,56 +350,6 @@ const EscrowDashboard: React.FC = () => {
             <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
               + Create Escrow
             </button>
-            <button
-              className="btn-icon"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowHeaderMenu((p) => !p);
-              }}
-            >
-              <MoreHorizontal size={18} />
-            </button>
-            {showHeaderMenu && (
-              <div
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: '44px',
-                  backgroundColor: '#fff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  boxShadow: '0 8px 24px rgba(15,23,42,0.12)',
-                  zIndex: 25,
-                  minWidth: '185px',
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{ padding: '10px 14px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
-                  onClick={() => navigate('/escrow/status')}
-                >
-                  Escrow Status
-                </div>
-                <div
-                  style={{ padding: '10px 14px', fontSize: '13px', cursor: 'pointer', color: '#334155', borderTop: '1px solid #f1f5f9' }}
-                  onClick={() => navigate('/sharelock-status')}
-                >
-                  Share Lock Status
-                </div>
-                <div
-                  style={{ padding: '10px 14px', fontSize: '13px', cursor: 'pointer', color: '#334155', borderTop: '1px solid #f1f5f9' }}
-                  onClick={() => navigate('/sharetransfer-status')}
-                >
-                  Share Transfer Status
-                </div>
-                <div
-                  style={{ padding: '10px 14px', fontSize: '13px', cursor: 'pointer', color: '#334155', borderTop: '1px solid #f1f5f9' }}
-                  onClick={() => navigate('/settlement-confirmation')}
-                >
-                  Settlement Confirmation
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -441,9 +391,14 @@ const EscrowDashboard: React.FC = () => {
               <div className="e-kpi-info">
                 <span className="e-kpi-label">{kpi.label}</span>
                 <span className="e-kpi-value">{kpi.value}</span>
-                <span className={`e-kpi-trend ${kpi.isPositive ? 'positive' : 'negative'}`}>
-                  {kpi.isPositive ? <ArrowUp size={12} /> : <ArrowDown size={12} />} {kpi.trend}{' '}
-                  <span>vs last month</span>
+                <span
+                  className={`e-kpi-trend ${kpi.isPositive ? 'positive' : 'negative'}`}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                    {kpi.isPositive ? <ArrowUp size={12} /> : <ArrowDown size={12} />} {kpi.trend}
+                  </span>
+                  <span>vs. last month</span>
                 </span>
               </div>
             </div>
@@ -451,7 +406,7 @@ const EscrowDashboard: React.FC = () => {
         </div>
 
         {/* Charts */}
-        <div className="e-charts-grid">
+        <div className="e-charts-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           {/* Status Donut */}
           <div className="e-chart-card">
             <div className="e-chart-header">
@@ -524,26 +479,45 @@ const EscrowDashboard: React.FC = () => {
           </div>
 
           {/* Escrow Value */}
-          <div className="e-chart-card">
+          <div className="e-chart-card" style={{ gridColumn: '1 / -1', background: '#080E24', borderColor: '#1E293B' }}>
             <div className="e-chart-header">
-              <h3 className="e-chart-title">Escrow Value</h3>
+              <h3 className="e-chart-title" style={{ color: '#F8FAFC' }}>Escrow Value</h3>
               <div className="e-area-filter">
-                <select value={valueTimeframe} onChange={(e) => setValueTimeframe(e.target.value)}>
+                <select
+                  value={valueTimeframe}
+                  onChange={(e) => setValueTimeframe(e.target.value)}
+                  style={{ background: '#0F172A', color: '#F8FAFC', borderColor: '#1E293B' }}
+                >
                   <option value="This Month">This Month</option>
                   <option value="Last Month">Last Month</option>
                 </select>
               </div>
             </div>
             <div className="e-area-header">
-              <div className="e-area-value">
-                {dashboard?.escrowValueTrend?.currentValueFormatted || '₹ 0'}
-                <span className="e-kpi-trend positive" style={{ fontSize: '13px' }}>
-                  <ArrowUp size={14} /> {parseTrendBadge(dashboard?.escrowValueTrend?.growth).text}{' '}
-                  <span style={{ fontWeight: 400 }}>vs last month</span>
+              <div
+                className="e-area-value"
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  flexWrap: 'nowrap',
+                  width: '100%',
+                }}
+              >
+                <span style={{ fontSize: '20px', fontWeight: 700, whiteSpace: 'nowrap', color: '#F8FAFC' }}>
+                  {dashboard?.escrowValueTrend?.currentValueFormatted || '₹ 0'}
+                </span>
+                <span
+                  className="e-kpi-trend positive"
+                  style={{ fontSize: '12px', whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                >
+                  <ArrowUp size={13} /> {parseTrendBadge(dashboard?.escrowValueTrend?.growth).text}{' '}
+                  <span style={{ fontWeight: 400, color: '#94A3B8' }}>vs last month</span>
                 </span>
               </div>
             </div>
-            <div className="e-chart-body" style={{ minHeight: '130px', marginTop: '20px' }}>
+            <div className="e-chart-body" style={{ minHeight: '130px', marginTop: '20px', background: '#080E24', borderRadius: '10px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={areaData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
                   <defs>
@@ -556,7 +530,7 @@ const EscrowDashboard: React.FC = () => {
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: '#94A3B8' }}
                     dy={10}
                   />
                   <Tooltip />

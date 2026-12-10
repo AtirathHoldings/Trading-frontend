@@ -551,7 +551,7 @@ const Approvals: React.FC = () => {
             {/* Table Footer */}
             <div className="appr-table-footer">
               <div>
-                Showing 1 to {filteredApprovals.length} of 48 requests
+                Showing {filteredApprovals.length === 0 ? 0 : 1} to {filteredApprovals.length} of {approvalsList.length} requests
               </div>
 
               <div className="appr-pagination-controls">

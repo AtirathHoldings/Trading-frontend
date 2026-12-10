@@ -18,10 +18,16 @@ export default function Register() {
   });
 
   const [fullName, setFullName] = useState(() => localStorage.getItem('pendingAuthName') || '');
-  const [individualCompanyName, setIndividualCompanyName] = useState(() => localStorage.getItem('pendingIndividualCompany') || localStorage.getItem('userCompanyName') || '');
-  const [gender, setGender] = useState(() => localStorage.getItem('pendingGender') || '');
+  const [individualCompanyName, setIndividualCompanyName] = useState(() => {
+    const saved = localStorage.getItem('pendingIndividualCompany') || '';
+    return saved.toLowerCase().includes('atirath') ? '' : saved;
+  });
+  const [gender, setGender] = useState(() => localStorage.getItem('pendingGender') || 'Male');
   const [nationality, setNationality] = useState(() => localStorage.getItem('pendingNationality') || 'Indian');
-  const [companyName, setCompanyName] = useState(() => localStorage.getItem('pendingCompanyName') || '');
+  const [companyName, setCompanyName] = useState(() => {
+    const saved = localStorage.getItem('pendingCompanyName') || '';
+    return saved.toLowerCase().includes('atirath') ? '' : saved;
+  });
   const [industry, setIndustry] = useState(() => localStorage.getItem('pendingIndustry') || '');
   const [cin, setCin] = useState(() => localStorage.getItem('pendingCin') || '');
   const [incorporationDate, setIncorporationDate] = useState(() => localStorage.getItem('pendingIncorporationDate') || '');
@@ -38,10 +44,23 @@ export default function Register() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState('');
 
-  // Clear errors on mount without wiping user input
+  // Clear errors on mount without wiping user input, and clean up any stale default company names
   useEffect(() => {
     setErrors({});
     setApiError('');
+
+    // Ensure company name is never defaulted to Atirath / stale user company
+    localStorage.removeItem('userCompanyName');
+    const curInd = localStorage.getItem('pendingIndividualCompany') || '';
+    if (curInd.toLowerCase().includes('atirath')) {
+      localStorage.removeItem('pendingIndividualCompany');
+      setIndividualCompanyName('');
+    }
+    const curCorp = localStorage.getItem('pendingCompanyName') || '';
+    if (curCorp.toLowerCase().includes('atirath')) {
+      localStorage.removeItem('pendingCompanyName');
+      setCompanyName('');
+    }
   }, []);
 
   const validateEmailFormat = (val: string) => {
@@ -86,6 +105,32 @@ export default function Register() {
       setErrors(prev => {
         const next = { ...prev };
         delete next.fullName;
+        return next;
+      });
+    }
+  };
+
+  const handleGenderChange = (val: string) => {
+    setGender(val);
+    if (!val.trim()) {
+      setErrors(prev => ({ ...prev, gender: 'Gender is required' }));
+    } else {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.gender;
+        return next;
+      });
+    }
+  };
+
+  const handleIndividualCompanyChange = (val: string) => {
+    setIndividualCompanyName(val);
+    if (!val.trim()) {
+      setErrors(prev => ({ ...prev, individualCompanyName: 'Company Name is required' }));
+    } else {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.individualCompanyName;
         return next;
       });
     }
@@ -188,6 +233,12 @@ export default function Register() {
       } else if (!/^[A-Za-z\s]+$/.test(fullName)) {
         err.fullName = 'Only letters and spaces are allowed.';
       }
+      if (!individualCompanyName.trim()) {
+        err.individualCompanyName = 'Company Name is required';
+      }
+      if (!gender.trim()) {
+        err.gender = 'Gender is required';
+      }
     } else {
       if (!companyName.trim()) {
         err.companyName = 'Company Name is required';
@@ -234,6 +285,12 @@ export default function Register() {
     if (!validate()) return;
 
     try {
+      // Clear any stale session tokens so new registration creates fresh account on final submit
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+
       // Store in localStorage for steps 2, 3, 4 (Account is NOT created yet until final submit)
       localStorage.setItem('pendingAuthEmail', email.trim());
       localStorage.setItem('pendingAuthMobile', mobile.trim());
@@ -247,7 +304,6 @@ export default function Register() {
         if (individualCompanyName.trim()) {
           localStorage.setItem('pendingIndividualCompany', individualCompanyName.trim());
           localStorage.setItem('pendingCompanyName', individualCompanyName.trim());
-          localStorage.setItem('userCompanyName', individualCompanyName.trim());
         }
         if (gender.trim()) localStorage.setItem('pendingGender', gender.trim());
         if (nationality.trim()) localStorage.setItem('pendingNationality', nationality.trim());
@@ -424,7 +480,11 @@ export default function Register() {
           <div className="account-type-container">
             <div
               className={`account-type-box ${accountType === 'individual' ? 'active' : ''}`}
-              onClick={() => setAccountType('individual')}
+              onClick={() => {
+                setAccountType('individual');
+                setErrors({});
+                setApiError('');
+              }}
               style={{ cursor: 'pointer' }}
             >
               <div className="acc-radio">
@@ -500,8 +560,8 @@ export default function Register() {
 
                   {/* Company Name */}
                   <div className="reg-input-group">
-                    <label className="reg-input-label">Company Name</label>
-                    <div className="input-wrapper">
+                    <label className="reg-input-label">Company Name <span className="text-red">*</span></label>
+                    <div className={`input-wrapper ${errors.individualCompanyName ? 'has-error' : ''}`}>
                       <Building2 className="input-icon" size={18} />
                       <input
                         type="text"
@@ -510,28 +570,29 @@ export default function Register() {
                         className="reg-input-field"
                         placeholder="Enter your company name"
                         value={individualCompanyName}
-                        onChange={(e) => setIndividualCompanyName(e.target.value)}
+                        onChange={(e) => handleIndividualCompanyChange(e.target.value)}
                       />
                     </div>
+                    {errors.individualCompanyName && <span className="reg-error-text">{errors.individualCompanyName}</span>}
                   </div>
 
                   {/* Gender */}
                   <div className="reg-input-group">
-                    <label className="reg-input-label">Gender</label>
-                    <div className="input-wrapper">
+                    <label className="reg-input-label">Gender <span className="text-red">*</span></label>
+                    <div className={`input-wrapper ${errors.gender ? 'has-error' : ''}`}>
                       <Users className="input-icon" size={18} />
                       <select
                         name="reg_user_gender"
                         className="reg-input-field"
                         value={gender}
-                        onChange={(e) => setGender(e.target.value)}
+                        onChange={(e) => handleGenderChange(e.target.value)}
                       >
-                        <option value="">Select Gender</option>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
                         <option value="Other">Other</option>
                       </select>
                     </div>
+                    {errors.gender && <span className="reg-error-text">{errors.gender}</span>}
                   </div>
 
                   {/* Nationality */}

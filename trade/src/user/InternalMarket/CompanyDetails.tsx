@@ -185,7 +185,7 @@ const CompanyDetails: React.FC = () => {
 
   // Navigation params
   const initialTab = location.state?.activeTab || 'Overview';
-  const initialCompanyId = Number(location.state?.companyId) || 3;
+  const initialCompanyId = Number(location.state?.companyId) || 0;
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(initialCompanyId);
@@ -225,12 +225,16 @@ const CompanyDetails: React.FC = () => {
       const intervalType = mapPeriodToIntervalType(chartPeriod);
 
       const [overviewRes, companiesRes, historyRes, watchlistRes] = await Promise.allSettled([
-        marketFetch(`/market/companies/${selectedCompanyId}`).then(r => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        }),
+        selectedCompanyId > 0
+          ? marketFetch(`/market/companies/${selectedCompanyId}`).then(r => {
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+              return r.json();
+            })
+          : Promise.resolve(null),
         marketFetch('/market/companies').then(r => r.ok ? r.json() : null),
-        marketFetch(`/market/companies/${selectedCompanyId}/price-history?intervalType=${encodeURIComponent(intervalType)}`).then(r => r.ok ? r.json() : null),
+        selectedCompanyId > 0
+          ? marketFetch(`/market/companies/${selectedCompanyId}/price-history?intervalType=${encodeURIComponent(intervalType)}`).then(r => r.ok ? r.json() : null)
+          : Promise.resolve(null),
         hasAuth
           ? marketFetch('/market/watchlist').then(r => r.ok ? r.json() : null)
           : Promise.resolve(null)
@@ -252,18 +256,31 @@ const CompanyDetails: React.FC = () => {
         }
       }
 
+      let companiesList: any[] = [];
+      if (companiesRes.status === 'fulfilled' && companiesRes.value) {
+        companiesList = unwrapApiData<any[]>(companiesRes.value, []);
+        setAllCompanies(companiesList);
+      }
+
       if (overviewRes.status === 'fulfilled' && overviewRes.value) {
         const data: CompanyOverviewDto = unwrapApiData<CompanyOverviewDto>(overviewRes.value, {} as CompanyOverviewDto);
         const isWatchlisted = hasAuth
           ? (Boolean(data.isWatchlisted) || watchlistedCompanyIds.has(data.companyId))
           : watchlistedCompanyIds.has(data.companyId);
         setCompany({ ...data, isWatchlisted });
+      } else if (companiesList.length > 0) {
+        const stateSymbol = (location.state?.symbol || '').toString().toUpperCase();
+        const match = stateSymbol
+          ? companiesList.find((c: any) => (c.symbol || '').toUpperCase() === stateSymbol)
+          : null;
+        const fallbackId = Number(match?.companyId || companiesList[0]?.companyId);
+        if (fallbackId && fallbackId !== selectedCompanyId) {
+          setSelectedCompanyId(fallbackId);
+          return;
+        }
+        throw new Error('Could not retrieve company overview from API.');
       } else {
         throw new Error('Could not retrieve company overview from API.');
-      }
-
-      if (companiesRes.status === 'fulfilled' && companiesRes.value) {
-        setAllCompanies(unwrapApiData<any[]>(companiesRes.value, []));
       }
 
       if (historyRes.status === 'fulfilled' && historyRes.value) {
@@ -533,7 +550,7 @@ const CompanyDetails: React.FC = () => {
             tickAmount: 6,
             labels: { 
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : '')
             }
           },
           { seriesName: 'Volume', show: false, min: 0, max: maxVolume * 4.5 }
@@ -564,7 +581,7 @@ const CompanyDetails: React.FC = () => {
             tickAmount: 6,
             labels: { 
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : '')
             }
           }
         ],
@@ -1350,6 +1367,7 @@ const CompanyDetails: React.FC = () => {
                         background: '#080E24'
                       },
                       theme: { mode: 'dark' },
+                      dataLabels: { enabled: false },
                       stroke: currentConfig.stroke as any,
                       plotOptions: {
                         candlestick: {
@@ -1382,7 +1400,8 @@ const CompanyDetails: React.FC = () => {
                       colors: currentConfig.colors,
                       tooltip: {
                         theme: 'dark',
-                        shared: true,
+                        shared: currentConfig.chartType !== 'bar',
+                        intersect: false,
                         x: { format: 'dd MMM yyyy, HH:mm' },
                         y: {
                           formatter: (val: number) => (val !== undefined && val !== null ? `₹ ${val.toFixed(2)}` : '')
@@ -1772,6 +1791,7 @@ const CompanyDetails: React.FC = () => {
                     background: '#080E24'
                   },
                   theme: { mode: 'dark' },
+                  dataLabels: { enabled: false },
                   stroke: currentConfig.stroke as any,
                   plotOptions: {
                     candlestick: {
@@ -1804,7 +1824,8 @@ const CompanyDetails: React.FC = () => {
                   colors: currentConfig.colors,
                   tooltip: {
                     theme: 'dark',
-                    shared: true,
+                    shared: currentConfig.chartType !== 'bar',
+                    intersect: false,
                     x: { format: 'dd MMM yyyy, HH:mm' },
                     y: {
                       formatter: (val: number) => (val !== undefined && val !== null ? `₹ ${val.toFixed(2)}` : '')

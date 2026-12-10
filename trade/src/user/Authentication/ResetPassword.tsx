@@ -94,8 +94,8 @@ export default function ResetPassword() {
       return;
     }
 
-    if (!otp.trim()) {
-      setError(resetMethod === 'mobile' ? 'Please enter the 6-digit OTP code.' : 'Reset token is required.');
+    if (resetMethod === 'email' && !otp.trim()) {
+      setError('Reset token is required.');
       return;
     }
 
@@ -106,22 +106,7 @@ export default function ResetPassword() {
           throw new Error('Mobile number not found. Please initiate password reset again.');
         }
 
-        // 1. Verify OTP with Web Otp Service
-        const verifyRes = await fetch(`${API_BASE_URL}/auth/web/otp/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            target: currentTarget,
-            otpCode: otp.trim(),
-            purpose: 'PASSWORD_RESET'
-          })
-        });
-        const verifyData = await verifyRes.json().catch(() => ({}));
-        if (!verifyRes.ok) {
-          throw new Error(verifyData.message || verifyData.error || 'Invalid or expired OTP code.');
-        }
-
-        // 2. Complete password reset via Web mobile verified endpoint
+        // Complete password reset via Web mobile verified endpoint
         const resetRes = await fetch(`${API_BASE_URL}/auth/web/forgot-password/mobile`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -138,10 +123,12 @@ export default function ResetPassword() {
 
       } else {
         // Direct API call: /auth/web/reset-password
+        const currentEmail = identifier || localStorage.getItem('pendingResetIdentifier') || '';
         const res = await fetch(`${API_BASE_URL}/auth/web/reset-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            email: currentEmail,
             token: otp.trim(),
             newPassword: password,
             confirmPassword: confirmPassword
@@ -340,26 +327,6 @@ export default function ResetPassword() {
                 )}
               </button>
             </div>
-          </div>
-
-          <div className="reg-input-group" style={{ marginBottom: '2rem' }}>
-            <label className="reg-input-label">
-              {resetMethod === 'mobile' ? '6-Digit SMS OTP' : 'Password Reset Token'} <span className="text-red">*</span>
-            </label>
-            <div className="input-wrapper">
-              <input 
-                type="text" 
-                className="reg-input-field" 
-                placeholder={resetMethod === 'mobile' ? "Enter 6-digit OTP code" : "Enter Reset Token"} 
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-              />
-            </div>
-            {resetMethod === 'email' && otp && (
-              <span style={{ fontSize: '0.75rem', color: '#16a34a', marginTop: '4px', display: 'block' }}>
-                ✓ Reset token linked
-              </span>
-            )}
           </div>
 
           {error && (

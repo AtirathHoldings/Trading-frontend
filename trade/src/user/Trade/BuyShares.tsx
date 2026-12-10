@@ -589,25 +589,29 @@ const BuyShares: React.FC = () => {
 
           {/* Middle Column: Chart & Order Book */}
           <div className="bs-card bs-chart-section" style={{ padding: '20px', gap: '8px' }}>
-            <div>
+            <div style={{ background: '#080E24', border: '1px solid #1E293B', borderRadius: '12px', padding: '16px' }}>
               <div className="bs-chart-header">
-                <h3>Price Chart</h3>
+                <h3 style={{ color: '#F8FAFC' }}>Price Chart</h3>
               </div>
               <div className="bs-time-tabs-container">
-                <div className="bs-time-tabs">
+                <div className="bs-time-tabs" style={{ background: '#0F172A', border: '1px solid #1E293B' }}>
                   {(['1D', '1W', '1M', '3M', '1Y', 'All'] as const).map((tf) => (
                     <button
                       key={tf}
                       className={`bs-time-tab ${timeframe === tf ? 'active' : ''}`}
                       onClick={() => setTimeframe(tf)}
                       type="button"
+                      style={{
+                        color: timeframe === tf ? '#FFFFFF' : '#94A3B8',
+                        background: timeframe === tf ? '#2563EB' : 'transparent',
+                      }}
                     >
                       {tf}
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="bs-chart-placeholder">
+              <div className="bs-chart-placeholder" style={{ background: '#080E24', borderColor: '#1E293B' }}>
                 <div
                   style={{
                     position: 'absolute',
@@ -624,7 +628,7 @@ const BuyShares: React.FC = () => {
                       style={{
                         width: '30px',
                         fontSize: '10px',
-                        color: '#1e3a8a',
+                        color: '#94A3B8',
                         fontWeight: '600',
                         display: 'flex',
                         flexDirection: 'column',
@@ -729,7 +733,7 @@ const BuyShares: React.FC = () => {
                       marginLeft: '36px',
                       justifyContent: 'space-between',
                       fontSize: '10px',
-                      color: '#1e3a8a',
+                      color: '#94A3B8',
                       fontWeight: '600',
                       marginTop: '8px',
                     }}

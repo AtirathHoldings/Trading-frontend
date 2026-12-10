@@ -53,6 +53,17 @@ const SubsidiaryCompanies = () => {
     return () => { isMounted = false; };
   }, [searchTerm]);
 
+  const sectorCounts: { [key: string]: number } = {};
+  subsidiariesList.forEach(s => {
+    const sec = s.sector || 'Other';
+    sectorCounts[sec] = (sectorCounts[sec] || 0) + 1;
+  });
+  const sectorList = Object.entries(sectorCounts).map(([name, count]) => ({
+    name,
+    count,
+    pct: subsidiariesList.length > 0 ? (count / subsidiariesList.length) * 100 : 0
+  }));
+
   const filteredSubsidiaries = subsidiariesList.filter(sub => {
     const q = (searchTerm || '').toLowerCase();
     const name = (sub.name || '').toLowerCase();
@@ -266,7 +277,7 @@ const SubsidiaryCompanies = () => {
             </table>
           </div>
           <div className="pagination-info">
-            <span>Showing {filteredSubsidiaries.length} companies</span>
+            <span>Showing {filteredSubsidiaries.length === 0 ? 0 : 1} to {filteredSubsidiaries.length} of {subsidiariesList.length} companies</span>
             <div className="pagination-controls">
               <button className="page-btn disabled">&lt;</button>
               <button className="page-btn active">1</button>
@@ -283,7 +294,7 @@ const SubsidiaryCompanies = () => {
                 <div className="widget-icon-box"><Users size={16} /></div>
                 <div>
                   <h3>Subsidiary Sector Distribution</h3>
-                  <p>Based on total trade value (₹ in Crores)</p>
+                  <p>Based on active subsidiaries</p>
                 </div>
               </div>
             </div>
@@ -295,20 +306,23 @@ const SubsidiaryCompanies = () => {
               ) : (
                 <>
                   <div className="chart-wrapper">
-                    <div className="donut-chart" style={{ background: 'conic-gradient(#3b82f6 0% 33.9%, #22c55e 33.9% 54.9%, #f87171 54.9% 69.4%, #c084fc 69.4% 80.7%, #facc15 80.7% 89.2%, #38bdf8 89.2% 100%)' }}>
+                    <div className="donut-chart" style={{ background: '#3b82f6' }}>
                       <div className="donut-inner">
-                        <span className="donut-value">₹ 24.8 Cr</span>
-                        <span className="donut-label">Total Trade Value</span>
+                        <span className="donut-value">{subsidiariesList.length}</span>
+                        <span className="donut-label">Subsidiaries</span>
                       </div>
                     </div>
                   </div>
                   <div className="chart-legend">
-                    <div className="legend-item"><span className="legend-dot" style={{ background: '#3b82f6' }}></span> Trading <span className="legend-val">8.4 (33.9%)</span></div>
-                    <div className="legend-item"><span className="legend-dot" style={{ background: '#22c55e' }}></span> Renewable Energy <span className="legend-val">5.2 (21.0%)</span></div>
-                    <div className="legend-item"><span className="legend-dot" style={{ background: '#f87171' }}></span> Technology <span className="legend-val">3.6 (14.5%)</span></div>
-                    <div className="legend-item"><span className="legend-dot" style={{ background: '#c084fc' }}></span> Agriculture <span className="legend-val">2.8 (11.3%)</span></div>
-                    <div className="legend-item"><span className="legend-dot" style={{ background: '#facc15' }}></span> Retail <span className="legend-val">2.1 (8.5%)</span></div>
-                    <div className="legend-item"><span className="legend-dot" style={{ background: '#38bdf8' }}></span> Energy Storage <span className="legend-val">1.9 (7.7%)</span></div>
+                    {sectorList.map((sec, idx) => {
+                      const colors = ['#3b82f6', '#22c55e', '#f87171', '#c084fc', '#facc15', '#38bdf8'];
+                      return (
+                        <div className="legend-item" key={sec.name}>
+                          <span className="legend-dot" style={{ background: colors[idx % colors.length] }}></span>
+                          {sec.name} <span className="legend-val">{sec.count} ({sec.pct.toFixed(1)}%)</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -331,31 +345,15 @@ const SubsidiaryCompanies = () => {
               </div>
             ) : (
               <div className="updates-list">
-                <div className="update-item">
-                  <div className="update-dot" style={{ borderColor: '#f59e0b' }}></div>
-                  <div className="update-time">16 Sep 2026, 11:20 AM</div>
-                  <div className="update-text"><strong>Tri Energy Battery Pvt Ltd</strong> status updated to Under Setup</div>
-                </div>
-                <div className="update-item">
-                  <div className="update-dot" style={{ borderColor: '#3b82f6' }}></div>
-                  <div className="update-time">15 Sep 2026, 04:15 PM</div>
-                  <div className="update-text"><strong>Goeazymart E-Commerce Pvt Ltd</strong> trade volume crossed ₹ 2 Cr</div>
-                </div>
-                <div className="update-item">
-                  <div className="update-dot" style={{ borderColor: '#22c55e' }}></div>
-                  <div className="update-time">14 Sep 2026, 10:30 AM</div>
-                  <div className="update-text"><strong>Farm Vantara AgriTech Pvt Ltd</strong> added 12 new members</div>
-                </div>
-                <div className="update-item">
-                  <div className="update-dot" style={{ borderColor: '#3b82f6' }}></div>
-                  <div className="update-time">12 Sep 2026, 05:45 PM</div>
-                  <div className="update-text"><strong>Atirath Technologies Pvt Ltd</strong> launched new trading segment</div>
-                </div>
-                <div className="update-item">
-                  <div className="update-dot" style={{ borderColor: '#3b82f6' }}></div>
-                  <div className="update-time">11 Sep 2026, 09:20 AM</div>
-                  <div className="update-text"><strong>Atirath Holdings India Limited</strong> completed quarterly settlement</div>
-                </div>
+                {subsidiariesList.slice(0, 5).map((sub, idx) => (
+                  <div className="update-item" key={sub.id || idx}>
+                    <div className="update-dot" style={{ borderColor: sub.status === 'Active' ? '#22c55e' : '#f59e0b' }}></div>
+                    <div className="update-time">{sub.date || 'Recent'}</div>
+                    <div className="update-text">
+                      <strong>{sub.name}</strong> status is {sub.status} • {sub.sector}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

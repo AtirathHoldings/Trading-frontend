@@ -226,7 +226,7 @@ const GroupMarketActivity = () => {
               </thead>
               <tbody>
                 {filteredData.length === 0 ? (
-                  <tr><td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>No market activities found</td></tr>
+                  <tr><td colSpan={12} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>No market activities found</td></tr>
                 ) : filteredData.map((row, idx) => (
                   <tr key={row.id}>
                     <td>{idx + 1}</td>
@@ -264,7 +264,7 @@ const GroupMarketActivity = () => {
           </div>
 
           <div className="gma-pagination-info">
-            <span>Showing 1 to {filteredData.length} of 1,248 trades</span>
+            <span>Showing {filteredData.length === 0 ? 0 : 1} to {filteredData.length} of {marketList.length} trades</span>
             <div className="gma-pagination-controls">
               <button className="page-btn disabled">&lt;</button>
               <button className="page-btn active">1</button>
@@ -293,41 +293,21 @@ const GroupMarketActivity = () => {
             </div>
 
             <div className="gma-top-companies">
-              <div className="top-comp-row">
-                <span className="rank">1</span>
-                <div className="comp-avatar" style={{ background: '#eff6ff', color: '#3b82f6' }}>AT</div>
-                <span className="comp-name">Atirath Traders</span>
-                <div className="comp-bar-track"><div className="comp-bar-fill" style={{ width: '80%', background: '#3b82f6' }}></div></div>
-                <span className="comp-val">47.4 Cr</span>
-              </div>
-              <div className="top-comp-row">
-                <span className="rank">2</span>
-                <div className="comp-avatar" style={{ background: '#eff6ff', color: '#3b82f6' }}>AH</div>
-                <span className="comp-name">Atirath Holdings</span>
-                <div className="comp-bar-track"><div className="comp-bar-fill" style={{ width: '55%', background: '#2dd4bf' }}></div></div>
-                <span className="comp-val">30.6 Cr</span>
-              </div>
-              <div className="top-comp-row">
-                <span className="rank">3</span>
-                <div className="comp-avatar" style={{ background: '#fef2f2', color: '#ef4444' }}>AT</div>
-                <span className="comp-name">Atirath Technologies</span>
-                <div className="comp-bar-track"><div className="comp-bar-fill" style={{ width: '40%', background: '#f87171' }}></div></div>
-                <span className="comp-val">23.9 Cr</span>
-              </div>
-              <div className="top-comp-row">
-                <span className="rank">4</span>
-                <div className="comp-avatar" style={{ background: '#f0fdf4', color: '#22c55e' }}>FV</div>
-                <span className="comp-name">Farm Vantara</span>
-                <div className="comp-bar-track"><div className="comp-bar-fill" style={{ width: '30%', background: '#c084fc' }}></div></div>
-                <span className="comp-val">16.0 Cr</span>
-              </div>
-              <div className="top-comp-row">
-                <span className="rank">5</span>
-                <div className="comp-avatar" style={{ background: '#fffbeb', color: '#f59e0b' }}>GE</div>
-                <span className="comp-name">Goeazymart</span>
-                <div className="comp-bar-track"><div className="comp-bar-fill" style={{ width: '22%', background: '#fcd34d' }}></div></div>
-                <span className="comp-val">12.0 Cr</span>
-              </div>
+              {marketList.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748b', fontSize: '13px' }}>
+                  No company trading data available
+                </div>
+              ) : (
+                marketList.slice(0, 5).map((row, idx) => (
+                  <div className="top-comp-row" key={row.id || idx}>
+                    <span className="rank">{idx + 1}</span>
+                    <div className="comp-avatar" style={{ background: row.avatarColor || '#eff6ff', color: row.textColor || '#3b82f6' }}>{row.acronym || 'CO'}</div>
+                    <span className="comp-name">{row.name}</span>
+                    <div className="comp-bar-track"><div className="comp-bar-fill" style={{ width: `${Math.min(100, Math.max(10, 100 - idx * 18))}%`, background: idx === 0 ? '#3b82f6' : idx === 1 ? '#2dd4bf' : idx === 2 ? '#f87171' : '#c084fc' }}></div></div>
+                    <span className="comp-val">{row.tradeVal1 || '-'}</span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -341,30 +321,34 @@ const GroupMarketActivity = () => {
               <a href="#" className="gma-view-all">View All</a>
             </div>
             <div className="gma-insights-list">
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#22c55e', background: '#dcfce7' }}><ArrowUpRight size={16} /></div>
-                <div className="insight-text">Trade volume increased by 18% compared to last quarter</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#3b82f6', background: '#dbeafe' }}><BarChart3 size={16} /></div>
-                <div className="insight-text">Atirath Traders accounts for 33.2% of total trade value</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#a855f7', background: '#f3e8ff' }}><Users size={16} /></div>
-                <div className="insight-text">1,248 total trades executed across 6 companies</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#f59e0b', background: '#fef3c7' }}><Clock size={16} /></div>
-                <div className="insight-text">Average settlement time: 1.2 days</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#ef4444', background: '#fee2e2' }}><AlertTriangle size={16} /></div>
-                <div className="insight-text">3 trades pending approval</div>
-              </div>
-              <div className="insight-item">
-                <div className="insight-icon" style={{ color: '#16a34a', background: '#dcfce7' }}><ShieldCheck size={16} /></div>
-                <div className="insight-text">No unusual market activity detected</div>
-              </div>
+              {marketList.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748b', fontSize: '13px' }}>
+                  No market activity highlights available
+                </div>
+              ) : (
+                <>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#22c55e', background: '#dcfce7' }}><ArrowUpRight size={16} /></div>
+                    <div className="insight-text">{marketList.length} total trades executed across {new Set(marketList.map(m => m.name)).size} companies</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#3b82f6', background: '#dbeafe' }}><BarChart3 size={16} /></div>
+                    <div className="insight-text">{marketList.filter(m => m.status === 'Settled').length} trades settled successfully</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#a855f7', background: '#f3e8ff' }}><Users size={16} /></div>
+                    <div className="insight-text">{marketList.filter(m => m.type?.toLowerCase() === 'buy').length} buy orders and {marketList.filter(m => m.type?.toLowerCase() === 'sell').length} sell orders</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#f59e0b', background: '#fef3c7' }}><Clock size={16} /></div>
+                    <div className="insight-text">{marketList.filter(m => m.status?.toLowerCase() === 'pending').length} trades pending settlement</div>
+                  </div>
+                  <div className="insight-item">
+                    <div className="insight-icon" style={{ color: '#16a34a', background: '#dcfce7' }}><ShieldCheck size={16} /></div>
+                    <div className="insight-text">All active transactions verified</div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

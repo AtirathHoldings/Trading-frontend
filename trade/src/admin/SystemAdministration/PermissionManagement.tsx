@@ -50,208 +50,6 @@ interface PermissionRecord {
   dependencies?: string;
 }
 
-const initialPermissions: PermissionRecord[] = [
-  {
-    id: 1,
-    name: 'View Trades',
-    code: 'PER-001',
-    module: 'Trade Management',
-    type: 'Read',
-    description: 'View trade details and list of trades across the platform.',
-    assignedRoles: 5,
-    status: 'Active',
-    createdOn: '01 Jan 2026',
-    createdTime: '01 Jan 2026, 10:00 AM',
-    createdBy: 'Admin User',
-    lastUpdated: '15 Sep 2026, 09:30 AM',
-    updatedBy: 'Priya Mehta',
-    rolesCount: 5,
-    usersCount: 28,
-    conditionsCount: 3,
-    parentPermission: '-',
-    dependencies: '-'
-  },
-  {
-    id: 2,
-    name: 'Create Trade',
-    code: 'PER-002',
-    module: 'Trade Management',
-    type: 'Create',
-    description: 'Create new trade orders and submissions',
-    assignedRoles: 3,
-    status: 'Active',
-    createdOn: '01 Jan 2026',
-    createdTime: '01 Jan 2026, 10:15 AM',
-    createdBy: 'Admin User',
-    lastUpdated: '14 Sep 2026, 11:20 AM',
-    updatedBy: 'Admin User',
-    rolesCount: 3,
-    usersCount: 12,
-    conditionsCount: 2,
-    parentPermission: 'View Trades',
-    dependencies: 'PER-001'
-  },
-  {
-    id: 3,
-    name: 'Edit Trade',
-    code: 'PER-003',
-    module: 'Trade Management',
-    type: 'Update',
-    description: 'Modify trade details before final execution',
-    assignedRoles: 3,
-    status: 'Active',
-    createdOn: '01 Jan 2026',
-    createdTime: '01 Jan 2026, 11:00 AM',
-    createdBy: 'Admin User',
-    lastUpdated: '12 Sep 2026, 03:40 PM',
-    updatedBy: 'Vikram Rao',
-    rolesCount: 3,
-    usersCount: 10,
-    conditionsCount: 1,
-    parentPermission: 'View Trades',
-    dependencies: 'PER-001'
-  },
-  {
-    id: 4,
-    name: 'Delete Trade',
-    code: 'PER-004',
-    module: 'Trade Management',
-    type: 'Delete',
-    description: 'Delete trade records and archived transactions',
-    assignedRoles: 2,
-    status: 'Active',
-    createdOn: '01 Jan 2026',
-    createdTime: '01 Jan 2026, 11:45 AM',
-    createdBy: 'System',
-    lastUpdated: '10 Sep 2026, 02:15 PM',
-    updatedBy: 'Admin User',
-    rolesCount: 2,
-    usersCount: 4,
-    conditionsCount: 4,
-    parentPermission: 'Edit Trade',
-    dependencies: 'PER-003'
-  },
-  {
-    id: 5,
-    name: 'Approve Trade',
-    code: 'PER-005',
-    module: 'Approval Workflow',
-    type: 'Approve',
-    description: 'Approve trades for execution and settlement processing',
-    assignedRoles: 4,
-    status: 'Active',
-    createdOn: '02 Jan 2026',
-    createdTime: '02 Jan 2026, 09:30 AM',
-    createdBy: 'Admin User',
-    lastUpdated: '08 Sep 2026, 04:10 PM',
-    updatedBy: 'Priya Mehta',
-    rolesCount: 4,
-    usersCount: 8,
-    conditionsCount: 2,
-    parentPermission: '-',
-    dependencies: 'PER-001'
-  },
-  {
-    id: 6,
-    name: 'View Settlements',
-    code: 'PER-006',
-    module: 'Settlement',
-    type: 'Read',
-    description: 'View settlement records, escrow receipts, and clearing logs',
-    assignedRoles: 5,
-    status: 'Active',
-    createdOn: '02 Jan 2026',
-    createdTime: '02 Jan 2026, 10:45 AM',
-    createdBy: 'System',
-    lastUpdated: '05 Sep 2026, 01:20 PM',
-    updatedBy: 'Admin User',
-    rolesCount: 5,
-    usersCount: 16,
-    conditionsCount: 1,
-    parentPermission: '-',
-    dependencies: '-'
-  },
-  {
-    id: 7,
-    name: 'Initiate Settlement',
-    code: 'PER-007',
-    module: 'Settlement',
-    type: 'Create',
-    description: 'Initiate settlement process and release escrow assets',
-    assignedRoles: 3,
-    status: 'Active',
-    createdOn: '02 Jan 2026',
-    createdTime: '02 Jan 2026, 02:15 PM',
-    createdBy: 'Admin User',
-    lastUpdated: '02 Sep 2026, 10:00 AM',
-    updatedBy: 'Rakesh Kumar',
-    rolesCount: 3,
-    usersCount: 6,
-    conditionsCount: 2,
-    parentPermission: 'View Settlements',
-    dependencies: 'PER-006'
-  },
-  {
-    id: 8,
-    name: 'Manage Users',
-    code: 'PER-008',
-    module: 'User Management',
-    type: 'Manage',
-    description: 'Create, edit and manage users across company entities',
-    assignedRoles: 2,
-    status: 'Active',
-    createdOn: '03 Jan 2026',
-    createdTime: '03 Jan 2026, 11:30 AM',
-    createdBy: 'System',
-    lastUpdated: '01 Sep 2026, 09:15 AM',
-    updatedBy: 'Admin User',
-    rolesCount: 2,
-    usersCount: 4,
-    conditionsCount: 2,
-    parentPermission: '-',
-    dependencies: '-'
-  },
-  {
-    id: 9,
-    name: 'Manage Roles',
-    code: 'PER-009',
-    module: 'Role Management',
-    type: 'Manage',
-    description: 'Create and manage roles, access permissions and bindings',
-    assignedRoles: 2,
-    status: 'Active',
-    createdOn: '03 Jan 2026',
-    createdTime: '03 Jan 2026, 01:45 PM',
-    createdBy: 'Admin User',
-    lastUpdated: '28 Aug 2026, 03:00 PM',
-    updatedBy: 'Admin User',
-    rolesCount: 2,
-    usersCount: 3,
-    conditionsCount: 1,
-    parentPermission: '-',
-    dependencies: 'PER-008'
-  },
-  {
-    id: 10,
-    name: 'System Settings',
-    code: 'PER-010',
-    module: 'System Settings',
-    type: 'Manage',
-    description: 'Access and modify system settings, global configurations and rules',
-    assignedRoles: 1,
-    status: 'Active',
-    createdOn: '03 Jan 2026',
-    createdTime: '03 Jan 2026, 04:20 PM',
-    createdBy: 'System Administrator',
-    lastUpdated: '25 Aug 2026, 05:40 PM',
-    updatedBy: 'System Administrator',
-    rolesCount: 1,
-    usersCount: 2,
-    conditionsCount: 3,
-    parentPermission: '-',
-    dependencies: '-'
-  }
-];
 
 export const PermissionManagement: React.FC = () => {
   const [permissions, setPermissions] = useState<PermissionRecord[]>([]);
@@ -643,51 +441,59 @@ export const PermissionManagement: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPermissions.map((p) => {
-                    const isSelected = selectedPermission?.id === p.id && isDetailsOpen;
-                    const typeClass = (p.type || 'Read').toLowerCase();
-                    return (
-                      <tr
-                        key={p.id}
-                        className={isSelected ? 'selected' : ''}
-                        onClick={() => handleRowClick(p)}
-                      >
-                        <td className="perm-col-id">{p.id}</td>
-                        <td className="perm-col-name" title={p.name}>{p.name}</td>
-                        <td className="perm-col-module" title={p.module}>{p.module}</td>
-                        <td className="perm-col-type">
-                          <span className={`perm-type-pill ${typeClass}`}>
-                            {p.type}
-                          </span>
-                        </td>
-                        <td className="perm-col-desc" title={p.description}>{p.description}</td>
-                        <td className="perm-col-roles">{p.assignedRoles}</td>
-                        <td className="perm-col-status">
-                          <span className={`perm-status-pill ${(p.status || 'Active').toLowerCase()}`}>
-                            <span className={`perm-status-dot ${(p.status || 'Active').toLowerCase()}`}></span>
-                            {p.status}
-                          </span>
-                        </td>
-                        <td className="perm-col-created">{p.createdOn}</td>
-                        <td className="perm-col-actions" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            className="perm-action-btn"
-                            onClick={() => showToast(`Actions for ${p.name}`)}
-                          >
-                            <MoreVertical size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {filteredPermissions.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No permissions found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPermissions.map((p) => {
+                      const isSelected = selectedPermission?.id === p.id && isDetailsOpen;
+                      const typeClass = (p.type || 'Read').toLowerCase();
+                      return (
+                        <tr
+                          key={p.id}
+                          className={isSelected ? 'selected' : ''}
+                          onClick={() => handleRowClick(p)}
+                        >
+                          <td className="perm-col-id">{p.id}</td>
+                          <td className="perm-col-name" title={p.name}>{p.name}</td>
+                          <td className="perm-col-module" title={p.module}>{p.module}</td>
+                          <td className="perm-col-type">
+                            <span className={`perm-type-pill ${typeClass}`}>
+                              {p.type}
+                            </span>
+                          </td>
+                          <td className="perm-col-desc" title={p.description}>{p.description}</td>
+                          <td className="perm-col-roles">{p.assignedRoles}</td>
+                          <td className="perm-col-status">
+                            <span className={`perm-status-pill ${(p.status || 'Active').toLowerCase()}`}>
+                              <span className={`perm-status-dot ${(p.status || 'Active').toLowerCase()}`}></span>
+                              {p.status}
+                            </span>
+                          </td>
+                          <td className="perm-col-created">{p.createdOn}</td>
+                          <td className="perm-col-actions" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              className="perm-action-btn"
+                              onClick={() => showToast(`Actions for ${p.name}`)}
+                            >
+                              <MoreVertical size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
 
             {/* Pagination Footer */}
             <div className="perm-pagination-bar">
-              <span>Showing 1 to 10 of 48 permissions</span>
+              <span>Showing {filteredPermissions.length === 0 ? 0 : 1} to {filteredPermissions.length} of {permissions.length} permissions</span>
 
               <div className="perm-pagination-controls">
                 <button
@@ -828,7 +634,7 @@ export const PermissionManagement: React.FC = () => {
                       </div>
                       <div className="perm-info-row">
                         <span className="perm-info-label">Updated By</span>
-                        <span className="perm-info-val">{selectedPermission.updatedBy || 'Priya Mehta'}</span>
+                        <span className="perm-info-val">{selectedPermission.updatedBy || '-'}</span>
                       </div>
                     </div>
 
@@ -937,7 +743,7 @@ export const PermissionManagement: React.FC = () => {
                 {detailsSubTab === 'Assigned Users' && (
                   <div style={{ padding: '6px 0', fontSize: '9.5px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ fontWeight: 700, color: '#0f172a' }}>Directly Assigned Users (28)</div>
-                    {['Rakesh Kumar (Operations Manager)', 'Priya Mehta (Compliance Lead)', 'Vikram Rao (Trade Execution)'].map((u, i) => (
+                    {[].map((u, i) => (
                       <div key={i} style={{ padding: '6px 8px', background: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <UserCheck size={12} color="#16a34a" />
                         <span>{u}</span>
@@ -954,7 +760,7 @@ export const PermissionManagement: React.FC = () => {
                     </div>
                     <div style={{ borderLeft: '2px solid #16a34a', paddingLeft: '8px' }}>
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>Role Bindings Updated</div>
-                      <div style={{ fontSize: '8px', color: '#94a3b8' }}>15 Sep 2026, 09:30 AM by Priya Mehta</div>
+                      <div style={{ fontSize: '8px', color: '#94a3b8' }}>-</div>
                     </div>
                   </div>
                 )}

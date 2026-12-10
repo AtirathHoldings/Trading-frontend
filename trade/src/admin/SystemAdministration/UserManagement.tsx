@@ -58,248 +58,6 @@ interface UserRecord {
   accessLevel?: string;
 }
 
-const initialUsers: UserRecord[] = [
-  {
-    id: 1,
-    initials: 'RK',
-    avatarColor: 'blue',
-    name: 'Rakesh Kumar',
-    email: 'rakesh.kumar@atirath.com',
-    company: 'Atirath Holdings',
-    department: 'Operations',
-    role: 'Operations Manager',
-    status: 'Active',
-    lastLogin: '29 Sep 2026 10:15 AM',
-    createdOn: '01 Jan 2026',
-    phone: '+91 98765 43210',
-    empId: 'EMP-2026-001',
-    reportingManager: 'Priya Mehta',
-    location: 'Hyderabad, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '15 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'Operations Manager',
-    additionalRoles: 'Trade Viewer, Report Viewer',
-    accessLevel: 'Company Level'
-  },
-  {
-    id: 2,
-    initials: 'PM',
-    avatarColor: 'green',
-    name: 'Priya Mehta',
-    email: 'priya.mehta@farmvantara.com',
-    company: 'Farm Vantara',
-    department: 'Finance',
-    role: 'Finance Executive',
-    status: 'Active',
-    lastLogin: '28 Sep 2026 05:42 PM',
-    createdOn: '15 Jan 2026',
-    phone: '+91 98765 43211',
-    empId: 'EMP-2026-002',
-    reportingManager: 'Rakesh Kumar',
-    location: 'Mumbai, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '12 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'Finance Executive',
-    additionalRoles: 'Escrow Approver',
-    accessLevel: 'Company Level'
-  },
-  {
-    id: 3,
-    initials: 'VR',
-    avatarColor: 'orange',
-    name: 'Vikram Rao',
-    email: 'vikram.rao@atirath.com',
-    company: 'Atirath Traders',
-    department: 'Trading',
-    role: 'Trade Analyst',
-    status: 'Active',
-    lastLogin: '27 Sep 2026 11:20 AM',
-    createdOn: '10 Jan 2026',
-    phone: '+91 98765 43212',
-    empId: 'EMP-2026-003',
-    reportingManager: 'Rakesh Kumar',
-    location: 'Bengaluru, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '10 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'Trade Analyst',
-    additionalRoles: 'Market Observer',
-    accessLevel: 'Subsidiary Level'
-  },
-  {
-    id: 4,
-    initials: 'NS',
-    avatarColor: 'purple',
-    name: 'Neha Sharma',
-    email: 'neha.sharma@sunrise.com',
-    company: 'Sunrise Ventures',
-    department: 'Compliance',
-    role: 'Compliance Officer',
-    status: 'Active',
-    lastLogin: '26 Sep 2026 09:18 AM',
-    createdOn: '12 Jan 2026',
-    phone: '+91 98765 43213',
-    empId: 'EMP-2026-004',
-    reportingManager: 'Rakesh Kumar',
-    location: 'Delhi, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '18 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'Compliance Officer',
-    additionalRoles: 'KYC Verifier, Audit Reviewer',
-    accessLevel: 'Group Level'
-  },
-  {
-    id: 5,
-    initials: 'SK',
-    avatarColor: 'blue',
-    name: 'Suresh Kumar',
-    email: 'suresh.kumar@greenfuture.com',
-    company: 'Green Future Fund',
-    department: 'Settlements',
-    role: 'Settlement Executive',
-    status: 'Inactive',
-    lastLogin: '18 Sep 2026 04:32 PM',
-    createdOn: '05 Jan 2026',
-    phone: '+91 98765 43214',
-    empId: 'EMP-2026-005',
-    reportingManager: 'Rakesh Kumar',
-    location: 'Chennai, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 2,
-    passwordLastChanged: '01 Aug 2026',
-    mfaEnabled: false,
-    primaryRole: 'Settlement Executive',
-    additionalRoles: '-',
-    accessLevel: 'Subsidiary Level'
-  },
-  {
-    id: 6,
-    initials: 'LN',
-    avatarColor: 'green',
-    name: 'Lakshmi Narayan',
-    email: 'lakshmi.n@globalagri.com',
-    company: 'Global Agri Fund',
-    department: 'Investor Relations',
-    role: 'Investor Manager',
-    status: 'Active',
-    lastLogin: '29 Sep 2026 09:05 AM',
-    createdOn: '08 Jan 2026',
-    phone: '+91 98765 43215',
-    empId: 'EMP-2026-006',
-    reportingManager: 'Priya Mehta',
-    location: 'Hyderabad, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '20 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'Investor Manager',
-    additionalRoles: 'Request Approver',
-    accessLevel: 'Company Level'
-  },
-  {
-    id: 7,
-    initials: 'AR',
-    avatarColor: 'orange',
-    name: 'Ananya Reddy',
-    email: 'ananya.reddy@atirathtech.com',
-    company: 'Atirath Technologies',
-    department: 'IT',
-    role: 'System Administrator',
-    status: 'Active',
-    lastLogin: '29 Sep 2026 08:55 AM',
-    createdOn: '03 Jan 2026',
-    phone: '+91 98765 43216',
-    empId: 'EMP-2026-007',
-    reportingManager: 'Rakesh Kumar',
-    location: 'Hyderabad, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '22 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'System Administrator',
-    additionalRoles: 'Super Admin, Security Admin',
-    accessLevel: 'System Wide'
-  },
-  {
-    id: 8,
-    initials: 'SV',
-    avatarColor: 'purple',
-    name: 'Sunil Verma',
-    email: 'sunil.verma@farmvantara.com',
-    company: 'Farm Vantara',
-    department: 'Operations',
-    role: 'Operations Executive',
-    status: 'Pending',
-    lastLogin: '-',
-    createdOn: '20 Sep 2026',
-    phone: '+91 98765 43217',
-    empId: 'EMP-2026-008',
-    reportingManager: 'Priya Mehta',
-    location: 'Ahmedabad, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '-',
-    mfaEnabled: false,
-    primaryRole: 'Operations Executive',
-    additionalRoles: '-',
-    accessLevel: 'Subsidiary Level'
-  },
-  {
-    id: 9,
-    initials: 'KI',
-    avatarColor: 'red',
-    name: 'Kavya Iyer',
-    email: 'kavya.iyer@atirath.com',
-    company: 'Atirath Traders',
-    department: 'Trading',
-    role: 'Trade Executive',
-    status: 'Active',
-    lastLogin: '28 Sep 2026 03:45 PM',
-    createdOn: '18 Jan 2026',
-    phone: '+91 98765 43218',
-    empId: 'EMP-2026-009',
-    reportingManager: 'Vikram Rao',
-    location: 'Kolkata, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 0,
-    passwordLastChanged: '14 Sep 2026',
-    mfaEnabled: true,
-    primaryRole: 'Trade Executive',
-    additionalRoles: 'Order Creator',
-    accessLevel: 'Company Level'
-  },
-  {
-    id: 10,
-    initials: 'RM',
-    avatarColor: 'red',
-    name: 'Rajesh Mehta',
-    email: 'rajesh.mehta@sunrise.com',
-    company: 'Sunrise Ventures',
-    department: 'Finance',
-    role: 'Finance Manager',
-    status: 'Inactive',
-    lastLogin: '12 Sep 2026 11:30 AM',
-    createdOn: '02 Jan 2026',
-    phone: '+91 98765 43219',
-    empId: 'EMP-2026-010',
-    reportingManager: 'Rakesh Kumar',
-    location: 'Pune, India',
-    timeZone: 'IST (UTC+5:30)',
-    loginAttempts: 3,
-    passwordLastChanged: '15 Jul 2026',
-    mfaEnabled: false,
-    primaryRole: 'Finance Manager',
-    additionalRoles: '-',
-    accessLevel: 'Company Level'
-  }
-];
 
 export default function UserManagement() {
   const [users, setUsers] = useState<UserRecord[]>([]);
@@ -422,7 +180,7 @@ export default function UserManagement() {
       createdOn: '28 Oct 2026',
       phone: newUserPhone || '+91 98765 00000',
       empId: `EMP-2026-${String(users.length + 1).padStart(3, '0')}`,
-      reportingManager: 'Rakesh Kumar',
+      reportingManager: '-',
       location: 'Hyderabad, India',
       timeZone: 'IST (UTC+5:30)',
       loginAttempts: 0,
@@ -756,47 +514,55 @@ export default function UserManagement() {
                 </tr>
               </thead>
               <tbody>
-                {filteredUsers.map((u) => {
-                  const isSelected = selectedUser?.id === u.id && isDetailsOpen;
-                  return (
-                    <tr 
-                      key={u.id}
-                      className={isSelected ? 'selected' : ''}
-                      onClick={() => handleRowClick(u)}
-                    >
-                      <td className="usr-col-id">{u.id}</td>
-                      <td className="usr-col-name" title={u.name}>
-                        <div className="usr-avatar-cell">
-                          <span className={`usr-initials-badge ${u.avatarColor || 'blue'}`}>
-                            {u.initials || 'AU'}
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                      No users found
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map((u) => {
+                    const isSelected = selectedUser?.id === u.id && isDetailsOpen;
+                    return (
+                      <tr 
+                        key={u.id}
+                        className={isSelected ? 'selected' : ''}
+                        onClick={() => handleRowClick(u)}
+                      >
+                        <td className="usr-col-id">{u.id}</td>
+                        <td className="usr-col-name" title={u.name}>
+                          <div className="usr-avatar-cell">
+                            <span className={`usr-initials-badge ${u.avatarColor || 'blue'}`}>
+                              {u.initials || 'AU'}
+                            </span>
+                            <span className="usr-name-text">{u.name}</span>
+                          </div>
+                        </td>
+                        <td className="usr-col-email" title={u.email}>{u.email}</td>
+                        <td className="usr-col-company" title={u.company}>{u.company}</td>
+                        <td className="usr-col-dept" title={u.department}>{u.department}</td>
+                        <td className="usr-col-role" title={u.role}>
+                          <span className="usr-role-pill">{u.role}</span>
+                        </td>
+                        <td className="usr-col-status">
+                          <span className={`usr-status-pill ${(u.status || 'Active').toLowerCase()}`}>
+                            <span className={`usr-status-dot ${(u.status || 'Active').toLowerCase()}`}></span>
+                            {u.status}
                           </span>
-                          <span className="usr-name-text">{u.name}</span>
-                        </div>
-                      </td>
-                      <td className="usr-col-email" title={u.email}>{u.email}</td>
-                      <td className="usr-col-company" title={u.company}>{u.company}</td>
-                      <td className="usr-col-dept" title={u.department}>{u.department}</td>
-                      <td className="usr-col-role" title={u.role}>
-                        <span className="usr-role-pill">{u.role}</span>
-                      </td>
-                      <td className="usr-col-status">
-                        <span className={`usr-status-pill ${(u.status || 'Active').toLowerCase()}`}>
-                          <span className={`usr-status-dot ${(u.status || 'Active').toLowerCase()}`}></span>
-                          {u.status}
-                        </span>
-                      </td>
-                      <td className="usr-col-login">{u.lastLogin}</td>
-                      <td className="usr-col-created">{u.createdOn}</td>
-                    </tr>
-                  );
-                })}
+                        </td>
+                        <td className="usr-col-login">{u.lastLogin}</td>
+                        <td className="usr-col-created">{u.createdOn}</td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
 
           {/* Pagination Footer */}
           <div className="usr-pagination-bar">
-            <span>Showing 1 to 10 of 128 users</span>
+            <span>Showing {filteredUsers.length === 0 ? 0 : 1} to {filteredUsers.length} of {users.length} users</span>
 
             <div className="usr-pagination-controls">
               <button 
@@ -938,7 +704,7 @@ export default function UserManagement() {
                     </div>
                     <div className="usr-info-row">
                       <span className="usr-info-label">Reporting Manager</span>
-                      <span className="usr-info-val">{selectedUser.reportingManager || 'Priya Mehta'}</span>
+                      <span className="usr-info-val">{selectedUser.reportingManager || '-'}</span>
                     </div>
                     <div className="usr-info-row">
                       <span className="usr-info-label">Location</span>

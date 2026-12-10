@@ -5,23 +5,18 @@ import {
   ChevronLeft,
   ChevronRight,
   Calendar,
-  Filter,
   MoreVertical,
   AlertTriangle,
   TrendingUp,
-  TrendingDown,
   RotateCw,
   X,
   Layers,
   Landmark,
   ArrowLeftRight,
   CreditCard,
-  FileText,
-  Clock,
   AlertCircle,
   RefreshCw,
   Ban,
-  ShieldAlert,
   ArrowRightLeft,
   ArrowUpRight,
   PieChart
@@ -31,16 +26,60 @@ import { adminOperationsApi } from '../adminApi';
 import '../../adminstyle/operationstyle/FailedTransaction.css';
 
 interface FailedTxItem {
-  id: number;
+  id: number | string;
   transactionId: string;
-  type: 'Trade' | 'Transfer' | 'Settlement' | 'Payment';
+  type: 'Trade' | 'Transfer' | 'Settlement' | 'Payment' | '';
   company: string;
   investor: string;
   amount: string;
+  amountNum: number;
   failureReason: string;
   failedOn: string;
-  retryStatus: 'Not Retried' | 'In Progress' | 'Retrying' | 'Failed';
+  retryStatus: string; // 'Not Retried' | 'In Progress' | 'Retrying' | 'Failed' | 'Resolved' ...
+  resolved: boolean;
+  resolutionHours: number | null;
+  shareClass: string;
+  shares: string;
+  pricePerShare: string;
+  orderDate: string;
+  executionDate: string;
+  errorCode: string;
+  errorMessage: string;
+  failedAt: string;
+  autoRetry: string;
+  nextRetryOn: string;
+  retryCount: string;
 }
+
+// ---------- helpers ----------
+const toNum = (v: any): number => {
+  if (typeof v === 'number') return v;
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, ''));
+  return isNaN(n) ? 0 : n;
+};
+
+const fmt = (v: any): string => {
+  if (v === undefined || v === null || v === '') return '-';
+  if (typeof v === 'number') return v.toLocaleString('en-IN');
+  return String(v);
+};
+
+const smoothPath = (pts: { x: number; y: number }[]): string =>
+  pts
+    .map((p, i) =>
+      i === 0
+        ? `M ${p.x} ${p.y}`
+        : `C ${(pts[i - 1].x + p.x) / 2} ${pts[i - 1].y}, ${(pts[i - 1].x + p.x) / 2} ${p.y}, ${p.x} ${p.y}`
+    )
+    .join(' ');
+
+const formatValue = (v: number): string => {
+  if (v >= 1e7) return `₹ ${(v / 1e7).toFixed(2)} Cr`;
+  if (v >= 1e5) return `₹ ${(v / 1e5).toFixed(1)} L`;
+  return `₹ ${v.toLocaleString('en-IN')}`;
+};
+
+const RESOLVED_WORDS = ['resolved', 'recovered', 'success', 'completed'];
 
 const FailedTransaction: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'trades' | 'transfers' | 'settlements' | 'payments'>('all');
@@ -51,75 +90,40 @@ const FailedTransaction: React.FC = () => {
   const [activeHoverPoint, setActiveHoverPoint] = useState<number | null>(null);
   const [showFailedLine, setShowFailedLine] = useState<boolean>(true);
   const [showResolvedLine, setShowResolvedLine] = useState<boolean>(true);
+  const [dateRange] = useState('');
 
-  // 6-Month Trend Data with calculated metrics
-  const monthlyTrendData = [
-    { month: 'Apr 2026', failed: 4, resolved: 3, value: '₹ 18.5 L', rate: '75.0%', topReason: 'KYC Mismatch', x: 75, yFailed: 137, yResolved: 144 },
-    { month: 'May 2026', failed: 7, resolved: 5, value: '₹ 29.0 L', rate: '71.4%', topReason: 'Bank Rejection', x: 210, yFailed: 116, yResolved: 130 },
-    { month: 'Jun 2026', failed: 11, resolved: 9, value: '₹ 42.3 L', rate: '81.8%', topReason: 'Insufficient Balance', x: 345, yFailed: 88, yResolved: 102 },
-    { month: 'Jul 2026', failed: 9, resolved: 8, value: '₹ 36.8 L', rate: '88.9%', topReason: 'Price Limit Breach', x: 480, yFailed: 102, yResolved: 109 },
-    { month: 'Aug 2026', failed: 12, resolved: 10, value: '₹ 49.1 L', rate: '83.3%', topReason: 'Insufficient Balance', x: 615, yFailed: 81, yResolved: 95 },
-    { month: 'Sep 2026', failed: 14, resolved: 11, value: '₹ 58.4 L', rate: '78.6%', topReason: 'Price Limit Breach', x: 745, yFailed: 67, yResolved: 88 },
-  ];
-
-  const mockFailedTransactions: FailedTxItem[] = [
-    { id: 1, transactionId: 'TX-2026-881', type: 'Trade', company: 'Atirath Holdings', investor: 'Vikram Mehta', amount: '2,40,000', failureReason: 'Price limit breach during execution', failedOn: '26 Nov 2026, 02:15 PM', retryStatus: 'Not Retried' },
-    { id: 2, transactionId: 'TX-2026-882', type: 'Settlement', company: 'Atirath Traders', investor: 'Pooja Sharma', amount: '5,50,000', failureReason: 'Escrow clearing account mismatch', failedOn: '26 Nov 2026, 01:45 PM', retryStatus: 'In Progress' },
-    { id: 3, transactionId: 'TX-2026-883', type: 'Transfer', company: 'Farm Vantara', investor: 'Amitabh Reddy', amount: '1,20,000', failureReason: 'CDSL depository response timeout', failedOn: '25 Nov 2026, 04:30 PM', retryStatus: 'Retrying' },
-    { id: 4, transactionId: 'TX-2026-884', type: 'Payment', company: 'Sunrise Ventures', investor: 'Suresh Raina', amount: '3,80,000', failureReason: 'Insufficient bank ledger balance', failedOn: '25 Nov 2026, 11:20 AM', retryStatus: 'Failed' },
-    { id: 5, transactionId: 'TX-2026-885', type: 'Trade', company: 'Green Future Fund', investor: 'Ananya Roy', amount: '7,10,000', failureReason: 'KYC status re-verification required', failedOn: '24 Nov 2026, 03:10 PM', retryStatus: 'Not Retried' },
-    { id: 6, transactionId: 'TX-2026-886', type: 'Payment', company: 'Global Agri Fund', investor: 'Karan Patel', amount: '90,000', failureReason: 'Payment gateway timeout', failedOn: '24 Nov 2026, 10:15 AM', retryStatus: 'In Progress' },
-    { id: 7, transactionId: 'TX-2026-887', type: 'Transfer', company: 'Atirath Technologies', investor: 'Rohan Gupta', amount: '4,50,000', failureReason: 'NSDL client master discrepancy', failedOn: '23 Nov 2026, 02:45 PM', retryStatus: 'Not Retried' },
-    { id: 8, transactionId: 'TX-2026-888', type: 'Settlement', company: 'Atirath Holdings', investor: 'Deepa Varma', amount: '1,65,000', failureReason: 'Stamp duty calculation mismatch', failedOn: '23 Nov 2026, 09:30 AM', retryStatus: 'Retrying' }
-  ];
-
-  // Main failed transactions state - initialized with fallback mock data
-  const [failedListState, setFailedListState] = useState<FailedTxItem[]>(mockFailedTransactions);
+  // Main failed transactions state
+  const [failedListState, setFailedListState] = useState<FailedTxItem[]>([]);
 
   // Top 5 KPI Metrics dynamically derived from failedListState
   const kpiMetrics = useMemo(() => [
     {
       title: 'Total Failed Transactions',
       val: failedListState.length.toString(),
-      trend: '+0%',
-      isPositive: false,
-      compare: 'vs last quarter',
       icon: <X size={18} strokeWidth={2.4} />,
       colorClass: 'red'
     },
     {
       title: 'Failed Trades',
       val: failedListState.filter(f => f.type === 'Trade').length.toString(),
-      trend: '+0%',
-      isPositive: false,
-      compare: 'vs last quarter',
       icon: <AlertTriangle size={18} strokeWidth={2.4} />,
       colorClass: 'amber'
     },
     {
       title: 'Failed Transfers',
       val: failedListState.filter(f => f.type === 'Transfer').length.toString(),
-      trend: '+0%',
-      isPositive: false,
-      compare: 'vs last quarter',
       icon: <ArrowRightLeft size={18} strokeWidth={2.4} />,
       colorClass: 'orange'
     },
     {
       title: 'Failed Settlements',
       val: failedListState.filter(f => f.type === 'Settlement').length.toString(),
-      trend: '+0%',
-      isPositive: false,
-      compare: 'vs last quarter',
       icon: <Landmark size={18} strokeWidth={2.4} />,
       colorClass: 'green'
     },
     {
       title: 'Failed Payments',
       val: failedListState.filter(f => f.type === 'Payment').length.toString(),
-      trend: '+0%',
-      isPositive: false,
-      compare: 'vs last quarter',
       icon: <CreditCard size={18} strokeWidth={2.4} />,
       colorClass: 'rose'
     }
@@ -143,6 +147,13 @@ const FailedTransaction: React.FC = () => {
     });
   }, [failedListState]);
 
+  const tradeSettlementPct = useMemo(() => {
+    const total = failedListState.length;
+    if (!total) return null;
+    const n = failedListState.filter(i => i.type === 'Trade' || i.type === 'Settlement').length;
+    return ((n / total) * 100).toFixed(1);
+  }, [failedListState]);
+
   // Root cause breakdown dynamically derived
   const failureReasons = useMemo(() => {
     const total = failedListState.length;
@@ -157,10 +168,92 @@ const FailedTransaction: React.FC = () => {
         reason,
         count,
         pct: pctVal.toFixed(1) + '%',
+        pctVal,
         widthPct: Math.round(pctVal)
       };
     }).sort((a, b) => b.count - a.count);
   }, [failedListState]);
+
+  // Monthly trend computed from live data
+  const allMonths = useMemo(() => {
+    const map = new Map<string, {
+      key: string; label: string; ts: number; year: number;
+      failed: number; resolved: number; valueNum: number; savedNum: number; reasons: Record<string, number>;
+    }>();
+    failedListState.forEach(item => {
+      const d = new Date(item.failedOn);
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
+          ts: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
+          year: d.getFullYear(),
+          failed: 0, resolved: 0, valueNum: 0, savedNum: 0, reasons: {}
+        });
+      }
+      const m = map.get(key)!;
+      m.failed += 1;
+      m.valueNum += item.amountNum;
+      m.reasons[item.failureReason] = (m.reasons[item.failureReason] || 0) + 1;
+      if (item.resolved) {
+        m.resolved += 1;
+        m.savedNum += item.amountNum;
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => a.ts - b.ts);
+  }, [failedListState]);
+
+  const visibleMonths = useMemo(() => {
+    if (trendTimeframe === '6m') return allMonths.slice(-6);
+    if (trendTimeframe === '1y') return allMonths.slice(-12);
+    if (allMonths.length === 0) return [];
+    const lastYear = allMonths[allMonths.length - 1].year;
+    return allMonths.filter(m => m.year === lastYear);
+  }, [allMonths, trendTimeframe]);
+
+  const nMonths = visibleMonths.length;
+  const maxFailed = visibleMonths.reduce((mx, m) => Math.max(mx, m.failed, m.resolved), 0);
+  const axisMax = Math.max(4, Math.ceil(maxFailed / 4) * 4);
+
+  const monthlyTrendData = visibleMonths.map((m, i) => {
+    const topReason = Object.entries(m.reasons).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+    return {
+      month: m.label,
+      failed: m.failed,
+      resolved: m.resolved,
+      value: formatValue(m.valueNum),
+      rate: m.failed ? `${((m.resolved / m.failed) * 100).toFixed(1)}%` : '0%',
+      topReason,
+      x: nMonths > 1 ? 75 + i * (670 / (nMonths - 1)) : 410,
+      yFailed: 165 - (m.failed / axisMax) * 140,
+      yResolved: 165 - (m.resolved / axisMax) * 140
+    };
+  });
+
+  const failedPts = monthlyTrendData.map(d => ({ x: d.x, y: d.yFailed }));
+  const resolvedPts = monthlyTrendData.map(d => ({ x: d.x, y: d.yResolved }));
+
+  // Period summary
+  const periodFailed = visibleMonths.reduce((s, m) => s + m.failed, 0);
+  const periodResolved = visibleMonths.reduce((s, m) => s + m.resolved, 0);
+  const periodValue = visibleMonths.reduce((s, m) => s + m.valueNum, 0);
+  const periodSaved = visibleMonths.reduce((s, m) => s + m.savedNum, 0);
+  const periodReasonCount = new Set(visibleMonths.flatMap(m => Object.keys(m.reasons))).size;
+  const recoveryRate = periodFailed ? ((periodResolved / periodFailed) * 100).toFixed(1) : null;
+  const companyCount = new Set(failedListState.map(i => i.company).filter(c => c && c !== '-')).size;
+  const monthChange =
+    nMonths >= 2 && visibleMonths[nMonths - 2].failed > 0
+      ? ((visibleMonths[nMonths - 1].failed - visibleMonths[nMonths - 2].failed) / visibleMonths[nMonths - 2].failed) * 100
+      : null;
+  const hoursList = failedListState.map(i => i.resolutionHours).filter((h): h is number => h !== null);
+  const avgResolution = hoursList.length ? (hoursList.reduce((s, h) => s + h, 0) / hoursList.length).toFixed(1) : null;
+  const avgPerMonth = nMonths ? periodFailed / nMonths : 0;
+  const peakMonth = monthlyTrendData.reduce<(typeof monthlyTrendData)[number] | null>(
+    (b, d) => (!b || d.failed > b.failed ? d : b),
+    null
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -172,25 +265,45 @@ const FailedTransaction: React.FC = () => {
           : (Array.isArray(data) ? data : []));
       if (isMounted) {
         if (items.length > 0) {
-          const mapped = items.map((t: any, idx: number) => ({
-            id: t.id || t.number || idx + 1,
-            transactionId: t.transactionId || `FT-2026-${String(idx + 1).padStart(3, '0')}`,
-            type: t.type || 'Trade',
-            company: t.company || '',
-            investor: t.investor || '',
-            amount: typeof t.amount === 'number' ? t.amount.toLocaleString('en-IN') : (t.amount || '0'),
-            failureReason: t.failureReason || 'Processing error',
-            failedOn: t.failedOn || '',
-            retryStatus: t.retryStatus || 'Not Retried'
-          }));
+          const mapped = items.map((t: any, idx: number) => {
+            const id = t.id ?? t.number ?? idx + 1;
+            const retry = String(t.retryStatus || '');
+            return {
+              id,
+              transactionId: t.transactionId || String(id),
+              type: t.type || '',
+              company: t.company || '',
+              investor: t.investor || '',
+              amount: typeof t.amount === 'number' ? t.amount.toLocaleString('en-IN') : (t.amount || '-'),
+              amountNum: toNum(t.amount),
+              failureReason: t.failureReason || '-',
+              failedOn: t.failedOn || '',
+              retryStatus: retry,
+              resolved: t.resolved === true || RESOLVED_WORDS.includes(retry.toLowerCase()),
+              resolutionHours: typeof t.resolutionHours === 'number' ? t.resolutionHours : null,
+              shareClass: t.shareClass || '-',
+              shares: fmt(t.shares ?? t.noOfShares),
+              pricePerShare: fmt(t.pricePerShare),
+              orderDate: t.orderDate || '-',
+              executionDate: t.executionDate || '-',
+              errorCode: t.errorCode || '-',
+              errorMessage: t.errorMessage || '-',
+              failedAt: t.failedAt || t.failedOn || '-',
+              autoRetry: t.autoRetry === true ? 'Enabled' : t.autoRetry === false ? 'Disabled' : (t.autoRetry || '-'),
+              nextRetryOn: t.nextRetryOn || '-',
+              retryCount: t.retryCount !== undefined && t.retryCount !== null
+                ? `${t.retryCount}${t.maxRetries !== undefined ? ` / ${t.maxRetries}` : ''}`
+                : '-'
+            } as FailedTxItem;
+          });
           setFailedListState(mapped);
         } else {
-          setFailedListState(mockFailedTransactions);
+          setFailedListState([]);
         }
       }
     }).catch(() => {
       if (isMounted) {
-        setFailedListState(mockFailedTransactions);
+        setFailedListState([]);
       }
     });
     return () => { isMounted = false; };
@@ -214,7 +327,7 @@ const FailedTransaction: React.FC = () => {
     setSelectedTxId('');
   };
 
-  const renderRetryBadge = (status: FailedTxItem['retryStatus']) => {
+  const renderRetryBadge = (status: string) => {
     switch (status) {
       case 'Not Retried':
         return <span className="ft-retry-pill not-retried">Not Retried</span>;
@@ -224,17 +337,26 @@ const FailedTransaction: React.FC = () => {
         return <span className="ft-retry-pill retrying">Retrying</span>;
       case 'Failed':
         return <span className="ft-retry-pill failed">Failed</span>;
+      case '':
+        return <>-</>;
+      default:
+        return <span className="ft-retry-pill">{status}</span>;
     }
   };
 
   const renderTypeColor = (type: FailedTxItem['type']) => {
     switch (type) {
       case 'Trade': return '#ef4444';
-      case 'Transfer': return '#2563eb';
-      case 'Settlement': return '#2563eb';
-      case 'Payment': return '#2563eb';
+      default: return '#2563eb';
     }
   };
+
+  const topReasonsInsight = (() => {
+    if (failureReasons.length === 0) return null;
+    const [a, b] = failureReasons;
+    const sum = (a?.pctVal || 0) + (b?.pctVal || 0);
+    return { a, b, sum };
+  })();
 
   return (
     <div className="failed-transactions-screen-wrapper">
@@ -251,12 +373,12 @@ const FailedTransaction: React.FC = () => {
 
           <div className="ft-title-controls">
             <button className="ft-company-picker-btn">
-              <span>Atirath Holdings</span>
+              <span>All Companies</span>
               <ChevronDown size={12} color="#64748b" />
             </button>
             <div className="ft-date-range-badge">
               <Calendar size={13} color="#2563eb" />
-              <span>01 Apr 2026 - 30 Sep 2026</span>
+              <span>{dateRange || 'Select Date Range'}</span>
               <ChevronDown size={12} color="#64748b" />
             </div>
           </div>
@@ -274,12 +396,6 @@ const FailedTransaction: React.FC = () => {
                   <span className="ft-metric-title">{kpi.title}</span>
                   <span className="ft-metric-val">{kpi.val}</span>
                 </div>
-              </div>
-
-              <div className="ft-metric-bottom-trend negative">
-                <TrendingUp size={11} strokeWidth={2.5} />
-                <span>{kpi.trend}</span>
-                <span className="comp-txt">{kpi.compare}</span>
               </div>
             </div>
           ))}
@@ -376,57 +492,63 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {failedListState.map(item => (
-                      <tr
-                        key={item.id}
-                        className={isDetailsOpen && selectedTxId === item.transactionId ? 'selected-row' : ''}
-                        onClick={() => handleSelectRow(item.transactionId)}
-                      >
-                        <td>{item.id}</td>
-                        <td
-                          className="ft-code-col"
-                          style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectRow(item.transactionId);
-                          }}
+                    {failedListState.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          No failed transactions found
+                        </td>
+                      </tr>
+                    ) : (
+                      failedListState.map(item => (
+                        <tr
+                          key={item.id}
+                          className={isDetailsOpen && selectedTxId === item.transactionId ? 'selected-row' : ''}
+                          onClick={() => handleSelectRow(item.transactionId)}
                         >
-                          {item.transactionId}
-                        </td>
-                        <td style={{ color: renderTypeColor(item.type), fontWeight: 500 }}>{item.type}</td>
-                        <td>{item.company}</td>
-                        <td>{item.investor}</td>
-                        <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
-                        <td>
-                          <span className="ft-reason-pill">{item.failureReason}</span>
-                        </td>
-                        <td>{item.failedOn}</td>
-                        <td>{renderRetryBadge(item.retryStatus)}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button
-                            className="ft-action-dots-btn"
+                          <td>{item.id}</td>
+                          <td
+                            className="ft-code-col"
+                            style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleSelectRow(item.transactionId);
                             }}
                           >
-                            <MoreVertical size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                            {item.transactionId}
+                          </td>
+                          <td style={{ color: renderTypeColor(item.type), fontWeight: 500 }}>{item.type}</td>
+                          <td>{item.company}</td>
+                          <td>{item.investor}</td>
+                          <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
+                          <td>
+                            <span className="ft-reason-pill">{item.failureReason}</span>
+                          </td>
+                          <td>{item.failedOn}</td>
+                          <td>{renderRetryBadge(item.retryStatus)}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button
+                              className="ft-action-dots-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectRow(item.transactionId);
+                              }}
+                            >
+                              <MoreVertical size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Pagination */}
               <div className="ft-pagination-bar">
-                <span>Showing 1 to 10 of 28 failed transactions</span>
+                <span>Showing {failedListState.length === 0 ? 0 : 1} to {failedListState.length} of {failedListState.length} failed transactions</span>
                 <div className="ft-page-controls">
                   <button className="ft-page-btn"><ChevronLeft size={11} /></button>
                   <button className="ft-page-btn active">1</button>
-                  <button className="ft-page-btn">2</button>
-                  <button className="ft-page-btn">3</button>
                   <button className="ft-page-btn"><ChevronRight size={11} /></button>
                   <select className="ft-page-size-select">
                     <option>10 / page</option>
@@ -437,7 +559,7 @@ const FailedTransaction: React.FC = () => {
               </div>
             </div>
 
-            {/* Bottom 3 Cards Row */}
+            {/* Bottom 2 Cards Row */}
             <div className="ft-bottom-charts-row">
               {/* Bottom Card 1: Failed Transactions by Type */}
               <div className="ft-bottom-chart-card">
@@ -451,58 +573,41 @@ const FailedTransaction: React.FC = () => {
                       <p className="ft-chart-card-subtitle">Distribution across transaction categories</p>
                     </div>
                   </div>
-                  <span className="ft-chart-count-badge">28 Total</span>
+                  <span className="ft-chart-count-badge">{failedListState.length} Total</span>
                 </div>
 
                 <div className="ft-donut-layout">
-                  {/* Left: Donut Visual with bold center metrics */}
                   <div className="ft-donut-visual-box">
                     <svg viewBox="0 0 120 120">
                       <g transform="rotate(-90 60 60)">
                         <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {/* Trade: 42.9% #ef4444 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#ef4444"
-                          strokeWidth="11"
-                          strokeDasharray="118.5 276.5"
-                          strokeDashoffset="0"
-                          className="ft-donut-slice"
-                        />
-                        {/* Settlement: 28.6% #06b6d4 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#06b6d4"
-                          strokeWidth="11"
-                          strokeDasharray="79.0 276.5"
-                          strokeDashoffset="-118.5"
-                          className="ft-donut-slice"
-                        />
-                        {/* Transfer: 21.4% #a855f7 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#a855f7"
-                          strokeWidth="11"
-                          strokeDasharray="59.2 276.5"
-                          strokeDashoffset="-197.5"
-                          className="ft-donut-slice"
-                        />
-                        {/* Payment: 7.1% #2563eb */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#2563eb"
-                          strokeWidth="11"
-                          strokeDasharray="19.8 276.5"
-                          strokeDashoffset="-256.7"
-                          className="ft-donut-slice"
-                        />
+                        {failedListState.length === 0 ? (
+                          <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="11" />
+                        ) : (
+                          (() => {
+                            let offset = 0;
+                            const circumference = 276.5;
+                            return donutBreakdown.map((item, idx) => {
+                              const dash = (item.count / failedListState.length) * circumference;
+                              const currentOffset = offset;
+                              offset -= dash;
+                              return (
+                                <circle
+                                  key={idx}
+                                  cx="60" cy="60" r="44"
+                                  fill="none"
+                                  stroke={item.color}
+                                  strokeWidth="11"
+                                  strokeDasharray={`${dash} ${circumference}`}
+                                  strokeDashoffset={currentOffset}
+                                  className="ft-donut-slice"
+                                />
+                              );
+                            });
+                          })()
+                        )}
                       </g>
 
-                      {/* SVG Centered Text */}
                       <text
                         x="60"
                         y="55"
@@ -512,7 +617,7 @@ const FailedTransaction: React.FC = () => {
                         fontWeight="800"
                         fill="#0f172a"
                       >
-                        28
+                        {failedListState.length}
                       </text>
                       <text
                         x="60"
@@ -529,7 +634,6 @@ const FailedTransaction: React.FC = () => {
                     </svg>
                   </div>
 
-                  {/* Right: Modern Structured Category Breakdown Rows */}
                   <div className="ft-donut-legend-breakdown">
                     {donutBreakdown.map((item, idx) => (
                       <div key={idx} className="ft-breakdown-card-row">
@@ -545,7 +649,6 @@ const FailedTransaction: React.FC = () => {
                             <span className="ft-breakdown-pct">{item.pct}</span>
                           </div>
                         </div>
-                        {/* Visual Progress Bar beneath row */}
                         <div className="ft-breakdown-track">
                           <div
                             className="ft-breakdown-fill"
@@ -560,7 +663,11 @@ const FailedTransaction: React.FC = () => {
                 {/* Footer Insight Pill */}
                 <div className="ft-donut-footer-insight">
                   <span className="ft-donut-insight-dot" />
-                  <span><strong>Trade & Settlement</strong> account for <strong>71.5%</strong> of all transaction failures.</span>
+                  {tradeSettlementPct === null ? (
+                    <span>No failed transactions to analyse yet.</span>
+                  ) : (
+                    <span><strong>Trade & Settlement</strong> account for <strong>{tradeSettlementPct}%</strong> of all transaction failures.</span>
+                  )}
                 </div>
               </div>
 
@@ -573,10 +680,10 @@ const FailedTransaction: React.FC = () => {
                     </div>
                     <div>
                       <h4 className="ft-chart-card-title">Failure Reasons</h4>
-                      <p className="ft-chart-card-subtitle">Root cause breakdown across 28 failures</p>
+                      <p className="ft-chart-card-subtitle">Root cause breakdown across {failedListState.length} failures</p>
                     </div>
                   </div>
-                  <span className="ft-chart-count-badge">7 Reasons</span>
+                  <span className="ft-chart-count-badge">{failureReasons.length} {failureReasons.length === 1 ? 'Reason' : 'Reasons'}</span>
                 </div>
 
                 <div className="ft-reasons-list">
@@ -623,7 +730,7 @@ const FailedTransaction: React.FC = () => {
                   <div>
                     <div className="ft-tx-id-title">{selectedItem.transactionId}</div>
                     <div className="ft-tx-type-subtitle">{selectedItem.type} Transaction</div>
-                    <div className="ft-created-time-text">Created on {selectedItem.failedOn}, 11:20 AM</div>
+                    <div className="ft-created-time-text">Created on {selectedItem.failedOn}</div>
                   </div>
                 </div>
                 <span className="ft-reason-pill" style={{ padding: '2px 8px', borderRadius: '4px' }}>Failed</span>
@@ -685,15 +792,15 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Share Class</td>
-                      <td className="value-td">Equity - A</td>
+                      <td className="value-td">{selectedItem.shareClass}</td>
                     </tr>
                     <tr>
                       <td className="label-td">No. of Shares</td>
-                      <td className="value-td">10,000</td>
+                      <td className="value-td">{selectedItem.shares}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Price per Share (₹)</td>
-                      <td className="value-td">150</td>
+                      <td className="value-td">{selectedItem.pricePerShare}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Total Value (₹)</td>
@@ -701,11 +808,11 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Order Date</td>
-                      <td className="value-td">{selectedItem.failedOn}, 11:20 AM</td>
+                      <td className="value-td">{selectedItem.orderDate !== '-' ? selectedItem.orderDate : selectedItem.failedOn}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Execution Date</td>
-                      <td className="value-td">-</td>
+                      <td className="value-td">{selectedItem.executionDate}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Status</td>
@@ -730,15 +837,15 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Error Code</td>
-                      <td className="value-td">ERR_001</td>
+                      <td className="value-td">{selectedItem.errorCode}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Error Message</td>
-                      <td className="value-td" style={{ color: '#64748b', fontSize: '11px' }}>Available balance is less than required amount.</td>
+                      <td className="value-td" style={{ color: '#64748b', fontSize: '11px' }}>{selectedItem.errorMessage}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Failed On</td>
-                      <td className="value-td">{selectedItem.failedOn}, 11:22 AM</td>
+                      <td className="value-td">{selectedItem.failedAt}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -760,16 +867,31 @@ const FailedTransaction: React.FC = () => {
                     <tr>
                       <td className="label-td">Auto Retry</td>
                       <td className="value-td">
-                        <span style={{ color: '#16a34a', backgroundColor: '#f0fdf4', padding: '2px 7px', borderRadius: '4px', fontSize: '10px', fontWeight: 600 }}>Enabled</span>
+                        {selectedItem.autoRetry === '-' ? (
+                          '-'
+                        ) : (
+                          <span
+                            style={{
+                              color: selectedItem.autoRetry === 'Enabled' ? '#16a34a' : '#64748b',
+                              backgroundColor: selectedItem.autoRetry === 'Enabled' ? '#f0fdf4' : '#f1f5f9',
+                              padding: '2px 7px',
+                              borderRadius: '4px',
+                              fontSize: '10px',
+                              fontWeight: 600
+                            }}
+                          >
+                            {selectedItem.autoRetry}
+                          </span>
+                        )}
                       </td>
                     </tr>
                     <tr>
                       <td className="label-td">Next Retry On</td>
-                      <td className="value-td">{selectedItem.failedOn}, 01:22 PM</td>
+                      <td className="value-td">{selectedItem.nextRetryOn}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Retry Count</td>
-                      <td className="value-td">0 / 3</td>
+                      <td className="value-td">{selectedItem.retryCount}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -793,7 +915,7 @@ const FailedTransaction: React.FC = () => {
           )}
         </div>
 
-        {/* ENHANCED FAILED TRANSACTIONS TREND CARD */}
+        {/* FAILED TRANSACTIONS TREND CARD */}
         <div className="ft-bottom-full-trend-card">
           {/* 1. Header with Title, Legend, and Timeframe controls */}
           <div className="ft-trend-card-top-header">
@@ -803,7 +925,10 @@ const FailedTransaction: React.FC = () => {
               </div>
               <div className="ft-trend-title-text">
                 <h3>Failed Transactions Trend Analysis</h3>
-                <p>Monthly trajectory of failed orders vs. automated resolutions (Apr 2026 – Sep 2026)</p>
+                <p>
+                  Monthly trajectory of failed orders vs. automated resolutions
+                  {nMonths > 0 && ` (${visibleMonths[0].label}${nMonths > 1 ? ` – ${visibleMonths[nMonths - 1].label}` : ''})`}
+                </p>
               </div>
             </div>
 
@@ -817,7 +942,7 @@ const FailedTransaction: React.FC = () => {
                   title="Toggle Failed Transactions line"
                 >
                   <span className="ft-legend-dot red" />
-                  <span>Failed Orders (57)</span>
+                  <span>Failed Orders ({periodFailed})</span>
                 </button>
                 <button
                   type="button"
@@ -826,7 +951,7 @@ const FailedTransaction: React.FC = () => {
                   title="Toggle Recovered / Retried line"
                 >
                   <span className="ft-legend-dot green" />
-                  <span>Auto-Recovered (46)</span>
+                  <span>Auto-Recovered ({periodResolved})</span>
                 </button>
               </div>
 
@@ -835,21 +960,21 @@ const FailedTransaction: React.FC = () => {
                 <button
                   type="button"
                   className={trendTimeframe === '6m' ? 'active' : ''}
-                  onClick={() => setTrendTimeframe('6m')}
+                  onClick={() => { setTrendTimeframe('6m'); setActiveHoverPoint(null); }}
                 >
                   6 Months
                 </button>
                 <button
                   type="button"
                   className={trendTimeframe === 'ytd' ? 'active' : ''}
-                  onClick={() => setTrendTimeframe('ytd')}
+                  onClick={() => { setTrendTimeframe('ytd'); setActiveHoverPoint(null); }}
                 >
                   YTD
                 </button>
                 <button
                   type="button"
                   className={trendTimeframe === '1y' ? 'active' : ''}
-                  onClick={() => setTrendTimeframe('1y')}
+                  onClick={() => { setTrendTimeframe('1y'); setActiveHoverPoint(null); }}
                 >
                   1 Year
                 </button>
@@ -862,39 +987,40 @@ const FailedTransaction: React.FC = () => {
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Total Period Failures</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val red">57</span>
-                <span className="ft-trend-kpi-chip negative">
-                  <ArrowUpRight size={10} /> +18.4%
-                </span>
+                <span className="ft-trend-kpi-val red">{periodFailed}</span>
+                {monthChange !== null && (
+                  <span className={`ft-trend-kpi-chip ${monthChange > 0 ? 'negative' : 'positive'}`}>
+                    <ArrowUpRight size={10} /> {monthChange >= 0 ? '+' : ''}{monthChange.toFixed(1)}%
+                  </span>
+                )}
               </div>
-              <span className="ft-trend-kpi-sub">Across 10 subsidiaries</span>
+              <span className="ft-trend-kpi-sub">Across {companyCount} {companyCount === 1 ? 'company' : 'companies'}</span>
             </div>
 
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Auto-Recovered</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val green">46</span>
-                <span className="ft-trend-kpi-chip positive">80.7% Rate</span>
+                <span className="ft-trend-kpi-val green">{periodResolved}</span>
+                {recoveryRate !== null && <span className="ft-trend-kpi-chip positive">{recoveryRate}% Rate</span>}
               </div>
-              <span className="ft-trend-kpi-sub">Resolved via escrow retries</span>
+              <span className="ft-trend-kpi-sub">Resolved via retries</span>
             </div>
 
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Value at Risk</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val">₹ 2.34 Cr</span>
-                <span className="ft-trend-kpi-chip blue">₹ 1.88 Cr saved</span>
+                <span className="ft-trend-kpi-val">{formatValue(periodValue)}</span>
+                {periodSaved > 0 && <span className="ft-trend-kpi-chip blue">{formatValue(periodSaved)} saved</span>}
               </div>
-              <span className="ft-trend-kpi-sub">6 active failure reasons</span>
+              <span className="ft-trend-kpi-sub">{periodReasonCount} active failure {periodReasonCount === 1 ? 'reason' : 'reasons'}</span>
             </div>
 
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Avg. Resolution Speed</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val purple">4.2 hrs</span>
-                <span className="ft-trend-kpi-chip positive">35% Faster</span>
+                <span className="ft-trend-kpi-val purple">{avgResolution !== null ? `${avgResolution} hrs` : '-'}</span>
               </div>
-              <span className="ft-trend-kpi-sub">Improved from 6.5h in April</span>
+              <span className="ft-trend-kpi-sub">{avgResolution !== null ? 'Average across resolved transactions' : 'No resolution data available'}</span>
             </div>
           </div>
 
@@ -902,21 +1028,18 @@ const FailedTransaction: React.FC = () => {
           <div className="ft-trend-chart-wrap" onClick={() => setActiveHoverPoint(null)}>
             <svg viewBox="0 0 800 190" className="ft-trend-svg" preserveAspectRatio="none">
               <defs>
-                {/* Gradient for Failed area */}
                 <linearGradient id="ftTrendGradFailed" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#ef4444" stopOpacity="0.25" />
                   <stop offset="70%" stopColor="#ef4444" stopOpacity="0.05" />
                   <stop offset="100%" stopColor="#ef4444" stopOpacity="0.0" />
                 </linearGradient>
 
-                {/* Gradient for Resolved area */}
                 <linearGradient id="ftTrendGradResolved" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
                   <stop offset="70%" stopColor="#10b981" stopOpacity="0.03" />
                   <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                 </linearGradient>
 
-                {/* Shadow filters for lines */}
                 <filter id="ftGlowFailed" x="-20%" y="-20%" width="140%" height="140%">
                   <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#ef4444" floodOpacity="0.28" />
                 </filter>
@@ -925,34 +1048,51 @@ const FailedTransaction: React.FC = () => {
                 </filter>
               </defs>
 
-              {/* Horizontal Grid lines */}
-              <line x1="50" y1="25" x2="770" y2="25" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="28" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">20</text>
-
-              <line x1="50" y1="60" x2="770" y2="60" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="63" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">15</text>
-
-              <line x1="50" y1="95" x2="770" y2="95" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="98" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">10</text>
-
-              <line x1="50" y1="130" x2="770" y2="130" stroke="#f1f5f9" strokeDasharray="3 3" />
-              <text x="42" y="133" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">5</text>
-
-              {/* Baseline */}
-              <line x1="50" y1="165" x2="770" y2="165" stroke="#e2e8f0" strokeWidth="1.2" />
-              <text x="42" y="168" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">0</text>
+              {/* Horizontal Grid lines (scaled from live data) */}
+              {[4, 3, 2, 1, 0].map(step => {
+                const y = 165 - (step / 4) * 140;
+                return (
+                  <g key={step}>
+                    <line
+                      x1="50" y1={y} x2="770" y2={y}
+                      stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
+                      strokeWidth={step === 0 ? 1.2 : undefined}
+                      strokeDasharray={step === 0 ? undefined : '3 3'}
+                    />
+                    <text x="42" y={y + 3} fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">
+                      {Math.round((axisMax * step) / 4)}
+                    </text>
+                  </g>
+                );
+              })}
 
               {/* Average reference line */}
-              <line x1="50" y1="98.5" x2="770" y2="98.5" stroke="#cbd5e1" strokeDasharray="4 4" strokeWidth="1" />
-              <text x="765" y="94" fontSize="7" fill="#64748b" textAnchor="end" fontWeight="600">Avg 9.5 / mo</text>
+              {nMonths > 0 && (
+                <>
+                  <line
+                    x1="50" y1={165 - (avgPerMonth / axisMax) * 140}
+                    x2="770" y2={165 - (avgPerMonth / axisMax) * 140}
+                    stroke="#cbd5e1" strokeDasharray="4 4" strokeWidth="1"
+                  />
+                  <text x="765" y={165 - (avgPerMonth / axisMax) * 140 - 4} fontSize="7" fill="#64748b" textAnchor="end" fontWeight="600">
+                    Avg {avgPerMonth.toFixed(1)} / mo
+                  </text>
+                </>
+              )}
 
               {/* Y-axis vertical title */}
               <text x="14" y="95" fontSize="7.5" fill="#64748b" fontWeight="600" transform="rotate(-90 14,95)" textAnchor="middle">
                 Number of Transactions
               </text>
 
+              {nMonths === 0 && (
+                <text x="410" y="95" fontSize="10" fill="#94a3b8" textAnchor="middle" fontWeight="500">
+                  No trend data available
+                </text>
+              )}
+
               {/* Active Hover Column Guideline */}
-              {activeHoverPoint !== null && (
+              {activeHoverPoint !== null && monthlyTrendData[activeHoverPoint] && (
                 <line
                   x1={monthlyTrendData[activeHoverPoint].x}
                   y1="25"
@@ -966,14 +1106,14 @@ const FailedTransaction: React.FC = () => {
               )}
 
               {/* 1. Resolved Curve Area Fill & Stroke */}
-              {showResolvedLine && (
+              {showResolvedLine && nMonths >= 2 && (
                 <>
                   <path
-                    d="M 75 144 C 142 144, 143 130, 210 130 C 277 130, 278 102, 345 102 C 412 102, 413 109, 480 109 C 547 109, 548 95, 615 95 C 680 95, 680 88, 745 88 L 745 165 L 75 165 Z"
+                    d={`${smoothPath(resolvedPts)} L ${resolvedPts[nMonths - 1].x} 165 L ${resolvedPts[0].x} 165 Z`}
                     fill="url(#ftTrendGradResolved)"
                   />
                   <path
-                    d="M 75 144 C 142 144, 143 130, 210 130 C 277 130, 278 102, 345 102 C 412 102, 413 109, 480 109 C 547 109, 548 95, 615 95 C 680 95, 680 88, 745 88"
+                    d={smoothPath(resolvedPts)}
                     fill="none"
                     stroke="#10b981"
                     strokeWidth="2.2"
@@ -983,14 +1123,14 @@ const FailedTransaction: React.FC = () => {
               )}
 
               {/* 2. Failed Curve Area Fill & Stroke */}
-              {showFailedLine && (
+              {showFailedLine && nMonths >= 2 && (
                 <>
                   <path
-                    d="M 75 137 C 142 137, 143 116, 210 116 C 277 116, 278 88, 345 88 C 412 88, 413 102, 480 102 C 547 102, 548 81, 615 81 C 680 81, 680 67, 745 67 L 745 165 L 75 165 Z"
+                    d={`${smoothPath(failedPts)} L ${failedPts[nMonths - 1].x} 165 L ${failedPts[0].x} 165 Z`}
                     fill="url(#ftTrendGradFailed)"
                   />
                   <path
-                    d="M 75 137 C 142 137, 143 116, 210 116 C 277 116, 278 88, 345 88 C 412 88, 413 102, 480 102 C 547 102, 548 81, 615 81 C 680 81, 680 67, 745 67"
+                    d={smoothPath(failedPts)}
                     fill="none"
                     stroke="#ef4444"
                     strokeWidth="2.8"
@@ -1004,7 +1144,6 @@ const FailedTransaction: React.FC = () => {
                 const isActive = activeHoverPoint === idx;
                 return (
                   <g key={idx}>
-                    {/* Resolved point circle node (clickable) */}
                     {showResolvedLine && (
                       <g
                         className="ft-clickable-node"
@@ -1013,13 +1152,7 @@ const FailedTransaction: React.FC = () => {
                           setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
                         }}
                       >
-                        {/* Generous circular hit area centered on circle */}
-                        <circle
-                          cx={d.x}
-                          cy={d.yResolved}
-                          r="14"
-                          fill="transparent"
-                        />
+                        <circle cx={d.x} cy={d.yResolved} r="14" fill="transparent" />
                         <circle
                           cx={d.x}
                           cy={d.yResolved}
@@ -1040,7 +1173,6 @@ const FailedTransaction: React.FC = () => {
                       </g>
                     )}
 
-                    {/* Failed point circle node & badge (clickable) */}
                     {showFailedLine && (
                       <g
                         className="ft-clickable-node"
@@ -1049,15 +1181,8 @@ const FailedTransaction: React.FC = () => {
                           setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
                         }}
                       >
-                        {/* Generous circular hit area centered right on circle */}
-                        <circle
-                          cx={d.x}
-                          cy={d.yFailed}
-                          r="16"
-                          fill="transparent"
-                        />
+                        <circle cx={d.x} cy={d.yFailed} r="16" fill="transparent" />
 
-                        {/* Active / hover pulse halo */}
                         <circle
                           cx={d.x}
                           cy={d.yFailed}
@@ -1077,7 +1202,6 @@ const FailedTransaction: React.FC = () => {
                           className="ft-node-circle"
                         />
 
-                        {/* Value Badge above node */}
                         <g transform={`translate(${d.x}, ${d.yFailed - 13})`}>
                           <rect
                             x="-11"
@@ -1104,7 +1228,6 @@ const FailedTransaction: React.FC = () => {
                       </g>
                     )}
 
-                    {/* X-axis Month Label (also clickable) */}
                     <text
                       x={d.x}
                       y="180"
@@ -1126,7 +1249,7 @@ const FailedTransaction: React.FC = () => {
             </svg>
 
             {/* Interactive Floating HTML Tooltip */}
-            {activeHoverPoint !== null && (
+            {activeHoverPoint !== null && monthlyTrendData[activeHoverPoint] && (
               <div
                 className="ft-chart-interactive-tooltip"
                 onClick={(e) => e.stopPropagation()}
@@ -1180,15 +1303,19 @@ const FailedTransaction: React.FC = () => {
             )}
           </div>
 
-          {/* 4. Bottom Analytical Key Insights Strip */}
+          {/* 4. Bottom Analytical Key Insights Strip (computed from live data) */}
           <div className="ft-trend-insights-footer">
             <div className="ft-trend-insight-item">
               <div className="ft-insight-icon-box amber">
                 <AlertTriangle size={15} />
               </div>
               <div className="ft-insight-text">
-                <span className="ft-insight-title">September Failure Surge</span>
-                <p>14 failed transactions recorded due to quarter-end portfolio rebalancing & price limit breaches.</p>
+                <span className="ft-insight-title">{peakMonth ? `${peakMonth.month} Failure Peak` : 'Failure Peak'}</span>
+                <p>
+                  {peakMonth
+                    ? `${peakMonth.failed} failed transactions recorded in ${peakMonth.month}${peakMonth.topReason !== '-' ? `, mostly due to ${peakMonth.topReason}` : ''}.`
+                    : 'Not enough data yet.'}
+                </p>
               </div>
             </div>
 
@@ -1197,8 +1324,12 @@ const FailedTransaction: React.FC = () => {
                 <RotateCw size={15} />
               </div>
               <div className="ft-insight-text">
-                <span className="ft-insight-title">80.7% Automated Recovery</span>
-                <p>46 of 57 failed transactions resolved automatically through background escrow retry cycles.</p>
+                <span className="ft-insight-title">{recoveryRate !== null ? `${recoveryRate}% Automated Recovery` : 'Automated Recovery'}</span>
+                <p>
+                  {periodFailed > 0
+                    ? `${periodResolved} of ${periodFailed} failed transactions were resolved through retry cycles.`
+                    : 'Not enough data yet.'}
+                </p>
               </div>
             </div>
 
@@ -1208,7 +1339,13 @@ const FailedTransaction: React.FC = () => {
               </div>
               <div className="ft-insight-text">
                 <span className="ft-insight-title">Primary Rejection Drivers</span>
-                <p>Insufficient Balance (35.7%) & KYC Mismatches (25.0%) represent 60%+ of total rejections.</p>
+                <p>
+                  {topReasonsInsight
+                    ? topReasonsInsight.b
+                      ? `${topReasonsInsight.a.reason} (${topReasonsInsight.a.pct}) & ${topReasonsInsight.b.reason} (${topReasonsInsight.b.pct}) represent ${topReasonsInsight.sum.toFixed(1)}% of total rejections.`
+                      : `${topReasonsInsight.a.reason} (${topReasonsInsight.a.pct}) represents all rejections.`
+                    : 'Not enough data yet.'}
+                </p>
               </div>
             </div>
           </div>
@@ -1217,14 +1354,5 @@ const FailedTransaction: React.FC = () => {
     </div>
   );
 };
-
-// Helper icon component
-const BarChart2Icon: React.FC<{ size: number; color: string }> = ({ size, color }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="18" y1="20" x2="18" y2="10"></line>
-    <line x1="12" y1="20" x2="12" y2="4"></line>
-    <line x1="6" y1="20" x2="6" y2="14"></line>
-  </svg>
-);
 
 export default FailedTransaction;

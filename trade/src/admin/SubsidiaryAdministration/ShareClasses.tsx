@@ -470,65 +470,73 @@ const ShareClasses = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredList.map((item) => {
-                      const isDetailsActive = selectedShareClassId === item.id && isDetailsOpen;
-                      return (
-                        <tr 
-                          key={item.id} 
-                          className={isDetailsActive ? 'selected-row' : ''}
-                          onClick={() => {
-                            setSelectedShareClassId(item.id);
-                            setIsDetailsOpen(true);
-                          }}
-                          title="Click to view details in slide card"
-                        >
-                          <td style={{ color: '#64748b', textAlign: 'center', fontWeight: 600 }}>{item.id}</td>
-                          <td>
-                            <span className="sc-class-name" title={item.name}>
-                              {item.name}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className={item.type === 'Equity' ? 'badge-type-equity' : 'badge-type-preference'}>
-                              {item.type}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>{item.faceValue}</td>
-                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.issuedShares}</td>
-                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.authorizedShares}</td>
-                          <td style={{ textAlign: 'center' }}>{item.votingRights}</td>
-                          <td style={{ textAlign: 'center' }}>{item.dividendRights}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className="badge-status-active">
-                              {item.status}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <div className="sc-row-actions">
-                              <button 
-                                className="sc-btn-view" 
-                                type="button" 
-                                title="View Details"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedShareClassId(item.id);
-                                  setIsDetailsOpen(true);
-                                }}
-                              >
-                                <Eye size={12} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {filteredList.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                          No share classes found
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredList.map((item) => {
+                        const isDetailsActive = selectedShareClassId === item.id && isDetailsOpen;
+                        return (
+                          <tr 
+                            key={item.id} 
+                            className={isDetailsActive ? 'selected-row' : ''}
+                            onClick={() => {
+                              setSelectedShareClassId(item.id);
+                              setIsDetailsOpen(true);
+                            }}
+                            title="Click to view details in slide card"
+                          >
+                            <td style={{ color: '#64748b', textAlign: 'center', fontWeight: 600 }}>{item.id}</td>
+                            <td>
+                              <span className="sc-class-name" title={item.name}>
+                                {item.name}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className={item.type === 'Equity' ? 'badge-type-equity' : 'badge-type-preference'}>
+                                {item.type}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>{item.faceValue}</td>
+                            <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.issuedShares}</td>
+                            <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.authorizedShares}</td>
+                            <td style={{ textAlign: 'center' }}>{item.votingRights}</td>
+                            <td style={{ textAlign: 'center' }}>{item.dividendRights}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="badge-status-active">
+                                {item.status}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <div className="sc-row-actions">
+                                <button 
+                                  className="sc-btn-view" 
+                                  type="button" 
+                                  title="View Details"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedShareClassId(item.id);
+                                    setIsDetailsOpen(true);
+                                  }}
+                                >
+                                  <Eye size={12} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Footer */}
               <div className="sc-table-footer">
-                Showing 1 to {filteredList.length} of {shareClassesList.length} share classes
+                Showing {filteredList.length === 0 ? 0 : 1} to {filteredList.length} of {shareClassesList.length} share classes
               </div>
             </div>
 

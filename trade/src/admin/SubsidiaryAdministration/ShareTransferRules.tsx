@@ -320,47 +320,55 @@ const ShareTransferRules: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRules.map((rule) => {
-                      const isSelected = selectedRuleId === rule.id && isDetailsOpen;
-                      return (
-                        <tr 
-                          key={rule.id}
-                          className={isSelected ? 'selected-row' : ''}
-                          onClick={() => {
-                            setSelectedRuleId(rule.id);
-                            setIsDetailsOpen(true);
-                          }}
-                        >
-                          <td className="str-col-num">{rule.id}</td>
-                          <td className="str-rule-name-cell">{rule.name}</td>
-                          <td>
-                            <span className={`str-badge-type ${rule.typeBadge}`}>
-                              {rule.type}
-                            </span>
-                          </td>
-                          <td>{rule.shareClasses}</td>
-                          <td style={{ color: '#475569' }}>{rule.conditions}</td>
-                          <td style={{ fontWeight: 500 }}>{rule.approvalRequired}</td>
-                          <td>
-                            <span className={`str-badge-status ${(rule.status || "Active").toLowerCase()}`}>
-                              {rule.status}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button className="str-action-btn" type="button" title="Actions">
-                              <MoreVertical size={14} color="#2563eb" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {filteredRules.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                          No transfer rules found
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredRules.map((rule) => {
+                        const isSelected = selectedRuleId === rule.id && isDetailsOpen;
+                        return (
+                          <tr 
+                            key={rule.id}
+                            className={isSelected ? 'selected-row' : ''}
+                            onClick={() => {
+                              setSelectedRuleId(rule.id);
+                              setIsDetailsOpen(true);
+                            }}
+                          >
+                            <td className="str-col-num">{rule.id}</td>
+                            <td className="str-rule-name-cell">{rule.name}</td>
+                            <td>
+                              <span className={`str-badge-type ${rule.typeBadge}`}>
+                                {rule.type}
+                              </span>
+                            </td>
+                            <td>{rule.shareClasses}</td>
+                            <td style={{ color: '#475569' }}>{rule.conditions}</td>
+                            <td style={{ fontWeight: 500 }}>{rule.approvalRequired}</td>
+                            <td>
+                              <span className={`str-badge-status ${(rule.status || "Active").toLowerCase()}`}>
+                                {rule.status}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <button className="str-action-btn" type="button" title="Actions">
+                                <MoreVertical size={14} color="#2563eb" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Footer */}
               <div className="str-table-footer">
-                <span>Showing 1 to {filteredRules.length} of {rulesList.length} rules</span>
+                <span>Showing {filteredRules.length === 0 ? 0 : 1} to {filteredRules.length} of {rulesList.length} rules</span>
                 <div className="str-pagination-group">
                   <div className="str-pagination-controls">
                     <button 

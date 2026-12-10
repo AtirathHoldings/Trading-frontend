@@ -16,23 +16,25 @@ export {
 
 const ACTIVE_ESCROW_KEY = 'activeEscrowId';
 const ACTIVE_SETTLEMENT_KEY = 'activeSettlementId';
-export const DEFAULT_ESCROW_ID = 'ESC250918001';
-export const DEFAULT_SETTLEMENT_ID = 'SET250918001';
 
-export function rememberEscrowId(escrowId?: string | null): string {
-  const cleaned = escrowId?.trim() || DEFAULT_ESCROW_ID;
+export function rememberEscrowId(escrowId?: string | null): string | undefined {
+  const cleaned = escrowId?.trim();
   try {
-    sessionStorage.setItem(ACTIVE_ESCROW_KEY, cleaned);
+    if (cleaned) {
+      sessionStorage.setItem(ACTIVE_ESCROW_KEY, cleaned);
+    } else {
+      sessionStorage.removeItem(ACTIVE_ESCROW_KEY);
+    }
   } catch {
     // ignore storage errors
   }
-  return cleaned;
+  return cleaned || undefined;
 }
 
 export function resolveEscrowId(
   state?: { escrowId?: string; id?: string } | null,
   searchParams?: URLSearchParams
-): string {
+): string | undefined {
   const fromQuery = searchParams?.get('escrowId')?.trim() || searchParams?.get('id')?.trim();
   if (fromQuery) return rememberEscrowId(fromQuery);
   const fromState = state?.escrowId?.trim() || state?.id?.trim();
@@ -43,23 +45,27 @@ export function resolveEscrowId(
   } catch {
     // ignore storage errors
   }
-  return DEFAULT_ESCROW_ID;
+  return undefined;
 }
 
-export function rememberSettlementId(settlementId?: string | null): string {
-  const cleaned = settlementId?.trim() || DEFAULT_SETTLEMENT_ID;
+export function rememberSettlementId(settlementId?: string | null): string | undefined {
+  const cleaned = settlementId?.trim();
   try {
-    sessionStorage.setItem(ACTIVE_SETTLEMENT_KEY, cleaned);
+    if (cleaned) {
+      sessionStorage.setItem(ACTIVE_SETTLEMENT_KEY, cleaned);
+    } else {
+      sessionStorage.removeItem(ACTIVE_SETTLEMENT_KEY);
+    }
   } catch {
     // ignore storage errors
   }
-  return cleaned;
+  return cleaned || undefined;
 }
 
 export function resolveSettlementId(
   state?: { settlementId?: string } | null,
   searchParams?: URLSearchParams
-): string {
+): string | undefined {
   const fromQuery = searchParams?.get('settlementId')?.trim();
   if (fromQuery) return rememberSettlementId(fromQuery);
   const fromState = state?.settlementId?.trim();
@@ -70,7 +76,7 @@ export function resolveSettlementId(
   } catch {
     // ignore storage errors
   }
-  return DEFAULT_SETTLEMENT_ID;
+  return undefined;
 }
 
 export interface EscrowListItemDto {
@@ -632,9 +638,10 @@ export async function fetchEscrowDashboard(params: {
   const sp = new URLSearchParams();
   if (params.tab) sp.set('tab', params.tab);
   if (params.search?.trim()) sp.set('search', params.search.trim());
-  sp.set('page', String(params.page ?? 1));
-  sp.set('size', String(params.size ?? 8));
-  const res = await marketFetch(`/escrow/dashboard?${sp.toString()}`);
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.size !== undefined) sp.set('size', String(params.size));
+  const qs = sp.toString();
+  const res = await marketFetch(`/escrow/dashboard${qs ? `?${qs}` : ''}`);
   return parseEscrowJson<EscrowDashboardDto>(res, 'Failed to load escrow dashboard.');
 }
 
@@ -753,19 +760,23 @@ export async function fetchEscrowStatusPage(params: {
   if (params.tab) sp.set('tab', params.tab);
   if (params.status && params.status !== 'ALL') sp.set('status', params.status);
   if (params.search?.trim()) sp.set('search', params.search.trim());
-  sp.set('page', String(params.page ?? 1));
-  sp.set('size', String(params.size ?? 8));
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.size !== undefined) sp.set('size', String(params.size));
   if (params.selectedId) sp.set('selectedId', params.selectedId);
-  const res = await marketFetch(`/escrow/status?${sp.toString()}`);
+  const qs = sp.toString();
+  const res = await marketFetch(`/escrow/status${qs ? `?${qs}` : ''}`);
   return parseEscrowJson<EscrowStatusPageDto>(res, 'Failed to load escrow status.');
 }
 
 export async function fetchEscrowStatusDetail(
   escrowId: string,
-  tab = 'Overview'
+  tab?: string
 ): Promise<EscrowStatusDetailDto> {
+  const sp = new URLSearchParams();
+  if (tab) sp.set('tab', tab);
+  const qs = sp.toString();
   const res = await marketFetch(
-    `/escrow/status/${encodeURIComponent(escrowId)}?tab=${encodeURIComponent(tab)}`
+    `/escrow/status/${encodeURIComponent(escrowId)}${qs ? `?${qs}` : ''}`
   );
   return parseEscrowJson<EscrowStatusDetailDto>(res, 'Failed to load escrow status detail.');
 }
@@ -782,10 +793,11 @@ export async function fetchShareLockStatusPage(params: {
   if (params.tab) sp.set('tab', params.tab);
   if (params.status && params.status !== 'ALL') sp.set('status', params.status);
   if (params.search?.trim()) sp.set('search', params.search.trim());
-  sp.set('page', String(params.page ?? 1));
-  sp.set('size', String(params.size ?? 8));
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.size !== undefined) sp.set('size', String(params.size));
   if (params.selectedId) sp.set('selectedId', params.selectedId);
-  const res = await marketFetch(`/escrow/share-locks?${sp.toString()}`);
+  const qs = sp.toString();
+  const res = await marketFetch(`/escrow/share-locks${qs ? `?${qs}` : ''}`);
   return parseEscrowJson<ShareLockStatusPageDto>(res, 'Failed to load share lock status.');
 }
 
@@ -801,10 +813,11 @@ export async function fetchShareTransferStatusPage(params: {
   if (params.tab) sp.set('tab', params.tab);
   if (params.status && params.status !== 'ALL') sp.set('status', params.status);
   if (params.search?.trim()) sp.set('search', params.search.trim());
-  sp.set('page', String(params.page ?? 1));
-  sp.set('size', String(params.size ?? 8));
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.size !== undefined) sp.set('size', String(params.size));
   if (params.selectedId) sp.set('selectedId', params.selectedId);
-  const res = await marketFetch(`/escrow/share-transfers?${sp.toString()}`);
+  const qs = sp.toString();
+  const res = await marketFetch(`/escrow/share-transfers${qs ? `?${qs}` : ''}`);
   return parseEscrowJson<ShareTransferStatusPageDto>(res, 'Failed to load share transfer status.');
 }
 
@@ -822,4 +835,3 @@ export async function fetchSettlementConfirmation(params?: {
     'Failed to load settlement confirmation.'
   );
 }
-

@@ -87,55 +87,29 @@ interface TicketItem {
 }
 
 const defaultOpsData = {
-  totalTrades: '1,420',
-  totalTransfers: '856',
-  escrowValue: '₹ 42.8 Cr',
-  settlementsCount: '1,280',
-  failedCount: '18',
-  openDisputes: '6',
-  openTickets: '14',
+  totalTrades: '0',
+  totalTransfers: '0',
+  escrowValue: '₹ 0',
+  settlementsCount: '0',
+  failedCount: '0',
+  openDisputes: '0',
+  openTickets: '0',
   kpis: [
-    { label: 'Total Trades', value: '1,420', change: '+14.2%', isPositive: true },
-    { label: 'Total Transfers', value: '856', change: '+18.5%', isPositive: true },
-    { label: 'Escrow Value', value: '₹ 42.8 Cr', change: '+24.0%', isPositive: true },
-    { label: 'Settlements', value: '1,280', change: '+12.3%', isPositive: true },
-    { label: 'Failed Transactions', value: '18', change: '-8.4%', isPositive: false },
-    { label: 'Open Disputes', value: '6', change: '-25.0%', isPositive: false }
+    { label: 'Total Trades', value: '0', change: '+0%', isPositive: true },
+    { label: 'Total Transfers', value: '0', change: '+0%', isPositive: true },
+    { label: 'Escrow Value', value: '₹ 0', change: '+0%', isPositive: true },
+    { label: 'Settlements', value: '0', change: '+0%', isPositive: true },
+    { label: 'Failed Transactions', value: '0', change: '+0%', isPositive: false },
+    { label: 'Open Disputes', value: '0', change: '+0%', isPositive: false }
   ],
-  operationalAlerts: [
-    { id: 1, type: 'critical', title: 'High Value Escrow Pending', time: '10 mins ago', desc: 'Escrow release of ₹ 1.2 Cr awaiting dual authorization.' },
-    { id: 2, type: 'warning', title: 'Settlement TAT Exceeded', time: '25 mins ago', desc: 'Trade #TRD-2026-904 crossed T+1 settlement window.' },
-    { id: 3, type: 'info', title: 'Daily Reconcilation Complete', time: '1 hour ago', desc: 'All 856 depository ledger entries matched.' }
-  ],
-  recentTrades: [
-    { id: 1, tradeId: 'TRD-2026-901', company: 'Atirath Holdings', shareClass: 'Equity - A', investor: 'Rajesh Kumar', value: '₹ 15,40,000', status: 'Completed', date: '24 Sep 2026' },
-    { id: 2, tradeId: 'TRD-2026-902', company: 'Farm Vantara', shareClass: 'Equity - B', investor: 'Sunrise Ventures', value: '₹ 42,00,000', status: 'Pending', date: '24 Sep 2026' },
-    { id: 3, tradeId: 'TRD-2026-903', company: 'Atirath Technologies', shareClass: 'Preference', investor: 'Priya Mehta', value: '₹ 8,90,000', status: 'Completed', date: '23 Sep 2026' }
-  ],
-  recentTransfers: [
-    { id: 1, transferId: 'TRF-1021', from: 'Ramesh Gupta', to: 'Anita Sharma', shares: '25,000', status: 'Completed', date: '24 Sep 2026' },
-    { id: 2, transferId: 'TRF-1022', from: 'Sanjay Varma', to: 'Vikram Malhotra', shares: '50,000', status: 'Pending', date: '23 Sep 2026' }
-  ],
-  escrowAccounts: [
-    { id: 1, escrowId: 'ESC-401', company: 'Atirath Holdings', balance: '₹ 18,50,00,000', status: 'Active' },
-    { id: 2, escrowId: 'ESC-402', company: 'Farm Vantara', balance: '₹ 12,20,00,000', status: 'Active' }
-  ],
-  settlements: [
-    { id: 1, settlementId: 'SET-801', tradeId: 'TRD-2026-880', amount: '₹ 28,00,000', status: 'Completed' },
-    { id: 2, settlementId: 'SET-802', tradeId: 'TRD-2026-885', amount: '₹ 14,50,000', status: 'Pending' }
-  ],
-  failedTransactions: [
-    { id: 1, txnId: 'TXN-909', type: 'Settlement', amount: '₹ 6,50,000', reason: 'Bank IFSC validation error' },
-    { id: 2, txnId: 'TXN-912', type: 'Transfer', amount: '10,000 Shares', reason: 'Signature mismatch on transfer deed' }
-  ],
-  disputes: [
-    { id: 1, disputeId: 'DSP-301', relatedTxn: 'TRD-2026-820', type: 'Price Dispute', raisedBy: 'Pooja Patel', status: 'Under Review', date: '22 Sep 2026' },
-    { id: 2, disputeId: 'DSP-302', relatedTxn: 'TRF-1014', type: 'Delayed Transfer', raisedBy: 'Arvind Mehta', status: 'Open', date: '20 Sep 2026' }
-  ],
-  tickets: [
-    { id: 1, ticketId: 'TCK-501', category: 'Settlement Delay', raisedBy: 'Rahul Singhania', priority: 'High', status: 'In Progress', date: '24 Sep 2026' },
-    { id: 2, ticketId: 'TCK-502', category: 'Escrow Query', raisedBy: 'Deepak Joshi', priority: 'Medium', status: 'Open', date: '23 Sep 2026' }
-  ]
+  operationalAlerts: [],
+  recentTrades: [],
+  recentTransfers: [],
+  escrowAccounts: [],
+  settlements: [],
+  failedTransactions: [],
+  disputes: [],
+  tickets: []
 };
 
 const OperationsDashboard: React.FC = () => {
@@ -164,18 +138,12 @@ const OperationsDashboard: React.FC = () => {
         }
       })
       .catch((err) => {
-        console.warn('Operations dashboard error, fallback to mock data:', err);
+        console.warn('Operations dashboard error:', err);
         setOpsData(defaultOpsData);
       });
   }, [dateRange]);
 
-  const defaultDonutBreakdown = [
-    { label: 'Completed', count: '1,598', pct: '74.1%', color: '#10b981', bg: '#dcfce7' },
-    { label: 'Pending', count: '258', pct: '12.0%', color: '#f59e0b', bg: '#fef3c7' },
-    { label: 'Failed', count: '136', pct: '6.3%', color: '#ef4444', bg: '#fee2e2' },
-    { label: 'Under Review', count: '88', pct: '4.1%', color: '#a855f7', bg: '#f3e8ff' },
-    { label: 'Disputed', count: '76', pct: '3.6%', color: '#2563eb', bg: '#dbeafe' }
-  ];
+  const defaultDonutBreakdown: any[] = [];
 
   const donutBreakdown = useMemo(() => {
     if (opsData?.donutBreakdown && Array.isArray(opsData.donutBreakdown) && opsData.donutBreakdown.length > 0) {
@@ -186,6 +154,13 @@ const OperationsDashboard: React.FC = () => {
     }
     return defaultDonutBreakdown;
   }, [opsData]);
+
+  const donutTotal = useMemo(() => {
+    return donutBreakdown.reduce((acc: number, item: any) => {
+      const val = parseInt(String(item.count || item.value || 0).replace(/,/g, ''), 10) || 0;
+      return acc + val;
+    }, 0);
+  }, [donutBreakdown]);
 
   // Top 5 KPIs strictly from API
   const kpiData = useMemo(() => [
@@ -248,42 +223,42 @@ const OperationsDashboard: React.FC = () => {
   // Operational Alerts
   const operationalAlerts = Array.isArray(opsData?.alerts)
     ? opsData.alerts
-    : (Array.isArray(opsData?.operationalAlerts) ? opsData.operationalAlerts : defaultOpsData.operationalAlerts);
+    : (Array.isArray(opsData?.operationalAlerts) ? opsData.operationalAlerts : []);
 
   // Recent Trades
   const recentTrades: TradeItem[] = Array.isArray(opsData?.recentTrades)
     ? opsData.recentTrades
-    : (Array.isArray(opsData?.trades) ? opsData.trades : defaultOpsData.recentTrades);
+    : (Array.isArray(opsData?.trades) ? opsData.trades : []);
 
   // Recent Transfers
   const recentTransfers: TransferItem[] = Array.isArray(opsData?.recentTransfers)
     ? opsData.recentTransfers
-    : (Array.isArray(opsData?.transfers) ? opsData.transfers : defaultOpsData.recentTransfers);
+    : (Array.isArray(opsData?.transfers) ? opsData.transfers : []);
 
   // Escrow Monitoring
   const escrowList: EscrowItem[] = Array.isArray(opsData?.escrowList)
     ? opsData.escrowList
-    : (Array.isArray(opsData?.escrowAccounts) ? opsData.escrowAccounts : defaultOpsData.escrowAccounts);
+    : (Array.isArray(opsData?.escrowAccounts) ? opsData.escrowAccounts : []);
 
   // Settlement Monitoring
   const settlementList: SettlementItem[] = Array.isArray(opsData?.settlementList)
     ? opsData.settlementList
-    : (Array.isArray(opsData?.settlements) ? opsData.settlements : defaultOpsData.settlements);
+    : (Array.isArray(opsData?.settlements) ? opsData.settlements : []);
 
   // Failed Transactions
   const failedList: FailedTxnItem[] = Array.isArray(opsData?.failedList)
     ? opsData.failedList
-    : (Array.isArray(opsData?.failedTransactions) ? opsData.failedTransactions : defaultOpsData.failedTransactions);
+    : (Array.isArray(opsData?.failedTransactions) ? opsData.failedTransactions : []);
 
   // Disputes Overview
   const disputeList: DisputeItem[] = Array.isArray(opsData?.disputeList)
     ? opsData.disputeList
-    : (Array.isArray(opsData?.disputes) ? opsData.disputes : defaultOpsData.disputes);
+    : (Array.isArray(opsData?.disputes) ? opsData.disputes : []);
 
   // Support Tickets
   const ticketList: TicketItem[] = Array.isArray(opsData?.ticketList)
     ? opsData.ticketList
-    : (Array.isArray(opsData?.tickets) ? opsData.tickets : defaultOpsData.tickets);
+    : (Array.isArray(opsData?.tickets) ? opsData.tickets : []);
 
   // Status Badge Helper
   const renderBadge = (status: string) => {
@@ -496,7 +471,7 @@ const OperationsDashboard: React.FC = () => {
                   <p className="ops-chart-card-subtitle">Consolidated transaction execution rate</p>
                 </div>
               </div>
-              <span className="ops-chart-count-badge">2,156 Total</span>
+              <span className="ops-chart-count-badge">{donutTotal.toLocaleString()} Total</span>
             </div>
 
             <div className="ops-donut-layout">
@@ -505,56 +480,29 @@ const OperationsDashboard: React.FC = () => {
                 <svg viewBox="0 0 120 120">
                   <g transform="rotate(-90 60 60)">
                     <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                    {/* Completed: 74.1% (204.9) */}
-                    <circle
-                      cx="60" cy="60" r="44"
-                      fill="none"
-                      stroke="#10b981"
-                      strokeWidth="11"
-                      strokeDasharray="204.9 276.5"
-                      strokeDashoffset="0"
-                      className="ops-donut-slice"
-                    />
-                    {/* Pending: 12.0% (33.1) */}
-                    <circle
-                      cx="60" cy="60" r="44"
-                      fill="none"
-                      stroke="#f59e0b"
-                      strokeWidth="11"
-                      strokeDasharray="33.1 276.5"
-                      strokeDashoffset="-204.9"
-                      className="ops-donut-slice"
-                    />
-                    {/* Failed: 6.3% (17.4) */}
-                    <circle
-                      cx="60" cy="60" r="44"
-                      fill="none"
-                      stroke="#ef4444"
-                      strokeWidth="11"
-                      strokeDasharray="17.4 276.5"
-                      strokeDashoffset="-238.0"
-                      className="ops-donut-slice"
-                    />
-                    {/* Under Review: 4.1% (11.3) */}
-                    <circle
-                      cx="60" cy="60" r="44"
-                      fill="none"
-                      stroke="#a855f7"
-                      strokeWidth="11"
-                      strokeDasharray="11.3 276.5"
-                      strokeDashoffset="-255.4"
-                      className="ops-donut-slice"
-                    />
-                    {/* Disputed: 3.6% (9.7) */}
-                    <circle
-                      cx="60" cy="60" r="44"
-                      fill="none"
-                      stroke="#2563eb"
-                      strokeWidth="11"
-                      strokeDasharray="9.7 276.5"
-                      strokeDashoffset="-266.7"
-                      className="ops-donut-slice"
-                    />
+                    {(() => {
+                      let accumulated = 0;
+                      const circumference = 276.46;
+                      return donutBreakdown.map((item: any, idx: number) => {
+                        const count = parseInt(String(item.count || item.value || 0).replace(/,/g, ''), 10) || 0;
+                        if (count <= 0 || donutTotal <= 0) return null;
+                        const sliceLength = (count / donutTotal) * circumference;
+                        const offset = -accumulated;
+                        accumulated += sliceLength;
+                        return (
+                          <circle
+                            key={idx}
+                            cx="60" cy="60" r="44"
+                            fill="none"
+                            stroke={item.color || '#2563eb'}
+                            strokeWidth="11"
+                            strokeDasharray={`${sliceLength} ${circumference}`}
+                            strokeDashoffset={offset}
+                            className="ops-donut-slice"
+                          />
+                        );
+                      });
+                    })()}
                   </g>
 
                   {/* SVG Centered Text */}
@@ -567,7 +515,7 @@ const OperationsDashboard: React.FC = () => {
                     fontWeight="800"
                     fill="#0f172a"
                   >
-                    2,156
+                    {donutTotal.toLocaleString()}
                   </text>
                   <text
                     x="60"
@@ -586,36 +534,42 @@ const OperationsDashboard: React.FC = () => {
 
               {/* Right: Modern Structured Category Breakdown Rows */}
               <div className="ops-donut-legend-breakdown">
-                {donutBreakdown.map((item: any, idx: number) => (
-                  <div key={idx} className="ops-breakdown-card-row">
-                    <div className="ops-breakdown-row-top">
-                      <div className="ops-breakdown-lbl">
-                        <span className="ops-breakdown-dot" style={{ backgroundColor: item.color }} />
-                        <span className="ops-breakdown-name">{item.label}</span>
-                      </div>
-                      <div className="ops-breakdown-stat-group">
-                        <span className="ops-breakdown-count-pill" style={{ color: item.color, backgroundColor: item.bg }}>
-                          {item.count}
-                        </span>
-                        <span className="ops-breakdown-pct">{item.pct}</span>
-                      </div>
-                    </div>
-                    {/* Progress Bar beneath row */}
-                    <div className="ops-breakdown-track">
-                      <div
-                        className="ops-breakdown-fill"
-                        style={{ width: item.pct, backgroundColor: item.color }}
-                      />
-                    </div>
+                {donutBreakdown.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '24px 0', color: '#94a3b8', fontSize: '13px' }}>
+                    No breakdown data available
                   </div>
-                ))}
+                ) : (
+                  donutBreakdown.map((item: any, idx: number) => (
+                    <div key={idx} className="ops-breakdown-card-row">
+                      <div className="ops-breakdown-row-top">
+                        <div className="ops-breakdown-lbl">
+                          <span className="ops-breakdown-dot" style={{ backgroundColor: item.color }} />
+                          <span className="ops-breakdown-name">{item.label}</span>
+                        </div>
+                        <div className="ops-breakdown-stat-group">
+                          <span className="ops-breakdown-count-pill" style={{ color: item.color, backgroundColor: item.bg }}>
+                            {item.count}
+                          </span>
+                          <span className="ops-breakdown-pct">{item.pct}</span>
+                        </div>
+                      </div>
+                      {/* Progress Bar beneath row */}
+                      <div className="ops-breakdown-track">
+                        <div
+                          className="ops-breakdown-fill"
+                          style={{ width: item.pct, backgroundColor: item.color }}
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
             {/* Footer Insight Pill */}
             <div className="ops-donut-footer-insight">
               <span className="ops-donut-insight-dot" />
-              <span><strong>Completed transactions</strong> reach an overall success rate of <strong>74.1%</strong> this quarter.</span>
+              <span><strong>Transaction completion rate:</strong> <strong>{donutTotal > 0 ? (donutBreakdown.find((d: any) => d.label === 'Completed')?.pct || '0%') : '0%'}</strong> this quarter.</span>
             </div>
           </div>
         </div>
@@ -632,29 +586,35 @@ const OperationsDashboard: React.FC = () => {
               </a>
             </div>
             <div className="ops-alerts-body">
-              {Array.isArray(operationalAlerts) && operationalAlerts.map((alert, idx) => {
-                const title = typeof alert === 'string' ? alert : (alert.title || alert.message || alert.name || '');
-                const time = typeof alert === 'object' ? (alert.time || alert.timestamp || '') : '';
-                const desc = typeof alert === 'object' ? alert.desc : '';
-                const color = typeof alert === 'object' && alert.color
-                  ? alert.color
-                  : (idx === 0 ? 'red' : idx === 1 ? 'orange' : 'blue');
+              {operationalAlerts.length === 0 ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+                  No operational alerts found
+                </div>
+              ) : (
+                operationalAlerts.map((alert: any, idx: number) => {
+                  const title = typeof alert === 'string' ? alert : (alert.title || alert.message || alert.name || '');
+                  const time = typeof alert === 'object' ? (alert.time || alert.timestamp || '') : '';
+                  const desc = typeof alert === 'object' ? alert.desc : '';
+                  const color = typeof alert === 'object' && alert.color
+                    ? alert.color
+                    : (idx === 0 ? 'red' : idx === 1 ? 'orange' : 'blue');
 
-                return (
-                  <div key={alert?.id || idx} className="ops-alert-entry">
-                    <div className={`alert-bullet-ring ${color}`}>
-                      <div className="alert-bullet-core" />
-                    </div>
-                    <div className="alert-msg-wrap">
-                      <div className="alert-msg-title-line">
-                        <span className="alert-msg-bold">{title}</span>
-                        {time && <span className="alert-msg-time">{time}</span>}
+                  return (
+                    <div key={alert?.id || idx} className="ops-alert-entry">
+                      <div className={`alert-bullet-ring ${color}`}>
+                        <div className="alert-bullet-core" />
                       </div>
-                      {desc && <p className="alert-msg-hint">{desc}</p>}
+                      <div className="alert-msg-wrap">
+                        <div className="alert-msg-title-line">
+                          <span className="alert-msg-bold">{title}</span>
+                          {time && <span className="alert-msg-time">{time}</span>}
+                        </div>
+                        {desc && <p className="alert-msg-hint">{desc}</p>}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -686,18 +646,26 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(recentTrades) && recentTrades.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.tradeId}</td>
-                      <td>{item.company}</td>
-                      <td>{item.shareClass}</td>
-                      <td>{item.investor}</td>
-                      <td className="strong-col">{item.value}</td>
-                      <td>{renderBadge(item.status)}</td>
-                      <td>{item.date}</td>
+                  {recentTrades.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No recent trades found
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentTrades.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.tradeId}</td>
+                        <td>{item.company}</td>
+                        <td>{item.shareClass}</td>
+                        <td>{item.investor}</td>
+                        <td className="strong-col">{item.value}</td>
+                        <td>{renderBadge(item.status)}</td>
+                        <td>{item.date}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -727,9 +695,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Total Failed</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">28</span>
+                    <span className="ops-substat-num">{failedList.length}</span>
                     <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +133%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -739,9 +707,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Resolution Rate</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">78%</span>
+                    <span className="ops-substat-num">{opsData?.resolutionRate || '0%'}</span>
                     <span className="ops-substat-trend positive">
-                      <ArrowUpRight size={10} /> +12%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -760,15 +728,23 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(failedList) && failedList.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.txnId}</td>
-                      <td>{item.type}</td>
-                      <td className="strong-col">{item.amount}</td>
-                      <td style={{ color: '#dc2626', fontWeight: 600 }}>{item.reason}</td>
+                  {failedList.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No failed transactions found
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    failedList.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.txnId}</td>
+                        <td>{item.type}</td>
+                        <td className="strong-col">{item.amount}</td>
+                        <td style={{ color: '#dc2626', fontWeight: 600 }}>{item.reason}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -801,17 +777,25 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(recentTransfers) && recentTransfers.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.transferId}</td>
-                      <td>{item.from}</td>
-                      <td>{item.to}</td>
-                      <td className="strong-col">{item.shares}</td>
-                      <td>{renderBadge(item.status)}</td>
-                      <td>{item.date}</td>
+                  {recentTransfers.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No recent transfers found
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentTransfers.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.transferId}</td>
+                        <td>{item.from}</td>
+                        <td>{item.to}</td>
+                        <td className="strong-col">{item.shares}</td>
+                        <td>{renderBadge(item.status)}</td>
+                        <td>{item.date}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -841,9 +825,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Total Escrow Balance</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">₹ 12.8 Cr</span>
+                    <span className="ops-substat-num">{opsData?.escrowValue || opsData?.totalEscrowBalance || '₹ 0'}</span>
                     <span className="ops-substat-trend positive">
-                      <ArrowUpRight size={10} /> +25%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -853,9 +837,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">On Hold</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">₹ 2.4 Cr</span>
+                    <span className="ops-substat-num">{opsData?.onHoldBalance || '₹ 0'}</span>
                     <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +12%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -874,15 +858,23 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(escrowList) && escrowList.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.escrowId}</td>
-                      <td>{item.company}</td>
-                      <td className="strong-col">{item.balance}</td>
-                      <td>{renderBadge(item.status)}</td>
+                  {escrowList.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No escrow accounts found
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    escrowList.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.escrowId}</td>
+                        <td>{item.company}</td>
+                        <td className="strong-col">{item.balance}</td>
+                        <td>{renderBadge(item.status)}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -909,9 +901,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Pending Settlements</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">45</span>
+                    <span className="ops-substat-num">{settlementList.filter(s => s.status === 'Pending').length || opsData?.pendingSettlements || 0}</span>
                     <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +80%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -921,9 +913,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Avg. Settlement Time</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">1.6 Days</span>
+                    <span className="ops-substat-num">{opsData?.avgSettlementTime || '0 Days'}</span>
                     <span className="ops-substat-trend positive">
-                      <ArrowDownRight size={10} /> -20%
+                      <ArrowDownRight size={10} /> -0%
                     </span>
                   </div>
                 </div>
@@ -942,15 +934,23 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(settlementList) && settlementList.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.settlementId}</td>
-                      <td className="code-col">{item.tradeId}</td>
-                      <td className="strong-col">{item.amount}</td>
-                      <td>{renderBadge(item.status)}</td>
+                  {settlementList.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No settlements found
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    settlementList.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.settlementId}</td>
+                        <td className="code-col">{item.tradeId}</td>
+                        <td className="strong-col">{item.amount}</td>
+                        <td>{renderBadge(item.status)}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -980,9 +980,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Open Disputes</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">6</span>
+                    <span className="ops-substat-num">{disputeList.filter(d => d.status === 'Open' || d.status === 'Under Review').length || opsData?.openDisputes || 0}</span>
                     <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +50%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -995,9 +995,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Resolved This Quarter</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">12</span>
+                    <span className="ops-substat-num">{disputeList.filter(d => (d.status as string) === 'Resolved').length || opsData?.resolvedDisputes || 0}</span>
                     <span className="ops-substat-trend positive">
-                      <ArrowUpRight size={10} /> +33%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -1018,17 +1018,25 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(disputeList) && disputeList.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.disputeId}</td>
-                      <td className="code-col">{item.relatedTxn}</td>
-                      <td>{item.type}</td>
-                      <td>{item.raisedBy}</td>
-                      <td>{renderBadge(item.status)}</td>
-                      <td>{item.date}</td>
+                  {disputeList.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No disputes found
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    disputeList.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.disputeId}</td>
+                        <td className="code-col">{item.relatedTxn}</td>
+                        <td>{item.type}</td>
+                        <td>{item.raisedBy}</td>
+                        <td>{renderBadge(item.status)}</td>
+                        <td>{item.date}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1055,9 +1063,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Open Tickets</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">14</span>
+                    <span className="ops-substat-num">{ticketList.filter(t => t.status === 'Open' || t.status === 'In Progress').length || opsData?.openTickets || 0}</span>
                     <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +27%
+                      <ArrowUpRight size={10} /> +0%
                     </span>
                   </div>
                 </div>
@@ -1070,9 +1078,9 @@ const OperationsDashboard: React.FC = () => {
                 <div className="ops-substat-details">
                   <span className="ops-substat-title">Avg. Resolution Time</span>
                   <div className="ops-substat-value-line">
-                    <span className="ops-substat-num">1.8 Days</span>
+                    <span className="ops-substat-num">{opsData?.avgResolutionTime || '0 Days'}</span>
                     <span className="ops-substat-trend positive">
-                      <ArrowDownRight size={10} /> -30%
+                      <ArrowDownRight size={10} /> -0%
                     </span>
                   </div>
                 </div>
@@ -1093,21 +1101,29 @@ const OperationsDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.isArray(ticketList) && ticketList.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td className="code-col">{item.ticketId}</td>
-                      <td>{item.category}</td>
-                      <td>{item.raisedBy}</td>
-                      <td>
-                        <span className={`prio-pill ${(item.priority || "medium").toLowerCase()}`}>
-                          {item.priority}
-                        </span>
+                  {ticketList.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No support tickets found
                       </td>
-                      <td>{renderBadge(item.status)}</td>
-                      <td>{item.date}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    ticketList.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td className="code-col">{item.ticketId}</td>
+                        <td>{item.category}</td>
+                        <td>{item.raisedBy}</td>
+                        <td>
+                          <span className={`prio-pill ${(item.priority || "medium").toLowerCase()}`}>
+                            {item.priority}
+                          </span>
+                        </td>
+                        <td>{renderBadge(item.status)}</td>
+                        <td>{item.date}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

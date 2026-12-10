@@ -190,10 +190,6 @@ const OwnershipStatement = () => {
             </div>
           </div>
           <div className="os-header-right">
-            <div className="os-date">
-              <Clock size={14} color="#64748B" />
-              <span>As on {data?.asOfDate || '...'}</span>
-            </div>
             <button
               className="os-btn-primary"
               onClick={() => downloadPortfolioCsv('/portfolio/download/ownership-statement', 'ownership_statement.csv')}

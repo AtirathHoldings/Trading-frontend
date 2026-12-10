@@ -22,58 +22,86 @@ import Header from '../../components/Header';
 import { adminOperationsApi } from '../adminApi';
 import '../../adminstyle/operationstyle/SettlementMonitoring.css';
 
+interface SettlementStep {
+  step: string;
+  status: string; // 'Completed' | 'Pending' | 'Not Started'
+  date?: string;
+}
+
+interface SettlementCycle {
+  label?: string;
+  status?: string;
+  targetCutoff?: string;
+  slaWindow?: string;
+  description?: string;
+}
+
 interface SettlementItem {
-  id: number;
+  id: number | string;
   settlementId: string;
   tradeId: string;
   company: string;
   investor: string;
   shareClass: string;
   amount: string;
+  amountNum: number;
   settlementDate: string;
-  status: 'Settled' | 'Pending' | 'Failed' | 'On Hold' | 'Under Review';
+  expectedDate: string;
+  status: 'Settled' | 'Pending' | 'Failed' | 'On Hold' | 'Under Review' | '';
+  bank: string;
+  referenceNo: string;
+  createdBy: string;
+  createdAt: string;
+  steps: SettlementStep[];
+  paymentMode: string;
+  utrNo: string;
+  paymentDate: string;
+  amountReceived: string;
+  remarks: string;
+  attachments: number;
+  cycle: SettlementCycle | null;
 }
 
-const mockSettlements: SettlementItem[] = [
-  { id: 1, settlementId: 'SET-2026-801', tradeId: 'TRD-2026-901', company: 'Atirath Holdings', investor: 'Rajesh Kumar', shareClass: 'Equity - A', amount: '₹ 15,40,000', settlementDate: '24 Sep 2026', status: 'Settled' },
-  { id: 2, settlementId: 'SET-2026-802', tradeId: 'TRD-2026-902', company: 'Farm Vantara', investor: 'Sunrise Ventures', shareClass: 'Equity - B', amount: '₹ 42,00,000', settlementDate: '25 Sep 2026', status: 'Pending' },
-  { id: 3, settlementId: 'SET-2026-803', tradeId: 'TRD-2026-903', company: 'Atirath Technologies', investor: 'Priya Mehta', shareClass: 'Preference', amount: '₹ 8,90,000', settlementDate: '24 Sep 2026', status: 'Settled' },
-  { id: 4, settlementId: 'SET-2026-804', tradeId: 'TRD-2026-904', company: 'Atirath Traders', investor: 'Anand Verma', shareClass: 'Equity - C', amount: '₹ 22,50,000', settlementDate: '26 Sep 2026', status: 'Pending' },
-  { id: 5, settlementId: 'SET-2026-805', tradeId: 'TRD-2026-905', company: 'Sunrise Ventures', investor: 'Vikram Patel', shareClass: 'Equity - A', amount: '₹ 18,00,000', settlementDate: '23 Sep 2026', status: 'Failed' },
-  { id: 6, settlementId: 'SET-2026-806', tradeId: 'TRD-2026-906', company: 'Green Future Fund', investor: 'Sunita Reddy', shareClass: 'Equity - B', amount: '₹ 12,00,000', settlementDate: '24 Sep 2026', status: 'Settled' },
-  { id: 7, settlementId: 'SET-2026-807', tradeId: 'TRD-2026-907', company: 'Atirath Holdings', investor: 'Deepak Joshi', shareClass: 'Equity - A', amount: '₹ 35,00,000', settlementDate: '27 Sep 2026', status: 'On Hold' },
-  { id: 8, settlementId: 'SET-2026-808', tradeId: 'TRD-2026-908', company: 'Farm Vantara', investor: 'Rahul Singhania', shareClass: 'Equity - B', amount: '₹ 14,00,000', settlementDate: '28 Sep 2026', status: 'Under Review' }
-];
+// ---------- helpers ----------
+const toNum = (v: any): number => {
+  if (typeof v === 'number') return v;
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, ''));
+  return isNaN(n) ? 0 : n;
+};
+
+const fmt = (v: any): string => {
+  if (v === undefined || v === null || v === '') return '-';
+  if (typeof v === 'number') return v.toLocaleString('en-IN');
+  return String(v);
+};
+
+const niceMax = (v: number): number => {
+  if (v <= 0) return 4;
+  const step = Math.pow(10, Math.floor(Math.log10(v)));
+  return Math.ceil(v / step) * step;
+};
+
+const smoothPath = (pts: { x: number; y: number }[]): string =>
+  pts
+    .map((p, i) =>
+      i === 0
+        ? `M ${p.x} ${p.y}`
+        : `C ${(pts[i - 1].x + p.x) / 2} ${pts[i - 1].y}, ${(pts[i - 1].x + p.x) / 2} ${p.y}, ${p.x} ${p.y}`
+    )
+    .join(' ');
+
+const fmtCr = (v: number): string => (v >= 0.1 ? v.toFixed(1) : v.toFixed(2));
 
 const SettlementMonitoring: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'failed' | 'on-hold' | 'under-review'>('all');
   const [selectedSettlementId, setSelectedSettlementId] = useState<string>('');
   const [activeDetailsTab, setActiveDetailsTab] = useState<'details' | 'timeline' | 'related' | 'documents'>('details');
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
+  const [dateRange] = useState('');
 
-  const [settlementListState, setSettlementListState] = useState<SettlementItem[]>(mockSettlements);
-  const [upcomingSettlements, setUpcomingSettlements] = useState<any[]>(
-    mockSettlements.filter((s: SettlementItem) => s.status === 'Pending').slice(0, 4).map((s: SettlementItem) => ({
-      id: s.id,
-      settlementId: s.settlementId,
-      tradeId: s.tradeId,
-      company: s.company,
-      amount: s.amount,
-      expectedDate: s.settlementDate || 'Upcoming',
-      daysLeft: '1 day'
-    }))
-  );
-  const [failedSettlements, setFailedSettlements] = useState<any[]>(
-    mockSettlements.filter((s: SettlementItem) => s.status === 'Failed').slice(0, 4).map((s: SettlementItem) => ({
-      id: s.id,
-      settlementId: s.settlementId,
-      tradeId: s.tradeId,
-      company: s.company,
-      amount: s.amount,
-      reason: 'Validation failure',
-      action: 'Retry'
-    }))
-  );
+  const [settlementListState, setSettlementListState] = useState<SettlementItem[]>([]);
+  const [upcomingSettlements, setUpcomingSettlements] = useState<any[]>([]);
+  const [failedSettlements, setFailedSettlements] = useState<any[]>([]);
 
   const totalSettlements = settlementListState.length;
   const settledCount = settlementListState.filter(s => s.status === 'Settled').length;
@@ -82,50 +110,56 @@ const SettlementMonitoring: React.FC = () => {
   const onHoldCount = settlementListState.filter(s => s.status === 'On Hold').length;
   const reviewCount = settlementListState.filter(s => s.status === 'Under Review').length;
 
+  const settledVolume = settlementListState
+    .filter(s => s.status === 'Settled')
+    .reduce((sum, s) => sum + s.amountNum, 0);
+
+  const [apiKpis, setApiKpis] = useState<any[]>([]);
+
   // Top 5 KPI Metrics matching live data
   const kpiMetrics = [
     {
-      title: 'Total Trade Settlements',
-      val: String(totalSettlements),
-      trend: '+16%',
+      title: apiKpis[0]?.label || 'Total Trade Settlements',
+      val: apiKpis[0]?.value || String(totalSettlements),
+      trend: apiKpis[0]?.change || '',
       isPositive: true,
-      compare: 'vs last quarter',
+      compare: apiKpis[0]?.subtitle || '',
       icon: <Landmark size={18} strokeWidth={2.4} />,
       colorClass: 'teal'
     },
     {
-      title: 'Settled',
-      val: String(settledCount),
-      trend: '+16%',
+      title: apiKpis[1]?.label || 'Settled',
+      val: apiKpis[1]?.value || String(settledCount),
+      trend: apiKpis[1]?.change || '',
       isPositive: true,
-      compare: 'vs last quarter',
+      compare: apiKpis[1]?.subtitle || '',
       icon: <CheckCircle2 size={18} strokeWidth={2.4} />,
       colorClass: 'green'
     },
     {
-      title: 'Pending Settlement',
-      val: String(pendingCount),
-      trend: '+25%',
+      title: apiKpis[2]?.label || 'Pending Settlement',
+      val: apiKpis[2]?.value || String(pendingCount),
+      trend: apiKpis[2]?.change || '',
       isPositive: false,
-      compare: 'vs last quarter',
+      compare: apiKpis[2]?.subtitle || '',
       icon: <Clock size={18} strokeWidth={2.4} />,
       colorClass: 'orange'
     },
     {
-      title: 'Failed Settlements',
-      val: String(failedCount),
-      trend: '+133%',
+      title: apiKpis[3]?.label || 'Failed Settlements',
+      val: apiKpis[3]?.value || String(failedCount),
+      trend: apiKpis[3]?.change || '',
       isPositive: false,
-      compare: 'vs last quarter',
+      compare: apiKpis[3]?.subtitle || '',
       icon: <AlertTriangle size={18} strokeWidth={2.4} />,
       colorClass: 'red'
     },
     {
-      title: 'Avg. Settlement Time',
-      val: '1.6 Days',
-      trend: '-20%',
+      title: apiKpis[4]?.label || 'Settled Gross Volume',
+      val: apiKpis[4]?.value || `₹ ${settledVolume.toLocaleString('en-IN')}`,
+      trend: apiKpis[4]?.change || '',
       isPositive: true,
-      compare: 'vs last quarter',
+      compare: apiKpis[4]?.subtitle || '',
       icon: <Hourglass size={18} strokeWidth={2.4} />,
       colorClass: 'emerald'
     }
@@ -140,39 +174,103 @@ const SettlementMonitoring: React.FC = () => {
     { label: 'Under Review', count: reviewCount, pct: totalSettlements ? `${((reviewCount / totalSettlements) * 100).toFixed(1)}%` : '0%', color: '#2563eb', bg: '#dbeafe' }
   ];
 
+  // Monthly trend computed from live settlements (last 6 months present in data)
+  const monthly = (() => {
+    const map = new Map<string, { key: string; label: string; ts: number; count: number; value: number }>();
+    settlementListState.forEach(s => {
+      const d = new Date(s.settlementDate);
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
+          ts: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
+          count: 0,
+          value: 0
+        });
+      }
+      const m = map.get(key)!;
+      m.count += 1;
+      if (s.status === 'Settled') m.value += s.amountNum / 1e7; // ₹ Cr
+    });
+    return Array.from(map.values()).sort((a, b) => a.ts - b.ts).slice(-6);
+  })();
+
+  const valueAxisMax = niceMax(monthly.reduce((mx, m) => Math.max(mx, m.value), 0));
+  const countMax = Math.max(1, monthly.reduce((mx, m) => Math.max(mx, m.count), 0));
+  const trendPts = monthly.map((m, i) => ({ x: 45 + i * 58, y: 92 - (m.value / valueAxisMax) * 72 }));
+  const trendTotalValue = monthly.reduce((s, m) => s + m.value, 0);
+  const trendTotalCount = monthly.reduce((s, m) => s + m.count, 0);
+  const trendPeak = monthly.reduce<(typeof monthly)[number] | null>((b, m) => (!b || m.value > b.value ? m : b), null);
+  const trendGrowth =
+    monthly.length >= 2 && monthly[0].value > 0
+      ? ((monthly[monthly.length - 1].value - monthly[0].value) / monthly[0].value) * 100
+      : null;
+
   useEffect(() => {
     let isMounted = true;
     adminOperationsApi.getSettlementMonitoring(activeTab)
       .then((data: any) => {
         if (isMounted) {
+          if (Array.isArray(data?.kpis)) {
+            setApiKpis(data.kpis);
+          }
           const items = data?.settlements && Array.isArray(data.settlements) ? data.settlements : [];
           if (items.length > 0) {
-            const mapped = items.map((s: any, idx: number) => ({
-              id: s.id || s.number || idx + 1,
-              settlementId: s.settlementId || `SET-2026-80${idx + 1}`,
-              tradeId: s.tradeId || `TRD-2026-90${idx + 1}`,
-              company: s.company || 'Atirath Holdings',
-              investor: s.investor || 'Investor',
-              shareClass: s.shareClass || 'Equity - A',
-              amount: typeof s.amount === 'number' ? s.amount.toLocaleString('en-IN') : (s.amount || '0'),
-              settlementDate: s.settlementDate || '24 Sep 2026',
-              status: s.status || 'Settled'
-            }));
+            const mapped = items.map((s: any, idx: number) => {
+              const id = s.id ?? s.number ?? idx + 1;
+              return {
+                id,
+                settlementId: s.settlementId || String(id),
+                tradeId: s.tradeId || '-',
+                company: s.company || '-',
+                investor: s.investor || '-',
+                shareClass: s.shareClass || '-',
+                amount: typeof s.amount === 'number' ? s.amount.toLocaleString('en-IN') : (s.amount || '-'),
+                amountNum: toNum(s.amount),
+                settlementDate: s.settlementDate || '-',
+                expectedDate: s.expectedDate || s.settlementDate || '-',
+                status: s.status || '',
+                bank: s.bank || s.settlementBank || '-',
+                referenceNo: s.referenceNo || '-',
+                createdBy: s.createdBy || s.settledBy || '-',
+                createdAt: s.createdAt || s.createdOn || '-',
+                steps: Array.isArray(s.steps) ? s.steps : [],
+                paymentMode: s.paymentMode || '-',
+                utrNo: s.utrNo || '-',
+                paymentDate: s.paymentDate || '-',
+                amountReceived: s.amountReceived !== undefined && s.amountReceived !== null ? fmt(s.amountReceived) : '-',
+                remarks: s.remarks || '-',
+                attachments: Number(s.attachments ?? s.attachmentsCount ?? 0) || 0,
+                cycle: s.cycle || null
+              } as SettlementItem;
+            });
             setSettlementListState(mapped);
             if (data?.upcoming && Array.isArray(data.upcoming)) {
               setUpcomingSettlements(data.upcoming);
+            } else {
+              setUpcomingSettlements([]);
             }
             if (data?.failed && Array.isArray(data.failed)) {
               setFailedSettlements(data.failed);
+            } else {
+              setFailedSettlements([]);
             }
           } else {
-            setSettlementListState(mockSettlements);
+            setSettlementListState([]);
+            setUpcomingSettlements([]);
+            setFailedSettlements([]);
           }
         }
       })
       .catch((err) => {
-        console.warn('Backend fetch error, fallback to mock settlements:', err);
-        if (isMounted) setSettlementListState(mockSettlements);
+        console.warn('Backend fetch error:', err);
+        if (isMounted) {
+          setSettlementListState([]);
+          setUpcomingSettlements([]);
+          setFailedSettlements([]);
+        }
       });
     return () => { isMounted = false; };
   }, [activeTab]);
@@ -207,7 +305,16 @@ const SettlementMonitoring: React.FC = () => {
         return <span className="sm-status-pill on-hold">On Hold</span>;
       case 'Under Review':
         return <span className="sm-status-pill under-review">Under Review</span>;
+      default:
+        return null;
     }
+  };
+
+  const stepClass = (status: string) => {
+    const s = (status || '').toLowerCase();
+    if (s === 'completed' || s === 'done') return { icon: 'done', glyph: '✓', pill: 'completed' };
+    if (s === 'pending') return { icon: 'pending', glyph: '●', pill: 'pending' };
+    return { icon: 'inactive', glyph: '○', pill: 'not-started' };
   };
 
   return (
@@ -225,12 +332,12 @@ const SettlementMonitoring: React.FC = () => {
 
           <div className="sm-title-controls">
             <button className="sm-company-picker-btn">
-              <span>Atirath Holdings</span>
+              <span>All Companies</span>
               <ChevronDown size={12} color="#64748b" />
             </button>
             <div className="sm-date-range-badge">
               <Calendar size={13} color="#2563eb" />
-              <span>01 Apr 2026 - 30 Sep 2026</span>
+              <span>{dateRange || 'Select Date Range'}</span>
               <ChevronDown size={12} color="#64748b" />
             </div>
           </div>
@@ -250,11 +357,13 @@ const SettlementMonitoring: React.FC = () => {
                 </div>
               </div>
 
-              <div className={`sm-metric-bottom-trend ${kpi.isPositive ? 'positive' : 'negative'}`}>
-                {kpi.isPositive ? <TrendingUp size={11} strokeWidth={2.5} /> : <TrendingDown size={11} strokeWidth={2.5} />}
-                <span>{kpi.trend}</span>
-                <span className="comp-txt">{kpi.compare}</span>
-              </div>
+              {(kpi.trend || kpi.compare) && (
+                <div className={`sm-metric-bottom-trend ${kpi.isPositive ? 'positive' : 'negative'}`}>
+                  {kpi.trend && (kpi.isPositive ? <TrendingUp size={11} strokeWidth={2.5} /> : <TrendingDown size={11} strokeWidth={2.5} />)}
+                  {kpi.trend && <span>{kpi.trend}</span>}
+                  {kpi.compare && <span className="comp-txt">{kpi.compare}</span>}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -278,7 +387,7 @@ const SettlementMonitoring: React.FC = () => {
                     </div>
                   </div>
                   <div className="sm-chart-header-controls">
-                    <span className="sm-chart-count-badge">6 Months</span>
+                    <span className="sm-chart-count-badge">{monthly.length} {monthly.length === 1 ? 'Month' : 'Months'}</span>
                   </div>
                 </div>
 
@@ -309,117 +418,98 @@ const SettlementMonitoring: React.FC = () => {
                       </linearGradient>
                     </defs>
 
-                    {/* Y-axis guidelines */}
-                    <line x1="28" y1="20" x2="350" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="23" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">20</text>
-
-                    <line x1="28" y1="38" x2="350" y2="38" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="41" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">15</text>
-
-                    <line x1="28" y1="56" x2="350" y2="56" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="59" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">10</text>
-
-                    <line x1="28" y1="74" x2="350" y2="74" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="24" y="77" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">5</text>
-
-                    <line x1="28" y1="92" x2="350" y2="92" stroke="#e2e8f0" strokeWidth="1" />
-                    <text x="24" y="94.5" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">0</text>
+                    {/* Y-axis guidelines (scaled from live data) */}
+                    {[4, 3, 2, 1, 0].map(step => {
+                      const y = 92 - (step / 4) * 72;
+                      return (
+                        <g key={step}>
+                          <line
+                            x1="28" y1={y} x2="350" y2={y}
+                            stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
+                            strokeWidth={step === 0 ? 1 : undefined}
+                            strokeDasharray={step === 0 ? undefined : '3 3'}
+                          />
+                          <text x="24" y={y + 3} fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">
+                            {Number(((valueAxisMax * step) / 4).toFixed(2))}
+                          </text>
+                        </g>
+                      );
+                    })}
 
                     {/* Y-axis rotated unit label */}
                     <text x="8" y="56" fontSize="7" fill="#64748b" transform="rotate(-90 8,56)" textAnchor="middle" fontWeight="600">
                       Value (₹ Cr)
                     </text>
 
-                    {/* 6 Monthly Settlement Volume Column Bars */}
-                    {/* Apr 2026: 15 txns */}
-                    <rect x="36" y="72" width="18" height="20" rx="3.5" fill="url(#smBarGrad)" />
-                    {/* May 2026: 20 txns */}
-                    <rect x="94" y="64" width="18" height="28" rx="3.5" fill="url(#smBarGrad)" />
-                    {/* Jun 2026: 26 txns */}
-                    <rect x="152" y="55" width="18" height="37" rx="3.5" fill="url(#smBarGrad)" />
-                    {/* Jul 2026: 34 txns */}
-                    <rect x="210" y="44" width="18" height="48" rx="3.5" fill="url(#smBarGrad)" />
-                    {/* Aug 2026: 42 txns */}
-                    <rect x="268" y="32" width="18" height="60" rx="3.5" fill="url(#smBarGrad)" />
-                    {/* Sep 2026: 48 txns */}
-                    <rect x="326" y="24" width="18" height="68" rx="3.5" fill="url(#smBarGrad)" />
+                    {monthly.length === 0 ? (
+                      <text x="190" y="58" fontSize="9" fill="#94a3b8" textAnchor="middle" fontWeight="500">
+                        No trend data available
+                      </text>
+                    ) : (
+                      <>
+                        {/* Monthly settlement count bars */}
+                        {monthly.map((m, i) => {
+                          const h = (m.count / countMax) * 72;
+                          return <rect key={m.key} x={trendPts[i].x - 9} y={92 - h} width="18" height={h} rx="3.5" fill="url(#smBarGrad)" />;
+                        })}
 
-                    {/* Soft Gradient Area Fill under the Trend Curve */}
-                    <path
-                      d="M 45 78 C 74 76, 74 72, 103 72 C 132 72, 132 65, 161 65 C 190 65, 190 52, 219 52 C 248 52, 248 36, 277 36 C 306 36, 306 32, 335 32 L 335 92 L 45 92 Z"
-                      fill="url(#smTrendGrad)"
-                    />
+                        {monthly.length >= 2 && (
+                          <>
+                            <path
+                              d={`${smoothPath(trendPts)} L ${trendPts[trendPts.length - 1].x} 92 L ${trendPts[0].x} 92 Z`}
+                              fill="url(#smTrendGrad)"
+                            />
+                            <path
+                              d={smoothPath(trendPts)}
+                              fill="none"
+                              stroke="#2563eb"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                            />
+                          </>
+                        )}
 
-                    {/* Smooth Spline Trend Line (Settled Value in ₹ Cr) */}
-                    <path
-                      d="M 45 78 C 74 76, 74 72, 103 72 C 132 72, 132 65, 161 65 C 190 65, 190 52, 219 52 C 248 52, 248 36, 277 36 C 306 36, 306 32, 335 32"
-                      fill="none"
-                      stroke="#2563eb"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                    />
-
-                    {/* Value Labels Above Dots */}
-                    <text x="45" y="70" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹3.8</text>
-                    <text x="103" y="64" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹5.4</text>
-                    <text x="161" y="57" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹7.2</text>
-                    <text x="219" y="44" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹10.1</text>
-                    <text x="277" y="28" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹13.8</text>
-                    <text x="335" y="24" fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹14.5</text>
-
-                    {/* Glowing Data Point Rings */}
-                    <circle cx="45" cy="78" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="45" cy="78" r="1.8" fill="#2563eb" />
-
-                    <circle cx="103" cy="72" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="103" cy="72" r="1.8" fill="#2563eb" />
-
-                    <circle cx="161" cy="65" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="161" cy="65" r="1.8" fill="#2563eb" />
-
-                    <circle cx="219" cy="52" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="219" cy="52" r="1.8" fill="#2563eb" />
-
-                    <circle cx="277" cy="36" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="277" cy="36" r="1.8" fill="#2563eb" />
-
-                    <circle cx="335" cy="32" r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
-                    <circle cx="335" cy="32" r="1.8" fill="#2563eb" />
-
-                    {/* Exact 6 Month X-axis Labels (Apr to Sep) */}
-                    <text x="45" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Apr 2026</text>
-                    <text x="103" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">May 2026</text>
-                    <text x="161" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jun 2026</text>
-                    <text x="219" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jul 2026</text>
-                    <text x="277" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Aug 2026</text>
-                    <text x="335" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Sep 2026</text>
+                        {monthly.map((m, i) => (
+                          <g key={`pt-${m.key}`}>
+                            <text x={trendPts[i].x} y={trendPts[i].y - 8} fontSize="7.5" fontWeight="700" fill="#1e3a8a" textAnchor="middle">₹{fmtCr(m.value)}</text>
+                            <circle cx={trendPts[i].x} cy={trendPts[i].y} r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
+                            <circle cx={trendPts[i].x} cy={trendPts[i].y} r="1.8" fill="#2563eb" />
+                            <text x={trendPts[i].x} y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">{m.label}</text>
+                          </g>
+                        ))}
+                      </>
+                    )}
                   </svg>
                 </div>
 
-                {/* Micro Metric Stat Summary Strip to utilize vertical space */}
+                {/* Micro Metric Stat Summary Strip */}
                 <div className="sm-trend-stats-strip">
                   <div className="sm-trend-stat-chip">
                     <span className="chip-label">Total Value:</span>
-                    <span className="chip-val">₹54.8 Cr</span>
+                    <span className="chip-val">₹{fmtCr(trendTotalValue)} Cr</span>
                   </div>
                   <div className="sm-trend-stat-chip">
                     <span className="chip-label">Settlements:</span>
-                    <span className="chip-val">185 Txns</span>
+                    <span className="chip-val">{trendTotalCount} Txns</span>
                   </div>
                   <div className="sm-trend-stat-chip">
                     <span className="chip-label">Peak Month:</span>
-                    <span className="chip-val highlight">Sep (₹14.5 Cr)</span>
+                    <span className="chip-val highlight">{trendPeak ? `${trendPeak.label} (₹${fmtCr(trendPeak.value)} Cr)` : '-'}</span>
                   </div>
                 </div>
 
                 {/* Footer Insight Pill matching right Donut Card */}
                 <div className="sm-donut-footer-insight">
                   <span className="sm-donut-insight-dot" />
-                  <span><strong>Settlement volume</strong> surged <strong>+281%</strong> over the 6-month cycle, peaking at <strong>₹14.5 Cr</strong> in September.</span>
+                  {trendGrowth === null || !trendPeak ? (
+                    <span>Not enough monthly data to show a trend yet.</span>
+                  ) : (
+                    <span><strong>Settlement volume</strong> changed <strong>{trendGrowth >= 0 ? '+' : ''}{trendGrowth.toFixed(1)}%</strong> over the period, peaking at <strong>₹{fmtCr(trendPeak.value)} Cr</strong> in {trendPeak.label}.</span>
+                  )}
                 </div>
               </div>
 
-              {/* Right Chart: Donut Chart matching 1st image design */}
+              {/* Right Chart: Donut Chart */}
               <div className="sm-chart-card">
                 <div className="sm-chart-card-header">
                   <div className="sm-chart-card-title-wrap">
@@ -431,7 +521,7 @@ const SettlementMonitoring: React.FC = () => {
                       <p className="sm-chart-card-subtitle">Distribution across active settlement workflows</p>
                     </div>
                   </div>
-                  <span className="sm-chart-count-badge">1,156 Total</span>
+                  <span className="sm-chart-count-badge">{totalSettlements.toLocaleString('en-IN')} Total</span>
                 </div>
 
                 <div className="sm-donut-layout">
@@ -440,56 +530,31 @@ const SettlementMonitoring: React.FC = () => {
                     <svg viewBox="0 0 120 120">
                       <g transform="rotate(-90 60 60)">
                         <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {/* Settled: 84.9% (234.7) #10b981 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#10b981"
-                          strokeWidth="11"
-                          strokeDasharray="234.7 276.5"
-                          strokeDashoffset="0"
-                          className="sm-donut-slice"
-                        />
-                        {/* Pending: 9.4% (26.0) #f59e0b */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#f59e0b"
-                          strokeWidth="11"
-                          strokeDasharray="26.0 276.5"
-                          strokeDashoffset="-234.7"
-                          className="sm-donut-slice"
-                        />
-                        {/* Failed: 2.4% (6.6) #ef4444 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#ef4444"
-                          strokeWidth="11"
-                          strokeDasharray="6.6 276.5"
-                          strokeDashoffset="-260.7"
-                          className="sm-donut-slice"
-                        />
-                        {/* On Hold: 2.1% (5.8) #a855f7 */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#a855f7"
-                          strokeWidth="11"
-                          strokeDasharray="5.8 276.5"
-                          strokeDashoffset="-267.3"
-                          className="sm-donut-slice"
-                        />
-                        {/* Under Review: 1.2% (3.3) #2563eb */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#2563eb"
-                          strokeWidth="11"
-                          strokeDasharray="3.3 276.5"
-                          strokeDashoffset="-273.1"
-                          className="sm-donut-slice"
-                        />
+                        {totalSettlements === 0 ? (
+                          <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="11" />
+                        ) : (
+                          (() => {
+                            let offset = 0;
+                            const circumference = 276.5;
+                            return donutBreakdown.map((item, idx) => {
+                              const dash = (item.count / totalSettlements) * circumference;
+                              const currentOffset = offset;
+                              offset -= dash;
+                              return (
+                                <circle
+                                  key={idx}
+                                  cx="60" cy="60" r="44"
+                                  fill="none"
+                                  stroke={item.color}
+                                  strokeWidth="11"
+                                  strokeDasharray={`${dash} ${circumference}`}
+                                  strokeDashoffset={currentOffset}
+                                  className="sm-donut-slice"
+                                />
+                              );
+                            });
+                          })()
+                        )}
                       </g>
 
                       {/* SVG Centered Text */}
@@ -502,7 +567,7 @@ const SettlementMonitoring: React.FC = () => {
                         fontWeight="800"
                         fill="#0f172a"
                       >
-                        1,156
+                        {totalSettlements}
                       </text>
                       <text
                         x="60"
@@ -519,7 +584,7 @@ const SettlementMonitoring: React.FC = () => {
                     </svg>
                   </div>
 
-                  {/* Right: Modern Structured Category Breakdown Rows */}
+                  {/* Right: Category Breakdown Rows */}
                   <div className="sm-donut-legend-breakdown">
                     {donutBreakdown.map((item, idx) => (
                       <div key={idx} className="sm-breakdown-card-row">
@@ -535,7 +600,6 @@ const SettlementMonitoring: React.FC = () => {
                             <span className="sm-breakdown-pct">{item.pct}</span>
                           </div>
                         </div>
-                        {/* Visual Progress Bar beneath row */}
                         <div className="sm-breakdown-track">
                           <div
                             className="sm-breakdown-fill"
@@ -550,7 +614,11 @@ const SettlementMonitoring: React.FC = () => {
                 {/* Footer Insight Pill */}
                 <div className="sm-donut-footer-insight">
                   <span className="sm-donut-insight-dot" />
-                  <span><strong>Settled</strong> accounts for <strong>84.9%</strong> of all quarterly settlements.</span>
+                  {totalSettlements === 0 ? (
+                    <span>No settlements to analyse yet.</span>
+                  ) : (
+                    <span><strong>Settled</strong> accounts for <strong>{((settledCount / totalSettlements) * 100).toFixed(1)}%</strong> of all settlements.</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -642,53 +710,55 @@ const SettlementMonitoring: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {settlementListState.map(item => (
-                      <tr
-                        key={item.id}
-                        className={isDetailsOpen && selectedSettlementId === item.settlementId ? 'selected-row' : ''}
-                        onClick={() => handleSelectRow(item.settlementId)}
-                      >
-                        <td>{item.id}</td>
-                        <td
-                          className="sm-code-col"
-                          style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectRow(item.settlementId);
-                          }}
-                        >
-                          {item.settlementId}
-                        </td>
-                        <td className="sm-code-col">{item.tradeId}</td>
-                        <td>{item.company}</td>
-                        <td>{item.investor}</td>
-                        <td>{item.shareClass}</td>
-                        <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
-                        <td>{item.settlementDate}</td>
-                        <td>{renderStatusBadge(item.status)}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button className="sm-action-dots-btn">
-                            <MoreVertical size={13} />
-                          </button>
+                    {settlementListState.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          No settlements found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      settlementListState.map(item => (
+                        <tr
+                          key={item.id}
+                          className={isDetailsOpen && selectedSettlementId === item.settlementId ? 'selected-row' : ''}
+                          onClick={() => handleSelectRow(item.settlementId)}
+                        >
+                          <td>{item.id}</td>
+                          <td
+                            className="sm-code-col"
+                            style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectRow(item.settlementId);
+                            }}
+                          >
+                            {item.settlementId}
+                          </td>
+                          <td className="sm-code-col">{item.tradeId}</td>
+                          <td>{item.company}</td>
+                          <td>{item.investor}</td>
+                          <td>{item.shareClass}</td>
+                          <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
+                          <td>{item.settlementDate}</td>
+                          <td>{renderStatusBadge(item.status)}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button className="sm-action-dots-btn">
+                              <MoreVertical size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Pagination */}
               <div className="sm-pagination-bar">
-                <span>Showing 1 to 10 of 1,156 settlements</span>
+                <span>Showing {settlementListState.length === 0 ? 0 : 1} to {settlementListState.length} of {totalSettlements} settlements</span>
                 <div className="sm-page-controls">
                   <button className="sm-page-btn"><ChevronLeft size={11} /></button>
                   <button className="sm-page-btn active">1</button>
-                  <button className="sm-page-btn">2</button>
-                  <button className="sm-page-btn">3</button>
-                  <button className="sm-page-btn">4</button>
-                  <button className="sm-page-btn">5</button>
-                  <span style={{ margin: '0 2px' }}>...</span>
-                  <button className="sm-page-btn">116</button>
                   <button className="sm-page-btn"><ChevronRight size={11} /></button>
                   <select className="sm-page-size-select">
                     <option>10 / page</option>
@@ -726,17 +796,25 @@ const SettlementMonitoring: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {upcomingSettlements.map(row => (
-                      <tr key={row.id}>
-                        <td>{row.id}</td>
-                        <td className="sm-code-col">{row.settlementId}</td>
-                        <td className="sm-code-col">{row.tradeId}</td>
-                        <td>{row.company}</td>
-                        <td>{row.amount}</td>
-                        <td>{row.expectedDate}</td>
-                        <td className="sm-days-left-red">{row.daysLeft}</td>
+                    {upcomingSettlements.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                          No upcoming settlements
+                        </td>
                       </tr>
-                    ))}
+                    ) : (
+                      upcomingSettlements.map(row => (
+                        <tr key={row.id}>
+                          <td>{row.id}</td>
+                          <td className="sm-code-col">{row.settlementId}</td>
+                          <td className="sm-code-col">{row.tradeId}</td>
+                          <td>{row.company}</td>
+                          <td>{row.amount}</td>
+                          <td>{row.expectedDate}</td>
+                          <td className="sm-days-left-red">{row.daysLeft}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -766,17 +844,25 @@ const SettlementMonitoring: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {failedSettlements.map(row => (
-                      <tr key={row.id}>
-                        <td>{row.id}</td>
-                        <td className="sm-code-col">{row.settlementId}</td>
-                        <td className="sm-code-col">{row.tradeId}</td>
-                        <td>{row.company}</td>
-                        <td>{row.amount}</td>
-                        <td className="sm-reason-red">{row.reason}</td>
-                        <td>{row.date}</td>
+                    {failedSettlements.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                          No failed settlements
+                        </td>
                       </tr>
-                    ))}
+                    ) : (
+                      failedSettlements.map(row => (
+                        <tr key={row.id}>
+                          <td>{row.id}</td>
+                          <td className="sm-code-col">{row.settlementId}</td>
+                          <td className="sm-code-col">{row.tradeId}</td>
+                          <td>{row.company}</td>
+                          <td>{row.amount}</td>
+                          <td className="sm-reason-red">{row.reason}</td>
+                          <td>{row.date}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -807,7 +893,7 @@ const SettlementMonitoring: React.FC = () => {
                   <div>
                     <div className="sm-settlement-id-title">{selectedSettlement.settlementId}</div>
                     <div className="sm-settlement-type-subtitle">Trade Settlement • {selectedSettlement.company}</div>
-                    <div className="sm-created-time-text">Created on {selectedSettlement.settlementDate}, 10:15 AM</div>
+                    <div className="sm-created-time-text">Created on {selectedSettlement.createdAt !== '-' ? selectedSettlement.createdAt : selectedSettlement.settlementDate}</div>
                   </div>
                 </div>
                 {renderStatusBadge(selectedSettlement.status)}
@@ -881,7 +967,7 @@ const SettlementMonitoring: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Expected Date</td>
-                      <td className="value-td">{selectedSettlement.settlementDate}</td>
+                      <td className="value-td">{selectedSettlement.expectedDate}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Status</td>
@@ -891,19 +977,19 @@ const SettlementMonitoring: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Settlement Bank</td>
-                      <td className="value-td">HDFC Bank</td>
+                      <td className="value-td">{selectedSettlement.bank}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Reference No</td>
-                      <td className="value-td" style={{ wordBreak: 'break-all' }}>HDFCTST123456</td>
+                      <td className="value-td" style={{ wordBreak: 'break-all' }}>{selectedSettlement.referenceNo}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Created By</td>
-                      <td className="value-td">Rakesh Kumar</td>
+                      <td className="value-td">{selectedSettlement.createdBy}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Created On</td>
-                      <td className="value-td">28 Sep 2026, 10:15 AM</td>
+                      <td className="value-td">{selectedSettlement.createdAt}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -915,46 +1001,29 @@ const SettlementMonitoring: React.FC = () => {
                 </div>
 
                 <div className="sm-steps-timeline">
-                  <div className="sm-step-row">
-                    <div className="sm-step-left">
-                      <div className="sm-step-icon done">✓</div>
-                      <span className="sm-step-title">Trade Confirmation</span>
+                  {selectedSettlement.steps.length === 0 ? (
+                    <div className="sm-step-row">
+                      <div className="sm-step-left">
+                        <span className="sm-step-title">No settlement steps available</span>
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span className="sm-step-status-pill completed">Completed</span>
-                      <span className="sm-step-time">(28 Sep, 10:15 AM)</span>
-                    </div>
-                  </div>
-
-                  <div className="sm-step-row">
-                    <div className="sm-step-left">
-                      <div className="sm-step-icon pending">●</div>
-                      <span className="sm-step-title">Payment Received</span>
-                    </div>
-                    <span className="sm-step-status-pill pending">Pending</span>
-                  </div>
-
-                  <div className="sm-step-row">
-                    <div className="sm-step-left">
-                      <div className="sm-step-icon inactive">○</div>
-                      <span className="sm-step-title">Shares Transfer</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span className="sm-step-status-pill not-started">Not Started</span>
-                      <span className="sm-step-time">-</span>
-                    </div>
-                  </div>
-
-                  <div className="sm-step-row">
-                    <div className="sm-step-left">
-                      <div className="sm-step-icon inactive">○</div>
-                      <span className="sm-step-title">Settlement Complete</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span className="sm-step-status-pill not-started">Not Started</span>
-                      <span className="sm-step-time">-</span>
-                    </div>
-                  </div>
+                  ) : (
+                    selectedSettlement.steps.map((st, i) => {
+                      const c = stepClass(st.status);
+                      return (
+                        <div className="sm-step-row" key={i}>
+                          <div className="sm-step-left">
+                            <div className={`sm-step-icon ${c.icon}`}>{c.glyph}</div>
+                            <span className="sm-step-title">{st.step}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center' }}>
+                            <span className={`sm-step-status-pill ${c.pill}`}>{st.status}</span>
+                            {st.date && <span className="sm-step-time">({st.date})</span>}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
 
                 {/* Section 3: Payment Information */}
@@ -967,23 +1036,23 @@ const SettlementMonitoring: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">Payment Mode</td>
-                      <td className="value-td">NEFT</td>
+                      <td className="value-td">{selectedSettlement.paymentMode}</td>
                     </tr>
                     <tr>
                       <td className="label-td">UTR No</td>
-                      <td className="value-td">-</td>
+                      <td className="value-td">{selectedSettlement.utrNo}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Payment Date</td>
-                      <td className="value-td">-</td>
+                      <td className="value-td">{selectedSettlement.paymentDate}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Amount Received (₹)</td>
-                      <td className="value-td">0</td>
+                      <td className="value-td">{selectedSettlement.amountReceived}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Expected Amount (₹)</td>
-                      <td className="value-td">18,50,000</td>
+                      <td className="value-td">{selectedSettlement.amount}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -998,42 +1067,52 @@ const SettlementMonitoring: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">Remarks</td>
-                      <td className="value-td">-</td>
+                      <td className="value-td">{selectedSettlement.remarks}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Attachments</td>
                       <td className="value-td">
-                        <span>2 Files</span>
-                        <span style={{ color: '#2563eb', textDecoration: 'underline', marginLeft: '8px', cursor: 'pointer' }}>View</span>
+                        {selectedSettlement.attachments > 0 ? (
+                          <>
+                            <span>{selectedSettlement.attachments} {selectedSettlement.attachments === 1 ? 'File' : 'Files'}</span>
+                            <span style={{ color: '#2563eb', textDecoration: 'underline', marginLeft: '8px', cursor: 'pointer' }}>View</span>
+                          </>
+                        ) : (
+                          '-'
+                        )}
                       </td>
                     </tr>
                   </tbody>
                 </table>
 
-                {/* Settlement Cycle (T+1) Card matching second image */}
-                <div className="sm-settlement-cycle-card">
-                  <div className="sm-cycle-card-header">
-                    <div className="sm-cycle-header-left">
-                      <Clock size={13} color="#2563eb" />
-                      <span className="sm-cycle-title">Settlement Cycle (T+1)</span>
+                {/* Settlement Cycle Card (only when backend provides it) */}
+                {selectedSettlement.cycle && (
+                  <div className="sm-settlement-cycle-card">
+                    <div className="sm-cycle-card-header">
+                      <div className="sm-cycle-header-left">
+                        <Clock size={13} color="#2563eb" />
+                        <span className="sm-cycle-title">{selectedSettlement.cycle.label || 'Settlement Cycle'}</span>
+                      </div>
+                      {selectedSettlement.cycle.status && (
+                        <span className="sm-cycle-on-track-badge">{selectedSettlement.cycle.status}</span>
+                      )}
                     </div>
-                    <span className="sm-cycle-on-track-badge">On Track</span>
+                    <div className="sm-cycle-dashed-divider" />
+                    <div className="sm-cycle-grid">
+                      <div className="sm-cycle-col">
+                        <span className="sm-cycle-label">Target Cutoff</span>
+                        <span className="sm-cycle-val">{fmt(selectedSettlement.cycle.targetCutoff)}</span>
+                      </div>
+                      <div className="sm-cycle-col">
+                        <span className="sm-cycle-label">SLA Window</span>
+                        <span className="sm-cycle-val highlight">{fmt(selectedSettlement.cycle.slaWindow)}</span>
+                      </div>
+                    </div>
+                    {selectedSettlement.cycle.description && (
+                      <p className="sm-cycle-desc">{selectedSettlement.cycle.description}</p>
+                    )}
                   </div>
-                  <div className="sm-cycle-dashed-divider" />
-                  <div className="sm-cycle-grid">
-                    <div className="sm-cycle-col">
-                      <span className="sm-cycle-label">Target Cutoff</span>
-                      <span className="sm-cycle-val">28 Sep 2026, 03:30 PM</span>
-                    </div>
-                    <div className="sm-cycle-col">
-                      <span className="sm-cycle-label">SLA Window</span>
-                      <span className="sm-cycle-val highlight">4h 15m remaining</span>
-                    </div>
-                  </div>
-                  <p className="sm-cycle-desc">
-                    Automated share allocation triggers upon final RTGS/NEFT settlement confirmation.
-                  </p>
-                </div>
+                )}
               </div>
 
               {/* Bottom Actions Footer */}

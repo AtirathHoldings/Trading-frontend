@@ -617,37 +617,45 @@ const CompanyReports: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredReports.map((item, idx) => (
-                    <tr key={item.id}>
-                      <td style={{ color: '#64748b' }}>{idx + 1}</td>
-                      <td className="crp-report-name">{item.name}</td>
-                      <td className="crp-cat-pill">{item.category}</td>
-                      <td className="crp-desc-text" title={item.description}>{item.description}</td>
-                      <td style={{ color: '#475569' }}>{item.lastGenerated}</td>
-                      <td>
-                        <div className="crp-format-pills">
-                          {item.formats.includes('PDF') && (
-                            <button 
-                              className="crp-fmt-badge pdf" 
-                              type="button"
-                              onClick={() => showToast(`Downloading ${item.name} in PDF format...`)}
-                            >
-                              PDF
-                            </button>
-                          )}
-                          {item.formats.includes('Excel') && (
-                            <button 
-                              className="crp-fmt-badge excel" 
-                              type="button"
-                              onClick={() => showToast(`Downloading ${item.name} in Excel format...`)}
-                            >
-                              Excel
-                            </button>
-                          )}
-                        </div>
+                  {filteredReports.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No reports found
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredReports.map((item, idx) => (
+                      <tr key={item.id}>
+                        <td style={{ color: '#64748b' }}>{idx + 1}</td>
+                        <td className="crp-report-name">{item.name}</td>
+                        <td className="crp-cat-pill">{item.category}</td>
+                        <td className="crp-desc-text" title={item.description}>{item.description}</td>
+                        <td style={{ color: '#475569' }}>{item.lastGenerated}</td>
+                        <td>
+                          <div className="crp-format-pills">
+                            {item.formats.includes('PDF') && (
+                              <button 
+                                className="crp-fmt-badge pdf" 
+                                type="button"
+                                onClick={() => showToast(`Downloading ${item.name} in PDF format...`)}
+                              >
+                                PDF
+                              </button>
+                            )}
+                            {item.formats.includes('Excel') && (
+                              <button 
+                                className="crp-fmt-badge excel" 
+                                type="button"
+                                onClick={() => showToast(`Downloading ${item.name} in Excel format...`)}
+                              >
+                                Excel
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -655,7 +663,7 @@ const CompanyReports: React.FC = () => {
             {/* Table Footer */}
             <div className="crp-table-footer">
               <div>
-                Showing 1 to {filteredReports.length} of {filteredReports.length} reports
+                Showing {filteredReports.length === 0 ? 0 : 1} to {filteredReports.length} of {reportsList.length} reports
               </div>
 
               <div className="crp-pagination-controls">

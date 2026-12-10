@@ -108,8 +108,8 @@ const formatNumber = formatIndianNumber;
 export default function MarketAndChart({ setActiveTab, companyId, symbol, companyOverview }: MarketAndChartProps) {
   const location = useLocation();
 
-  const targetCompanyId = companyId || Number(location.state?.companyId) || 3;
-  const targetSymbolProp = symbol || location.state?.symbol || 'ATG-H';
+  const targetCompanyId = companyId || Number(location.state?.companyId) || 0;
+  const targetSymbolProp = symbol || location.state?.symbol || '';
 
   // API State (100% Real Backend Data)
   const [companyState, setCompanyState] = useState<CompanyDetailsData | null>(companyOverview || null);
@@ -202,7 +202,7 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
       }
 
       // Fetch live orderbook depth for resolved company symbol
-      const resolvedSymbol = compData?.symbol || targetSymbolProp || 'ATG-H';
+      const resolvedSymbol = compData?.symbol || targetSymbolProp || '';
       let obFound = false;
       try {
         const termRes = await marketFetch(`/trade/terminal/${encodeURIComponent(resolvedSymbol)}`);
@@ -637,10 +637,7 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
     <div className="mc-container">
       {/* Top KPI Row */}
       <div className="mc-kpi-grid">
-        <div className="mc-kpi-card has-icon">
-          <div className="kpi-icon-wrapper green-bg">
-            <CustomChartIcon />
-          </div>
+        <div className="mc-kpi-card">
           <div className="mc-kpi-info">
             <span className="mc-kpi-label">Current Price</span>
             <span className="mc-kpi-val">{formatCurrency(company.currentPrice)}</span>
@@ -833,6 +830,7 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
                 background: '#080E24'
               },
               theme: { mode: 'dark' },
+              dataLabels: { enabled: false },
               stroke: currentConfig.stroke as any,
               plotOptions: {
                 candlestick: {
@@ -865,7 +863,8 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
               colors: currentConfig.colors,
               tooltip: {
                 theme: 'dark',
-                shared: true,
+                shared: currentConfig.chartType !== 'bar',
+                intersect: false,
                 x: { format: 'dd MMM yyyy, HH:mm' },
                 y: {
                   formatter: (val: number) => (val !== undefined && val !== null ? `₹ ${val.toFixed(2)}` : '')
@@ -1282,6 +1281,7 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
                     background: '#080E24'
                   },
                   theme: { mode: 'dark' },
+                  dataLabels: { enabled: false },
                   stroke: currentConfig.stroke as any,
                   plotOptions: {
                     candlestick: {
@@ -1314,7 +1314,8 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
                   colors: currentConfig.colors,
                   tooltip: {
                     theme: 'dark',
-                    shared: true,
+                    shared: currentConfig.chartType !== 'bar',
+                    intersect: false,
                     x: { format: 'dd MMM yyyy, HH:mm' },
                     y: {
                       formatter: (val: number) => (val !== undefined && val !== null ? `₹ ${val.toFixed(2)}` : '')

@@ -265,19 +265,6 @@ const Notifications: React.FC = () => {
         )}
 
         {/* Date */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            marginBottom: '8px',
-          }}
-        >
-          <div style={{ fontSize: '13px', color: '#64748b' }}>
-            {data?.asOfFormatted ?? 'Live'}
-          </div>
-        </div>
-
         {/* Page Header */}
         <div className="t-header notif-header">
           <div>
@@ -527,98 +514,17 @@ const Notifications: React.FC = () => {
                     {summary?.system ?? 0}
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="t-widget" style={{ padding: '24px' }}>
-              <div className="notif-widget-title" style={{ marginBottom: '16px' }}>
-                Quick Actions
-              </div>
-
-              <div className="notif-quick-actions">
-                <div
-                  className="notif-action-item"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate('/notification-preferences')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      navigate('/notification-preferences');
-                    }
-                  }}
-                >
-                  <div className="notif-action-icon-wrapper">
-                    <Settings size={20} />
+                <div className="notif-summary-item">
+                  <div className="notif-summary-label">
+                    <Shield size={16} className="notif-summary-icon blue" /> Account
                   </div>
-                  <div className="notif-action-text">
-                    <div className="notif-action-title">Notification Settings</div>
-                    <div className="notif-action-desc">Manage your notification preferences</div>
-                  </div>
-                  <div className="notif-action-arrow">
-                    <ChevronRight size={16} />
-                  </div>
-                </div>
-
-                <div
-                  className="notif-action-item"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => void handleMarkAllAsRead()}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      void handleMarkAllAsRead();
-                    }
-                  }}
-                  style={{
-                    opacity: mutating || (data?.unreadCount ?? 0) === 0 ? 0.65 : 1,
-                  }}
-                >
-                  <div className="notif-action-icon-wrapper">
-                    <BellOff size={20} />
-                  </div>
-                  <div className="notif-action-text">
-                    <div className="notif-action-title">
-                      {mutating ? 'Marking Read...' : 'Mark All as Read'}
-                    </div>
-                    <div className="notif-action-desc">
-                      {(data?.unreadCount ?? 0) > 0
-                        ? `Clear ${data?.unreadCount} unread notification(s)`
-                        : 'All notifications are read'}
-                    </div>
-                  </div>
-                  <div className="notif-action-arrow">
-                    <ChevronRight size={16} />
+                  <div className="notif-summary-val">
+                    {(summary as { account?: number } | null)?.account ?? 0}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Stay Informed Banner */}
-            <div className="notif-banner">
-              <div className="notif-banner-content">
-                <div className="notif-banner-title">
-                  Stay Informed
-                  <br />
-                  Stay Ahead
-                </div>
-                <div className="notif-banner-desc">
-                  Get real-time updates on your investments and opportunities across Atirath Group.
-                </div>
-                <button
-                  type="button"
-                  className="notif-banner-btn"
-                  onClick={() => navigate('/notification-preferences')}
-                >
-                  View Settings →
-                </button>
-              </div>
-              <div className="notif-banner-icon">
-                <Bell size={64} />
-              </div>
-            </div>
           </div>
         </div>
       </div>

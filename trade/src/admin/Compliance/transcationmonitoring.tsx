@@ -35,176 +35,6 @@ interface TransactionItem {
   riskNotes: string[];
 }
 
-const mockTransactions: TransactionItem[] = [
-  {
-    id: 1,
-    txnId: 'TXN-1042',
-    dateTime: '24 Sep 2026, 14:32',
-    entity: 'Atirath Holdings',
-    type: 'Share Transfer',
-    investor: 'Rajesh Verma',
-    fromParty: 'Rajesh Verma',
-    toParty: 'Priya Nair',
-    shares: '25,000',
-    pricePerShare: '120.00',
-    amount: '30,00,000',
-    riskLevel: 'High',
-    status: 'Flagged',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Exceeds Limit',
-    unusualPattern: 'Detected',
-    riskNotes: ['Rapid accumulation within 48 hours', 'Transfer volume exceeds 5% of voting rights']
-  },
-  {
-    id: 2,
-    txnId: 'TXN-1041',
-    dateTime: '23 Sep 2026, 11:15',
-    entity: 'Atirath Technologies',
-    type: 'Share Issuance',
-    investor: 'Suresh Mehta',
-    fromParty: 'Treasury',
-    toParty: 'Suresh Mehta',
-    shares: '50,000',
-    pricePerShare: '150.00',
-    amount: '75,00,000',
-    riskLevel: 'Low',
-    status: 'Cleared',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Normal',
-    riskNotes: ['Board approved ESOP issuance']
-  },
-  {
-    id: 3,
-    txnId: 'TXN-1040',
-    dateTime: '22 Sep 2026, 16:45',
-    entity: 'Farm Vantara',
-    type: 'Share Transfer',
-    investor: 'Anand Rao',
-    fromParty: 'Anand Rao',
-    toParty: 'Vikram Patel',
-    shares: '10,000',
-    pricePerShare: '85.00',
-    amount: '8,50,000',
-    riskLevel: 'Medium',
-    status: 'Under Review',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Match Found',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Normal',
-    riskNotes: ['Adverse news mention on transferee entity under verification']
-  },
-  {
-    id: 4,
-    txnId: 'TXN-1039',
-    dateTime: '21 Sep 2026, 10:20',
-    entity: 'Atirath Traders',
-    type: 'Pledge / Encumbrance',
-    investor: 'Sunita Sharma',
-    fromParty: 'Sunita Sharma',
-    toParty: 'HDFC Bank',
-    shares: '1,00,000',
-    pricePerShare: '95.00',
-    amount: '95,00,000',
-    riskLevel: 'High',
-    status: 'Flagged',
-    pepCheck: 'Match Found',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Detected',
-    riskNotes: ['PEP match on promoter associate account', 'Pledge ratio exceeds 40% promoter stake']
-  },
-  {
-    id: 5,
-    txnId: 'TXN-1038',
-    dateTime: '20 Sep 2026, 15:10',
-    entity: 'Tri Energy Battery',
-    type: 'Share Buyback',
-    investor: 'Deepak Joshi',
-    fromParty: 'Deepak Joshi',
-    toParty: 'Company',
-    shares: '15,000',
-    pricePerShare: '110.00',
-    amount: '16,50,000',
-    riskLevel: 'Low',
-    status: 'Cleared',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Normal',
-    riskNotes: ['Tender offer compliant']
-  },
-  {
-    id: 6,
-    txnId: 'TXN-1037',
-    dateTime: '19 Sep 2026, 12:00',
-    entity: 'CS INTERIO',
-    type: 'Share Transfer',
-    investor: 'Amit Shah',
-    fromParty: 'Amit Shah',
-    toParty: 'Karan Johar',
-    shares: '8,000',
-    pricePerShare: '65.00',
-    amount: '5,20,000',
-    riskLevel: 'Low',
-    status: 'Cleared',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Normal',
-    riskNotes: ['Standard retail transfer cleared']
-  },
-  {
-    id: 7,
-    txnId: 'TXN-1036',
-    dateTime: '18 Sep 2026, 09:40',
-    entity: 'Royal One Heating',
-    type: 'Corporate Action',
-    investor: 'ESOP Trust',
-    fromParty: 'ESOP Trust',
-    toParty: 'Employees',
-    shares: '40,000',
-    pricePerShare: '50.00',
-    amount: '20,00,000',
-    riskLevel: 'Medium',
-    status: 'Under Review',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Normal',
-    riskNotes: ['Vesting schedule documentation pending HR clearance']
-  },
-  {
-    id: 8,
-    txnId: 'TXN-1035',
-    dateTime: '17 Sep 2026, 17:25',
-    entity: 'NEU1 Smart Stay',
-    type: 'Share Transfer',
-    investor: 'Manish Roy',
-    fromParty: 'Manish Roy',
-    toParty: 'Rahul Dravid',
-    shares: '30,000',
-    pricePerShare: '140.00',
-    amount: '42,00,000',
-    riskLevel: 'Low',
-    status: 'Cleared',
-    pepCheck: 'Clear',
-    sanctionsCheck: 'Clear',
-    adverseMedia: 'Clear',
-    shareholdingLimit: 'Normal',
-    unusualPattern: 'Normal',
-    riskNotes: ['KYC verified, transfer stamp duty verified']
-  }
-];
 
 // Bar Chart Data: Monthly Transaction Volume Trend
 const volumeTrendData = [
@@ -243,7 +73,7 @@ const TransactionMonitoring: React.FC = () => {
   const [activeDetailsTab, setActiveDetailsTab] = useState('Details');
   const [showRightPanel, setShowRightPanel] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
-  const [transactionList, setTransactionList] = useState<TransactionItem[]>(mockTransactions);
+  const [transactionList, setTransactionList] = useState<TransactionItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -273,12 +103,12 @@ const TransactionMonitoring: React.FC = () => {
           }));
           setTransactionList(mapped);
         } else if (isMounted) {
-          setTransactionList(mockTransactions);
+          setTransactionList([]);
         }
       })
       .catch((err: any) => {
         console.warn('Failed to load transaction monitoring:', err);
-        if (isMounted) setTransactionList(mockTransactions);
+        if (isMounted) setTransactionList([]);
       });
     return () => { isMounted = false; };
   }, [activeTab, searchQuery, typeFilter, riskFilter, statusFilter]);

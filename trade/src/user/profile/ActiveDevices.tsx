@@ -72,12 +72,6 @@ const ActiveDevices: React.FC = () => {
     <div className="devices-container">
       <Header />
       <main className="devices-main">
-        <div className="breadcrumb">
-          <span>Profile &amp; Settings</span>
-          <ChevronRight size={14} />
-          <span style={{ color: '#0F172A', fontWeight: 500 }}>Active Devices</span>
-        </div>
-
         <div className="devices-header-area">
           <h1>Active Devices</h1>
           <p>View and manage devices that are currently or recently logged in to your account.</p>

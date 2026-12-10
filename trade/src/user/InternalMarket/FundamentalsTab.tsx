@@ -136,7 +136,7 @@ const HIGHLIGHT_ICONS = [Leaf, TrendingUpIcon, Coins, Building, ShieldCheck, Sta
 const FundamentalsTab: React.FC<FundamentalsTabProps> = ({ companyId, companyOverview }) => {
   const location = useLocation();
 
-  const targetCompanyId = companyId || Number(location.state?.companyId) || 3;
+  const targetCompanyId = companyId || Number(location.state?.companyId) || 0;
 
   // API State
   const [company, setCompany] = useState<FundamentalsCompanyData | null>(companyOverview || null);

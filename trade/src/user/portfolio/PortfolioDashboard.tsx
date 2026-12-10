@@ -339,25 +339,6 @@ const PortfolioDashboard: React.FC = () => {
             </p>
           </div>
           <div className="ph-actions" style={{ marginTop: '4px' }}>
-            <span>
-              {data?.asOfDate ? `As on ${data.asOfDate}` : 'Live'}
-            </span>
-            <button
-              type="button"
-              aria-label="Refresh portfolio"
-              onClick={handleRefresh}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                color: 'inherit',
-              }}
-            >
-              <RefreshCw size={14} />
-            </button>
             <button
               type="button"
               className="btn-positions"
@@ -401,7 +382,7 @@ const PortfolioDashboard: React.FC = () => {
                   {totalPortfolioKpi?.formattedChangePercentage ?? '+0.00%'}
                 </div>
                 <div className="sc-change-bottom">
-                  {totalPortfolioKpi?.comparisonLabel ?? 'vs. previous close'}
+                  vs. previous month
                 </div>
               </div>
             </div>
@@ -429,7 +410,7 @@ const PortfolioDashboard: React.FC = () => {
                   {investedKpi?.formattedChangePercentage ?? '+0.00%'}
                 </div>
                 <div className="sc-change-bottom">
-                  {investedKpi?.comparisonLabel ?? 'cost basis'}
+                  vs. previous month
                 </div>
               </div>
             </div>
@@ -457,7 +438,7 @@ const PortfolioDashboard: React.FC = () => {
                   {unrealizedKpi?.formattedChangePercentage ?? '+0.00%'}
                 </div>
                 <div className="sc-change-bottom">
-                  {unrealizedKpi?.comparisonLabel ?? 'overall return'}
+                  vs. previous month
                 </div>
               </div>
             </div>
@@ -485,7 +466,7 @@ const PortfolioDashboard: React.FC = () => {
                   {realizedKpi?.formattedChangePercentage ?? '+0.00%'}
                 </div>
                 <div className="sc-change-bottom">
-                  {realizedKpi?.comparisonLabel ?? 'from executed sells'}
+                  this financial year
                 </div>
               </div>
             </div>
@@ -537,25 +518,29 @@ const PortfolioDashboard: React.FC = () => {
         {/* Middle Section Grid */}
         <div className="middle-section-grid">
           {/* Trend Chart */}
-          <div className="portfolio-card">
+          <div className="portfolio-card" style={{ background: '#080E24', borderColor: '#1E293B' }}>
             <div className="pc-header">
-              <div className="pc-title">
-                <BarChart2 size={16} color="#1A56DB" /> Portfolio Value Trend
+              <div className="pc-title" style={{ color: '#F8FAFC' }}>
+                <BarChart2 size={16} color="#3B82F6" /> Portfolio Value Trend
               </div>
-              <div className="time-filters">
+              <div className="time-filters" style={{ background: '#0F172A', border: '1px solid #1E293B' }}>
                 {TIMEFRAMES.map((tf) => (
                   <button
                     type="button"
                     key={tf}
                     className={`time-btn ${timeframe === tf ? 'active' : ''}`}
                     onClick={() => handleTimeframeChange(tf)}
+                    style={{
+                      color: timeframe === tf ? '#FFFFFF' : '#94A3B8',
+                      background: timeframe === tf ? '#2563EB' : 'transparent',
+                    }}
                   >
                     {tf === 'ALL' ? 'All' : tf}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="chart-placeholder">
+            <div className="chart-placeholder" style={{ background: '#080E24' }}>
               {trendData.length === 0 ? (
                 <div
                   style={{

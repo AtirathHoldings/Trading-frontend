@@ -35,184 +35,6 @@ interface ComplianceCaseItem {
   riskIndicators: string[];
 }
 
-const mockCases: ComplianceCaseItem[] = [
-  {
-    id: 1,
-    caseId: 'CAS-2026-0042',
-    title: 'High volume trade discrepancy in Atirath Holdings',
-    initials: 'AH',
-    entity: 'Atirath Holdings',
-    caseType: 'Market Abuse',
-    riskLevel: 'Critical',
-    status: 'Open',
-    assignedTo: 'Vikram Malhotra',
-    createdOn: '24 Sep 2026',
-    dueDate: '08 Oct 2026',
-    priority: 'Critical',
-    source: 'Surveillance Alert',
-    description: 'Sudden spike in trading volume without corresponding corporate announcements or filings.',
-    investigationOwner: 'Vikram Malhotra',
-    startDate: '24 Sep 2026',
-    targetCompletion: '08 Oct 2026',
-    currentStage: 'Evidence Gathering',
-    findings: 'Trading accounts identified belonging to related parties; statements requested from broker.',
-    riskIndicators: ['Volume > 400% avg', 'Related party counterparty', 'Off-market settlement']
-  },
-  {
-    id: 2,
-    caseId: 'CAS-2026-0041',
-    title: 'Delayed statutory filings for Q2 2026',
-    initials: 'AT',
-    entity: 'Atirath Technologies',
-    caseType: 'Regulatory Breach',
-    riskLevel: 'High',
-    status: 'In Progress',
-    assignedTo: 'Priya Sharma',
-    createdOn: '22 Sep 2026',
-    dueDate: '05 Oct 2026',
-    priority: 'High',
-    source: 'Statutory Calendar',
-    description: 'Q2 audited financials not uploaded to the regulatory filing portal within prescribed deadline.',
-    investigationOwner: 'Priya Sharma',
-    startDate: '22 Sep 2026',
-    targetCompletion: '05 Oct 2026',
-    currentStage: 'Document Review',
-    findings: 'Audit committee approval obtained; pending board resolution sign-off.',
-    riskIndicators: ['Deadline exceeded by 4 days', 'Penalty risk active']
-  },
-  {
-    id: 3,
-    caseId: 'CAS-2026-0040',
-    title: 'Unverified KYC documents uploaded',
-    initials: 'FV',
-    entity: 'Farm Vantara',
-    caseType: 'KYC/AML',
-    riskLevel: 'Medium',
-    status: 'Under Review',
-    assignedTo: 'Anand Verma',
-    createdOn: '20 Sep 2026',
-    dueDate: '02 Oct 2026',
-    priority: 'Medium',
-    source: 'KYC Sub-system',
-    description: 'Mismatch detected between Aadhaar OCR extract and submitted PAN card details.',
-    investigationOwner: 'Anand Verma',
-    startDate: '20 Sep 2026',
-    targetCompletion: '02 Oct 2026',
-    currentStage: 'Identity Verification',
-    findings: 'Physical document copy re-requested from shareholder.',
-    riskIndicators: ['OCR score < 80%', 'Name format variation']
-  },
-  {
-    id: 4,
-    caseId: 'CAS-2026-0039',
-    title: 'Potential insider trading alert triggered',
-    initials: 'AT',
-    entity: 'Atirath Traders',
-    caseType: 'Insider Trading',
-    riskLevel: 'Critical',
-    status: 'Open',
-    assignedTo: 'Vikram Malhotra',
-    createdOn: '18 Sep 2026',
-    dueDate: '01 Oct 2026',
-    priority: 'Critical',
-    source: 'Trade Monitoring',
-    description: 'Pre-clearance trade executed during black-out window preceding quarterly release.',
-    investigationOwner: 'Vikram Malhotra',
-    startDate: '18 Sep 2026',
-    targetCompletion: '01 Oct 2026',
-    currentStage: 'Initial Triage',
-    findings: 'Trade confirmation received; checking insider registry for covered person status.',
-    riskIndicators: ['Black-out period trade', 'Executive director account']
-  },
-  {
-    id: 5,
-    caseId: 'CAS-2026-0038',
-    title: 'Unauthorized transfer threshold exceeded',
-    initials: 'TB',
-    entity: 'Tri Energy Battery',
-    caseType: 'Fraud',
-    riskLevel: 'High',
-    status: 'In Progress',
-    assignedTo: 'Rajesh Nair',
-    createdOn: '15 Sep 2026',
-    dueDate: '29 Sep 2026',
-    priority: 'High',
-    source: 'Transfer Gateway',
-    description: 'Single beneficiary received multiple tranches exceeding daily permissible limit.',
-    investigationOwner: 'Rajesh Nair',
-    startDate: '15 Sep 2026',
-    targetCompletion: '29 Sep 2026',
-    currentStage: 'Forensic Audit',
-    findings: 'Bank reconciliation reports reviewed; dual authorization missing on tranche 2.',
-    riskIndicators: ['Split transaction pattern', 'Approval bypass flag']
-  },
-  {
-    id: 6,
-    caseId: 'CAS-2026-0037',
-    title: 'Share certificate dispute verification',
-    initials: 'CI',
-    entity: 'CS INTERIO',
-    caseType: 'Others',
-    riskLevel: 'Low',
-    status: 'Resolved',
-    assignedTo: 'Sunita Reddy',
-    createdOn: '12 Sep 2026',
-    dueDate: '22 Sep 2026',
-    priority: 'Low',
-    source: 'Shareholder Grievance',
-    description: 'Duplicate folio request following loss of original physical share certificate.',
-    investigationOwner: 'Sunita Reddy',
-    startDate: '12 Sep 2026',
-    targetCompletion: '22 Sep 2026',
-    currentStage: 'Resolved',
-    findings: 'Indemnity bond and gazette notification verified; duplicate certificate issued.',
-    riskIndicators: ['Lost folio claim verified']
-  },
-  {
-    id: 7,
-    caseId: 'CAS-2026-0036',
-    title: 'Missing beneficial ownership declarations',
-    initials: 'RO',
-    entity: 'Royal One Heating',
-    caseType: 'KYC/AML',
-    riskLevel: 'Medium',
-    status: 'Resolved',
-    assignedTo: 'Anand Verma',
-    createdOn: '10 Sep 2026',
-    dueDate: '20 Sep 2026',
-    priority: 'Medium',
-    source: 'Annual Compliance Audit',
-    description: 'UBO declaration form BEN-2 not updated after restructuring of corporate holding.',
-    investigationOwner: 'Anand Verma',
-    startDate: '10 Sep 2026',
-    targetCompletion: '20 Sep 2026',
-    currentStage: 'Resolved',
-    findings: 'Form BEN-2 filed with RoC with receipt acknowledgment.',
-    riskIndicators: ['UBO discrepancy resolved']
-  },
-  {
-    id: 8,
-    caseId: 'CAS-2026-0035',
-    title: 'Repeated login attempts from restricted region',
-    initials: 'NS',
-    entity: 'NEU1 Smart Stay',
-    caseType: 'Market Abuse',
-    riskLevel: 'High',
-    status: 'Closed',
-    assignedTo: 'Priya Sharma',
-    createdOn: '05 Sep 2026',
-    dueDate: '15 Sep 2026',
-    priority: 'High',
-    source: 'Security Firewall',
-    description: 'Multiple failed 2FA verification attempts from IP ranges under high-risk jurisdiction.',
-    investigationOwner: 'Priya Sharma',
-    startDate: '05 Sep 2026',
-    targetCompletion: '15 Sep 2026',
-    currentStage: 'Closed',
-    findings: 'User confirmed legitimate overseas travel; MFA credentials reset securely.',
-    riskIndicators: ['Foreign IP range', 'Failed 2FA attempts']
-  }
-];
 
 const typeDistributionData = [
   { name: 'Market Abuse', percent: '25.0%', count: 6, color: '#2563eb' },
@@ -247,7 +69,7 @@ const ComplianceCases: React.FC = () => {
   const [selectedCaseId, setSelectedCaseId] = useState<number>(1);
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [activeDetailsTab, setActiveDetailsTab] = useState<'Details' | 'Investigation' | 'Related Data' | 'Activity Log'>('Details');
-  const [casesList, setCasesList] = useState<ComplianceCaseItem[]>(mockCases);
+  const [casesList, setCasesList] = useState<ComplianceCaseItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -278,12 +100,12 @@ const ComplianceCases: React.FC = () => {
           }));
           setCasesList(mapped);
         } else if (isMounted && (!data?.cases || data.cases.length === 0)) {
-          setCasesList(mockCases);
+          setCasesList([]);
         }
       })
       .catch((err: any) => {
         console.warn('Failed to load compliance cases:', err);
-        if (isMounted) setCasesList(mockCases);
+        if (isMounted) setCasesList([]);
       });
     return () => { isMounted = false; };
   }, [activeTab, searchQuery, entityFilter, caseTypeFilter, riskFilter, statusFilter]);
@@ -978,7 +800,7 @@ const ComplianceCases: React.FC = () => {
                       <span>Risk Indicators</span>
                     </div>
                     <ul className="cc-risk-bullets">
-                      {selectedCase.riskIndicators.map((indicator, idx) => (
+                      {(selectedCase.riskIndicators || []).map((indicator, idx) => (
                         <li key={idx}>{indicator}</li>
                       ))}
                     </ul>

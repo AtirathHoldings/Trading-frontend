@@ -464,9 +464,6 @@ const Transactions: React.FC = () => {
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ fontSize: '13px', color: '#64748b' }}>
-              {data?.asOfFormatted ?? 'Live'}
-            </div>
             <button
               type="button"
               className="t-export-btn"
@@ -946,26 +943,6 @@ const Transactions: React.FC = () => {
                     </div>
                   ))
                 )}
-              </div>
-            </div>
-
-            {/* Support Card */}
-            <div className="t-support-card">
-              <div className="t-support-icon">
-                <Headset size={20} />
-              </div>
-              <div>
-                <div className="t-support-title">Need Help?</div>
-                <div className="t-support-desc">
-                  For any transaction related queries, our support team is here to help.
-                </div>
-                <button
-                  type="button"
-                  className="t-support-btn"
-                  onClick={() => setShowSupportModal(true)}
-                >
-                  Contact Support &rarr;
-                </button>
               </div>
             </div>
           </div>

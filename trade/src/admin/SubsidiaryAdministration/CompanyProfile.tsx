@@ -31,26 +31,27 @@ import buildingImg from '../../assets/images/building.jpg';
 import '../../adminstyle/subsidarystyle/CompanyProfile.css';
 
 // Reusable Donut Chart for Shareholding Pattern
-const ShareholdingDonut = () => {
-  const data = [
-    { label: 'Atirath Group (Promoter)', percent: 62.5, color: '#2563eb' },
-    { label: 'Strategic Investors', percent: 18.4, color: '#22c55e' },
-    { label: 'Institutional Investors', percent: 12.1, color: '#eab308' },
-    { label: 'Retail Investors', percent: 5.0, color: '#a855f7' },
-    { label: 'Others', percent: 2.0, color: '#06b6d4' },
-  ];
-
+const ShareholdingDonut = ({ data = [] }: { data?: { label: string; percent: number; color: string }[] }) => {
   const size = 100;
   const strokeWidth = 16;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   let accumulatedPercent = 0;
+  const total = data.reduce((acc, curr) => acc + (curr.percent || 0), 0);
 
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {data.map((item, index) => {
-          const sliceFraction = item.percent / 100;
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="transparent"
+          stroke="#f1f5f9"
+          strokeWidth={strokeWidth}
+        />
+        {total > 0 && data.map((item, index) => {
+          const sliceFraction = item.percent / total;
           const strokeDasharray = `${sliceFraction * circumference} ${circumference}`;
           const strokeDashoffset = -accumulatedPercent * circumference;
           accumulatedPercent += sliceFraction;
@@ -83,8 +84,8 @@ const ShareholdingDonut = () => {
         justifyContent: 'center',
         pointerEvents: 'none'
       }}>
-        <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>100%</span>
-        <span style={{ fontSize: '8.5px', color: '#64748b', fontWeight: 500, marginTop: '2px' }}>Total Shares</span>
+        <span style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{total > 0 ? `${Math.round(total)}%` : '0%'}</span>
+        <span style={{ fontSize: '8.5px', color: '#64748b', fontWeight: 500, marginTop: '2px' }}>Total</span>
       </div>
     </div>
   );
@@ -123,8 +124,8 @@ const CompanyProfile = () => {
   const kpiStats = [
     {
       title: 'Total Projects',
-      value: '24',
-      trend: '+26%',
+      value: profileData?.kpis?.[0]?.value || profileData?.totalProjects || '0',
+      trend: profileData?.kpis?.[0]?.change || '+0%',
       subtext: 'vs last quarter',
       colorClass: 'blue',
       icon: (
@@ -137,32 +138,32 @@ const CompanyProfile = () => {
     },
     {
       title: 'Total Plants',
-      value: '5',
-      trend: '+25%',
+      value: profileData?.kpis?.[1]?.value || profileData?.totalPlants || '0',
+      trend: profileData?.kpis?.[1]?.change || '+0%',
       subtext: 'vs last quarter',
       colorClass: 'green',
       icon: <Factory size={20} />
     },
     {
       title: 'Land Area (Acres)',
-      value: '2,450',
-      trend: '+12%',
+      value: profileData?.kpis?.[2]?.value || profileData?.landArea || '0',
+      trend: profileData?.kpis?.[2]?.change || '+0%',
       subtext: 'vs last quarter',
       colorClass: 'amber',
       icon: <Mountain size={20} />
     },
     {
       title: 'Total Employees',
-      value: '524',
-      trend: '+18%',
+      value: profileData?.kpis?.[3]?.value || profileData?.totalEmployees || '0',
+      trend: profileData?.kpis?.[3]?.change || '+0%',
       subtext: 'vs last quarter',
       colorClass: 'purple',
       icon: <Users size={20} />
     },
     {
       title: 'Total Revenue (YTD)',
-      value: '₹ 124.8 Cr',
-      trend: '+22%',
+      value: profileData?.kpis?.[4]?.value || profileData?.totalRevenue || '₹ 0',
+      trend: profileData?.kpis?.[4]?.change || '+0%',
       subtext: 'vs last quarter',
       colorClass: 'rose',
       icon: <IndianRupee size={20} strokeWidth={2.5} />
@@ -170,79 +171,22 @@ const CompanyProfile = () => {
   ];
 
   // Financial summary data for bar chart
-  const financialData = [
-    { year: '2022', revenue: 68.4, ebitda: 22.1, profit: 11.2 },
-    { year: '2023', revenue: 92.1, ebitda: 32.4, profit: 18.5 },
-    { year: '2024', revenue: 112.6, ebitda: 41.2, profit: 24.8 },
-    { year: '2025 (YTD)', revenue: 124.8, ebitda: 48.6, profit: 28.4 },
-  ];
+  const financialData: any[] = Array.isArray(profileData?.financialData) ? profileData.financialData : [];
 
   // Key Management List
-  const managementList = [
-    {
-      name: 'Ramesh Kumar',
-      role: 'Managing Director',
-      initials: 'RK',
-      bgColor: '#ec4899'
-    },
-    {
-      name: 'Priya Verma',
-      role: 'Chief Financial Officer',
-      initials: 'PV',
-      bgColor: '#3b82f6'
-    },
-    {
-      name: 'Amit Singh',
-      role: 'Chief Operating Officer',
-      initials: 'AS',
-      bgColor: '#a855f7'
-    },
-    {
-      name: 'Meera Reddy',
-      role: 'Company Secretary',
-      initials: 'MR',
-      bgColor: '#22c55e'
-    }
-  ];
+  const managementList: any[] = Array.isArray(profileData?.managementList)
+    ? profileData.managementList
+    : (Array.isArray(profileData?.management) ? profileData.management : []);
 
   // Recent Activities
-  const recentActivities = [
-    {
-      time: '16 Sep 2026, 11:30 AM',
-      activity: 'Company details updated',
-      user: 'Ramesh Kumar',
-      iconBg: '#3b82f6',
-      icon: <CheckCircle2 size={10} color="#ffffff" strokeWidth={3} />
-    },
-    {
-      time: '15 Sep 2026, 04:20 PM',
-      activity: 'Financial statement uploaded',
-      user: 'Priya Verma',
-      iconBg: '#ec4899',
-      icon: <FileText size={10} color="#ffffff" strokeWidth={2.5} />
-    },
-    {
-      time: '14 Sep 2026, 02:15 PM',
-      activity: 'New project added',
-      user: 'Amit Singh',
-      iconBg: '#06b6d4',
-      icon: <CheckCircle2 size={10} color="#ffffff" strokeWidth={3} />
-    },
-    {
-      time: '13 Sep 2026, 10:45 AM',
-      activity: 'Shareholding details updated',
-      user: 'Meera Reddy',
-      iconBg: '#f59e0b',
-      icon: <Users size={10} color="#ffffff" strokeWidth={2.5} />
-    },
-    {
-      time: '12 Sep 2026, 03:10 PM',
-      activity: 'Compliance document added',
-      user: 'Karthik R',
-      iconBg: '#3b82f6',
-      icon: <FileText size={10} color="#ffffff" strokeWidth={2.5} />
-    }
-  ];
+  const recentActivities: any[] = Array.isArray(profileData?.recentActivities)
+    ? profileData.recentActivities
+    : (Array.isArray(profileData?.activities) ? profileData.activities : []);
+
+  // Shareholding pattern
+  const shareholdingPattern: any[] = Array.isArray(profileData?.shareholdingPattern)
+    ? profileData.shareholdingPattern
+    : [];
 
   return (
     <div className="company-profile-container">
@@ -411,77 +355,83 @@ const CompanyProfile = () => {
               <div className="company-info-list">
                 <div className="info-row">
                   <span className="info-label">Company Name</span>
-                  <span className="info-val">Atirath Holdings India Limited</span>
+                  <span className="info-val">{profileData?.companyName || profileData?.name || selectedSubsidiary}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">CIN</span>
-                  <span className="info-val">U40109TG2020PLC138765</span>
+                  <span className="info-val">{profileData?.cin || '-'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">PAN</span>
-                  <span className="info-val">AAECA1234D</span>
+                  <span className="info-val">{profileData?.pan || '-'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">GSTIN</span>
-                  <span className="info-val">36AAECA1234D1Z5</span>
+                  <span className="info-val">{profileData?.gstin || '-'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Incorporation Date</span>
-                  <span className="info-val">15 Jan 2020</span>
+                  <span className="info-val">{profileData?.incorporationDate || '-'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Company Type</span>
-                  <span className="info-val">Public Limited</span>
+                  <span className="info-val">{profileData?.companyType || '-'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Industry</span>
-                  <span className="info-val">Renewable Energy</span>
+                  <span className="info-val">{profileData?.industry || profileData?.sector || '-'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Authorised Capital</span>
-                  <span className="info-val">₹ 500.00 Cr</span>
+                  <span className="info-val">{profileData?.authorisedCapital || '₹ 0'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Paid-up Capital</span>
-                  <span className="info-val">₹ 320.50 Cr</span>
+                  <span className="info-val">{profileData?.paidUpCapital || '₹ 0'}</span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Registered Office</span>
                   <span className="info-val">
-                    Plot No. 12, Financial District, Hyderabad, Telangana – 500032
+                    {profileData?.registeredOffice || '-'}
                   </span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Head Office</span>
                   <span className="info-val">
-                    Atirath Towers, Gachibowli, Hyderabad, Telangana – 500032
+                    {profileData?.headOffice || '-'}
                   </span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Website</span>
                   <span className="info-val">
-                    <a href="https://www.atirathholdings.in" target="_blank" rel="noreferrer" className="info-link">
-                      <ExternalLink size={12} />
-                      <span>www.atirathholdings.in</span>
-                    </a>
+                    {profileData?.website ? (
+                      <a href={profileData.website.startsWith('http') ? profileData.website : `https://${profileData.website}`} target="_blank" rel="noreferrer" className="info-link">
+                        <ExternalLink size={12} />
+                        <span>{profileData.website}</span>
+                      </a>
+                    ) : '-'}
                   </span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Email</span>
                   <span className="info-val">
-                    <a href="mailto:info@atirathholdings.in" className="info-link">
-                      <Mail size={12} />
-                      <span>info@atirathholdings.in</span>
-                    </a>
+                    {profileData?.email ? (
+                      <a href={`mailto:${profileData.email}`} className="info-link">
+                        <Mail size={12} />
+                        <span>{profileData.email}</span>
+                      </a>
+                    ) : '-'}
                   </span>
                 </div>
                 <div className="info-row">
                   <span className="info-label">Phone</span>
                   <span className="info-val">
-                    <a href="tel:+914012345678" className="info-link">
-                      <Phone size={12} />
-                      <span>+91 40 1234 5678</span>
-                    </a>
+                    {profileData?.phone ? (
+                      <a href={`tel:${profileData.phone}`} className="info-link">
+                        <Phone size={12} />
+                        <span>{profileData.phone}</span>
+                      </a>
+                    ) : '-'}
                   </span>
                 </div>
               </div>
@@ -501,44 +451,24 @@ const CompanyProfile = () => {
               </div>
 
               <div className="shareholding-content">
-                <ShareholdingDonut />
+                <ShareholdingDonut data={shareholdingPattern} />
 
                 <div className="shareholding-legend">
-                  <div className="shareholding-item">
-                    <div className="shareholding-item-left">
-                      <span className="shareholding-dot" style={{ backgroundColor: '#2563eb' }} />
-                      <span>Atirath Group (Promoter)</span>
+                  {shareholdingPattern.length === 0 ? (
+                    <div style={{ padding: '16px', color: '#94a3b8', fontSize: '12px', textAlign: 'center' }}>
+                      No shareholding pattern data available
                     </div>
-                    <span className="shareholding-percent">62.5%</span>
-                  </div>
-                  <div className="shareholding-item">
-                    <div className="shareholding-item-left">
-                      <span className="shareholding-dot" style={{ backgroundColor: '#22c55e' }} />
-                      <span>Strategic Investors</span>
-                    </div>
-                    <span className="shareholding-percent">18.4%</span>
-                  </div>
-                  <div className="shareholding-item">
-                    <div className="shareholding-item-left">
-                      <span className="shareholding-dot" style={{ backgroundColor: '#eab308' }} />
-                      <span>Institutional Investors</span>
-                    </div>
-                    <span className="shareholding-percent">12.1%</span>
-                  </div>
-                  <div className="shareholding-item">
-                    <div className="shareholding-item-left">
-                      <span className="shareholding-dot" style={{ backgroundColor: '#a855f7' }} />
-                      <span>Retail Investors</span>
-                    </div>
-                    <span className="shareholding-percent">5.0%</span>
-                  </div>
-                  <div className="shareholding-item">
-                    <div className="shareholding-item-left">
-                      <span className="shareholding-dot" style={{ backgroundColor: '#06b6d4' }} />
-                      <span>Others</span>
-                    </div>
-                    <span className="shareholding-percent">2.0%</span>
-                  </div>
+                  ) : (
+                    shareholdingPattern.map((item: any, idx: number) => (
+                      <div key={idx} className="shareholding-item">
+                        <div className="shareholding-item-left">
+                          <span className="shareholding-dot" style={{ backgroundColor: item.color || '#2563eb' }} />
+                          <span>{item.label}</span>
+                        </div>
+                        <span className="shareholding-percent">{item.percent}%</span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -554,100 +484,108 @@ const CompanyProfile = () => {
               </div>
 
               <div className="financial-chart-content">
-                {/* Chart Legend */}
-                <div className="financial-legend">
-                  <div className="financial-legend-item">
-                    <span className="financial-legend-box" style={{ backgroundColor: '#3b82f6' }} />
-                    <span>Revenue</span>
+                {financialData.length === 0 ? (
+                  <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                    No financial data available
                   </div>
-                  <div className="financial-legend-item">
-                    <span className="financial-legend-box" style={{ backgroundColor: '#22c55e' }} />
-                    <span>EBITDA</span>
-                  </div>
-                  <div className="financial-legend-item">
-                    <span className="financial-legend-box" style={{ backgroundColor: '#eab308' }} />
-                    <span>Net Profit</span>
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    {/* Chart Legend */}
+                    <div className="financial-legend">
+                      <div className="financial-legend-item">
+                        <span className="financial-legend-box" style={{ backgroundColor: '#3b82f6' }} />
+                        <span>Revenue</span>
+                      </div>
+                      <div className="financial-legend-item">
+                        <span className="financial-legend-box" style={{ backgroundColor: '#22c55e' }} />
+                        <span>EBITDA</span>
+                      </div>
+                      <div className="financial-legend-item">
+                        <span className="financial-legend-box" style={{ backgroundColor: '#eab308' }} />
+                        <span>Net Profit</span>
+                      </div>
+                    </div>
 
-                {/* Grouped Bar Chart SVG */}
-                <svg className="financial-svg-wrap" viewBox="0 0 320 160" preserveAspectRatio="none">
-                  {/* Y-axis gridlines & labels */}
-                  {[0, 50, 100, 150].map((val, idx) => {
-                    const y = 135 - (val / 150) * 115;
-                    return (
-                      <g key={idx}>
-                        <text x="20" y={y + 3.5} fill="#94a3b8" fontSize="8.5" textAnchor="end">
-                          {val}
-                        </text>
-                        <line x1="26" y1={y} x2="315" y2={y} stroke="#f1f5f9" strokeDasharray="2 2" />
-                      </g>
-                    );
-                  })}
+                    {/* Grouped Bar Chart SVG */}
+                    <svg className="financial-svg-wrap" viewBox="0 0 320 160" preserveAspectRatio="none">
+                      {/* Y-axis gridlines & labels */}
+                      {[0, 50, 100, 150].map((val, idx) => {
+                        const y = 135 - (val / 150) * 115;
+                        return (
+                          <g key={idx}>
+                            <text x="20" y={y + 3.5} fill="#94a3b8" fontSize="8.5" textAnchor="end">
+                              {val}
+                            </text>
+                            <line x1="26" y1={y} x2="315" y2={y} stroke="#f1f5f9" strokeDasharray="2 2" />
+                          </g>
+                        );
+                      })}
 
-                  {/* Grouped Bars */}
-                  {financialData.map((item, idx) => {
-                    const groupX = 42 + idx * 70;
-                    const revHeight = (item.revenue / 150) * 115;
-                    const ebitdaHeight = (item.ebitda / 150) * 115;
-                    const profitHeight = (item.profit / 150) * 115;
+                      {/* Grouped Bars */}
+                      {financialData.map((item, idx) => {
+                        const groupX = 42 + idx * 70;
+                        const revHeight = (item.revenue / 150) * 115;
+                        const ebitdaHeight = (item.ebitda / 150) * 115;
+                        const profitHeight = (item.profit / 150) * 115;
 
-                    return (
-                      <g key={idx}>
-                        {/* Revenue Bar */}
-                        <rect
-                          x={groupX}
-                          y={135 - revHeight}
-                          width="11"
-                          height={revHeight}
-                          fill="#3b82f6"
-                          rx="1.5"
-                        />
-                        {/* EBITDA Bar */}
-                        <rect
-                          x={groupX + 13}
-                          y={135 - ebitdaHeight}
-                          width="11"
-                          height={ebitdaHeight}
-                          fill="#22c55e"
-                          rx="1.5"
-                        />
-                        {/* Net Profit Bar */}
-                        <rect
-                          x={groupX + 26}
-                          y={135 - profitHeight}
-                          width="11"
-                          height={profitHeight}
-                          fill="#eab308"
-                          rx="1.5"
-                        />
+                        return (
+                          <g key={idx}>
+                            {/* Revenue Bar */}
+                            <rect
+                              x={groupX}
+                              y={135 - revHeight}
+                              width="11"
+                              height={revHeight}
+                              fill="#3b82f6"
+                              rx="1.5"
+                            />
+                            {/* EBITDA Bar */}
+                            <rect
+                              x={groupX + 13}
+                              y={135 - ebitdaHeight}
+                              width="11"
+                              height={ebitdaHeight}
+                              fill="#22c55e"
+                              rx="1.5"
+                            />
+                            {/* Net Profit Bar */}
+                            <rect
+                              x={groupX + 26}
+                              y={135 - profitHeight}
+                              width="11"
+                              height={profitHeight}
+                              fill="#eab308"
+                              rx="1.5"
+                            />
 
-                        {/* Revenue label on top of revenue bar */}
-                        <text
-                          x={groupX + 5}
-                          y={135 - revHeight - 3}
-                          fill="#0f172a"
-                          fontSize="7.5"
-                          fontWeight="700"
-                          textAnchor="middle"
-                        >
-                          {item.revenue}
-                        </text>
+                            {/* Revenue label on top of revenue bar */}
+                            <text
+                              x={groupX + 5}
+                              y={135 - revHeight - 3}
+                              fill="#0f172a"
+                              fontSize="7.5"
+                              fontWeight="700"
+                              textAnchor="middle"
+                            >
+                              {item.revenue}
+                            </text>
 
-                        {/* X-axis year label */}
-                        <text
-                          x={groupX + 18}
-                          y="150"
-                          fill="#64748b"
-                          fontSize="9"
-                          textAnchor="middle"
-                        >
-                          {item.year}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
+                            {/* X-axis year label */}
+                            <text
+                              x={groupX + 18}
+                              y="150"
+                              fill="#64748b"
+                              fontSize="9"
+                              textAnchor="middle"
+                            >
+                              {item.year}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </>
+                )}
               </div>
             </div>
 
@@ -662,22 +600,28 @@ const CompanyProfile = () => {
               </div>
 
               <div className="management-list">
-                {managementList.map((m, idx) => (
-                  <div key={idx} className="management-item">
-                    <div className="management-left">
-                      <div className="management-avatar" style={{ backgroundColor: m.bgColor }}>
-                        {m.initials}
-                      </div>
-                      <div className="management-name-block">
-                        <span className="management-name">{m.name}</span>
-                        <span className="management-role">{m.role}</span>
-                      </div>
-                    </div>
-                    <button className="btn-message-mgmt" type="button" title={`Email ${m.name}`}>
-                      <Mail size={14} color="#2563eb" />
-                    </button>
+                {managementList.length === 0 ? (
+                  <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                    No key management records found
                   </div>
-                ))}
+                ) : (
+                  managementList.map((m, idx) => (
+                    <div key={idx} className="management-item">
+                      <div className="management-left">
+                        <div className="management-avatar" style={{ backgroundColor: m.bgColor || '#3b82f6' }}>
+                          {m.initials || 'MG'}
+                        </div>
+                        <div className="management-name-block">
+                          <span className="management-name">{m.name}</span>
+                          <span className="management-role">{m.role}</span>
+                        </div>
+                      </div>
+                      <button className="btn-message-mgmt" type="button" title={`Email ${m.name}`}>
+                        <Mail size={14} color="#2563eb" />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -701,33 +645,41 @@ const CompanyProfile = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {recentActivities.map((act, idx) => (
-                      <tr key={idx}>
-                        <td>
-                          <div className="profile-activity-time">
-                            <span 
-                              className="profile-activity-icon" 
-                              style={{ backgroundColor: act.iconBg }}
-                            >
-                              {act.icon}
-                            </span>
-                            <span className="profile-activity-time-text" title={act.time}>
-                              {act.time}
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="profile-activity-desc" title={act.activity}>
-                            {act.activity}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span className="profile-activity-user" title={act.user}>
-                            {act.user}
-                          </span>
+                    {recentActivities.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
+                          No recent activities found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      recentActivities.map((act, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <div className="profile-activity-time">
+                              <span 
+                                className="profile-activity-icon" 
+                                style={{ backgroundColor: act.iconBg || '#3b82f6' }}
+                              >
+                                {act.icon || <CheckCircle2 size={10} color="#ffffff" strokeWidth={3} />}
+                              </span>
+                              <span className="profile-activity-time-text" title={act.time}>
+                                {act.time}
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="profile-activity-desc" title={act.activity}>
+                              {act.activity}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <span className="profile-activity-user" title={act.user}>
+                              {act.user}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

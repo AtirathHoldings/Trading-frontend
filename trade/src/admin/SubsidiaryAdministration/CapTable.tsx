@@ -442,49 +442,57 @@ const CapTable: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRows.map((row) => (
-                      <tr key={row.id}>
-                        <td className="ct-col-num" style={{ textAlign: 'center' }}>{row.id}</td>
-                        <td>
-                          <div className="ct-shareholder-cell">
-                            <div 
-                              className="ct-avatar" 
-                              style={{ backgroundColor: row.avatarBg, color: row.avatarColor }}
-                            >
-                              {row.initials}
-                            </div>
-                            <span className="ct-shareholder-name">{row.name}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`ct-badge-cat ${(row.category || '').toLowerCase()}`}>
-                            {row.category}
-                          </span>
-                        </td>
-                        <td>{row.shareClass}</td>
-                        <td style={{ fontWeight: 500 }}>{row.shares}</td>
-                        <td style={{ fontWeight: 500 }}>{row.ownership}</td>
-                        <td style={{ fontWeight: 500 }}>{row.investedAmount}</td>
-                        <td style={{ fontWeight: 500 }}>{row.avgCost}</td>
-                        <td>
-                          <span className="ct-badge-status active">
-                            Active
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button className="ct-action-btn" type="button" title="Actions">
-                            <MoreVertical size={14} />
-                          </button>
+                    {filteredRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                          No shareholders found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredRows.map((row) => (
+                        <tr key={row.id}>
+                          <td className="ct-col-num" style={{ textAlign: 'center' }}>{row.id}</td>
+                          <td>
+                            <div className="ct-shareholder-cell">
+                              <div 
+                                className="ct-avatar" 
+                                style={{ backgroundColor: row.avatarBg, color: row.avatarColor }}
+                              >
+                                {row.initials}
+                              </div>
+                              <span className="ct-shareholder-name">{row.name}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`ct-badge-cat ${(row.category || '').toLowerCase()}`}>
+                              {row.category}
+                            </span>
+                          </td>
+                          <td>{row.shareClass}</td>
+                          <td style={{ fontWeight: 500 }}>{row.shares}</td>
+                          <td style={{ fontWeight: 500 }}>{row.ownership}</td>
+                          <td style={{ fontWeight: 500 }}>{row.investedAmount}</td>
+                          <td style={{ fontWeight: 500 }}>{row.avgCost}</td>
+                          <td>
+                            <span className="ct-badge-status active">
+                              Active
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button className="ct-action-btn" type="button" title="Actions">
+                              <MoreVertical size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Footer / Pagination */}
               <div className="ct-table-footer">
-                <span>Showing 1 to {filteredRows.length} of 12 shareholders</span>
+                <span>Showing {filteredRows.length === 0 ? 0 : 1} to {filteredRows.length} of {capTableState.length} shareholders</span>
                 <div className="ct-pagination-group">
                   <div className="ct-pagination-controls">
                     <button 

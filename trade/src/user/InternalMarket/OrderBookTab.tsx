@@ -67,8 +67,8 @@ const formatNumber = formatIndianNumber;
 const OrderBookTab: React.FC<OrderBookTabProps> = ({ companyId, symbol, companyOverview }) => {
   const location = useLocation();
 
-  const targetCompanyId = companyId || Number(location.state?.companyId) || 3;
-  const targetSymbolProp = symbol || companyOverview?.symbol || location.state?.symbol || 'ATG-H';
+  const targetCompanyId = companyId || Number(location.state?.companyId) || 0;
+  const targetSymbolProp = symbol || companyOverview?.symbol || location.state?.symbol || '';
 
   // API State (100% Real Backend Data)
   const [orderBook, setOrderBook] = useState<OrderBookData | null>(null);
@@ -249,7 +249,7 @@ const OrderBookTab: React.FC<OrderBookTabProps> = ({ companyId, symbol, companyO
   }
 
   const activeBook: OrderBookData = orderBook || {
-    symbol: company?.symbol || symbol || 'ATG',
+    symbol: company?.symbol || symbol || '',
     companyId: targetCompanyId,
     currentPrice: company?.currentPrice || 0,
     spread: 0,
@@ -322,7 +322,7 @@ const OrderBookTab: React.FC<OrderBookTabProps> = ({ companyId, symbol, companyO
     try {
       const payload = {
         companyId: company?.companyId || targetCompanyId,
-        symbol: company?.symbol || activeBook.symbol || targetSymbolProp || 'ATG-H',
+        symbol: company?.symbol || activeBook.symbol || targetSymbolProp || '',
         orderSide: orderType.toUpperCase(),
         orderType: executionType === 'Limit Order' ? 'LIMIT' : 'MARKET',
         quantity: parsedQty,

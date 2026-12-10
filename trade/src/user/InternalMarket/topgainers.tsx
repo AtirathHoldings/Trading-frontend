@@ -274,27 +274,6 @@ const TopGainers: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  if (error || companies.length === 0) {
-    return (
-      <div className="top-gainers-container">
-        <Header placeholder="Search companies, shares, or anything..." />
-        <main className="top-gainers-main" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '14px', textAlign: 'center' }}>
-          <AlertCircle size={44} color="#EF4444" />
-          <h2 style={{ color: '#0A1147', margin: 0 }}>Failed to Load Top Gainers</h2>
-          <p style={{ color: '#64748B', maxWidth: '400px', margin: 0 }}>{error || 'No market companies found.'}</p>
-          <button 
-            type="button" 
-            className="tg-export-btn" 
-            onClick={() => fetchTopGainersData(false)}
-            style={{ marginTop: '12px', background: '#16A34A', color: '#FFF' }}
-          >
-            Retry
-          </button>
-        </main>
-      </div>
-    );
-  }
-
   return (
     <div className="top-gainers-container">
       {/* Top Universal Header */}
@@ -310,53 +289,6 @@ const TopGainers: React.FC = () => {
             <div className="tg-title-text">
               <h1>Top Gainers</h1>
               <p>Group companies with the highest price gains in the current market session.</p>
-            </div>
-          </div>
-
-          <div className="tg-header-right">
-            {/* Time Filter Tabs */}
-            <div className="tg-time-pills">
-              {['1D', '1W', '1M', '3M', '1Y', 'All'].map(pill => (
-                <button
-                  key={pill}
-                  className={`tg-time-pill ${timeFilter === pill ? 'active' : ''}`}
-                  onClick={() => setTimeFilter(pill)}
-                  type="button"
-                >
-                  {pill}
-                </button>
-              ))}
-            </div>
-
-            {/* Sector Dropdown */}
-            <div className="tg-sector-dropdown-wrap" ref={sectorDropdownRef}>
-              <button 
-                className="tg-sector-btn" 
-                onClick={() => setIsSectorOpen(!isSectorOpen)}
-                type="button"
-              >
-                <span>{selectedSector}</span>
-                <ChevronDown size={16} color="#475569" />
-              </button>
-
-              {isSectorOpen && (
-                <div className="tg-sector-menu">
-                  {sectors.map(sector => (
-                    <button
-                      key={sector}
-                      className={`tg-sector-item ${selectedSector === sector ? 'active' : ''}`}
-                      onClick={() => {
-                        setSelectedSector(sector);
-                        setCurrentPage(1);
-                        setIsSectorOpen(false);
-                      }}
-                      type="button"
-                    >
-                      {sector}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
         </div>

@@ -525,60 +525,68 @@ const CompanyDocuments: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredDocuments.map((item, idx) => {
-                    const isSelected = selectedDocId === item.id;
+                  {filteredDocuments.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No documents found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredDocuments.map((item, idx) => {
+                      const isSelected = selectedDocId === item.id;
 
-                    const catClass = (item.category || '').toLowerCase();
-                    const statusClass = item.status === 'Expiring Soon' 
-                      ? 'expiring' 
-                      : (item.status || '').toLowerCase();
+                      const catClass = (item.category || '').toLowerCase();
+                      const statusClass = item.status === 'Expiring Soon' 
+                        ? 'expiring' 
+                        : (item.status || '').toLowerCase();
 
-                    return (
-                      <tr 
-                        key={item.id} 
-                        className={`${isSelected ? 'selected-row' : ''}`}
-                        onClick={() => {
-                          setSelectedDocId(item.id);
-                          if (!isDetailsOpen) setIsDetailsOpen(true);
-                        }}
-                      >
-                        <td className="cdoc-td-num">{idx + 1}</td>
-                        <td>
-                          <div className="cdoc-name-cell">
-                            <FileText 
-                              size={14} 
-                              className={`cdoc-file-icon ${(item.fileFormat || 'pdf').toLowerCase()}`}
-                            />
-                            <span className="cdoc-name-text">{item.name}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`cdoc-cat-badge ${catClass}`}>
-                            {item.category}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="cdoc-type-text">{item.documentType}</span>
-                        </td>
-                        <td>
-                          <span className={`cdoc-fmt-badge ${(item.fileFormat || 'pdf').toLowerCase()}`}>
-                            {item.fileFormat}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="cdoc-date-text">{item.uploadedOn}</span>
-                        </td>
-                        <td>
-                          <span className="cdoc-date-text">{item.expiryDate}</span>
-                        </td>
-                        <td>
-                          <span className={`cdoc-status-badge ${statusClass}`}>
-                            {item.status}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      return (
+                        <tr 
+                          key={item.id} 
+                          className={`${isSelected ? 'selected-row' : ''}`}
+                          onClick={() => {
+                            setSelectedDocId(item.id);
+                            if (!isDetailsOpen) setIsDetailsOpen(true);
+                          }}
+                        >
+                          <td className="cdoc-td-num">{idx + 1}</td>
+                          <td>
+                            <div className="cdoc-name-cell">
+                              <FileText 
+                                size={14} 
+                                className={`cdoc-file-icon ${(item.fileFormat || 'pdf').toLowerCase()}`}
+                              />
+                              <span className="cdoc-name-text">{item.name}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`cdoc-cat-badge ${catClass}`}>
+                              {item.category}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="cdoc-type-text">{item.documentType}</span>
+                          </td>
+                          <td>
+                            <span className={`cdoc-fmt-badge ${(item.fileFormat || 'pdf').toLowerCase()}`}>
+                              {item.fileFormat}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="cdoc-date-text">{item.uploadedOn}</span>
+                          </td>
+                          <td>
+                            <span className="cdoc-date-text">{item.expiryDate}</span>
+                          </td>
+                          <td>
+                            <span className={`cdoc-status-badge ${statusClass}`}>
+                              {item.status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -586,7 +594,7 @@ const CompanyDocuments: React.FC = () => {
             {/* Table Footer */}
             <div className="cdoc-table-footer">
               <div>
-                Showing 1 to {filteredDocuments.length} of 24 documents
+                Showing {filteredDocuments.length === 0 ? 0 : 1} to {filteredDocuments.length} of {documentsList.length} documents
               </div>
 
               <div className="cdoc-pagination-controls">

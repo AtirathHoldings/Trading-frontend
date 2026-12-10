@@ -499,18 +499,18 @@ const MemberDashboard: React.FC = () => {
               <stop offset="95%" stopColor="#1e66f5" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
           <XAxis
             dataKey="name"
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 12, fill: '#999' }}
+            tick={{ fontSize: 12, fill: '#94A3B8' }}
             dy={10}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 12, fill: '#999' }}
+            tick={{ fontSize: 12, fill: '#94A3B8' }}
             tickFormatter={formatAxisInr}
             domain={['auto', 'auto']}
             width={45}
@@ -630,13 +630,10 @@ const MemberDashboard: React.FC = () => {
               </h1>
               <p>Here&apos;s a snapshot of your investments across Atirath Group companies.</p>
             </div>
-            <div className="date-time-header">{liveTimeLabel}</div>
           </div>
 
-          <div className="dashboard-main-layout">
-            {/* Left Column (70%) */}
-            <div className="left-column">
-              {/* KPI Grid */}
+          <div className="dashboard-main-layout" style={{ display: "flex", flexDirection: "column", gap: "20px", width: "100%" }}>
+            <div className="md-top-row">
             <div className="kpi-grid">
               <div className="kpi-card">
                 <div className="kpi-icon-container blue">
@@ -686,11 +683,18 @@ const MemberDashboard: React.FC = () => {
                   <div className="kpi-value">
                     {dashboard?.formattedInvestedAmount ?? '₹ 0'}
                   </div>
-                  <div className="kpi-trend neutral">
-                    <span className="trend-sub" style={{ fontWeight: 500 }}>
-                      {dashboard?.formattedEscrowAvailableBalance
-                        ? `Escrow: ${dashboard.formattedEscrowAvailableBalance}`
-                        : '↑ +2.10%'}
+                  <div
+                    className={`kpi-trend ${
+                      dashboard?.gainLossPositive !== false ? 'positive' : 'negative'
+                    }`}
+                  >
+                    <span className="trend-pct">
+                      {dashboard?.gainLossPositive !== false ? (
+                        <ArrowUp size={11} strokeWidth={2.5} />
+                      ) : (
+                        <ArrowDown size={11} strokeWidth={2.5} />
+                      )}
+                      {dashboard?.formattedGainLossPercentage ?? '+0.00%'}
                     </span>
                   </div>
                 </div>
@@ -747,19 +751,44 @@ const MemberDashboard: React.FC = () => {
                 </div>
               </div>
             </div>
-
-            {/* Charts Row */}
-            <div className="charts-row member-charts-row">
-              <div className="chart-card perf-chart">
+            <div className="kpi-card warning-card" style={kycToneStyles}>
+              <div className="warning-icon-box" style={kycIconStyles}>
+                <Clock size={18} color="currentColor" />
+              </div>
+              <div className="kpi-details">
+                <div className="kpi-value-small">
+                  {dashboard?.kycStatusTitle ?? 'KYC Status'}
+                </div>
+                <p className="kpi-subtext">
+                  {dashboard?.kycStatusDescription ??
+                    'View your identity verification and trading eligibility details.'}
+                </p>
+                <Link
+                  to={dashboard?.kycActionRoute || '/kyc'}
+                  className="kpi-link"
+                  style={kycLinkStyles}
+                >
+                  {dashboard?.kycActionLabel || 'View KYC Status'} →
+                </Link>
+              </div>
+            </div>
+            </div>
+            {/* Portfolio Performance (Full Width) */}
+              <div className="chart-card perf-chart" style={{ background: '#080E24', borderColor: '#1E293B', width: '100%', maxWidth: 'none' }}>
                 <div className="card-header">
-                  <h2>Portfolio Performance</h2>
-                  <div className="time-filters">
+                  <h2 style={{ color: '#F8FAFC' }}>Portfolio Performance</h2>
+                  <div className="time-filters" style={{ background: '#0F172A', border: '1px solid #1E293B' }}>
                     {TIME_FILTERS.map((tf) => (
                       <button
                         type="button"
                         key={tf}
                         className={timeFilter === tf ? 'active' : ''}
                         onClick={() => handlePeriodChange(tf)}
+                        style={{
+                          color: timeFilter === tf ? '#FFFFFF' : '#94A3B8',
+                          background: timeFilter === tf ? '#2563EB' : '#0F172A',
+                          borderColor: '#1E293B',
+                        }}
                       >
                         {tf}
                       </button>
@@ -769,15 +798,158 @@ const MemberDashboard: React.FC = () => {
                       className="expand-btn"
                       aria-label="Expand portfolio performance chart"
                       onClick={() => setIsChartExpanded(true)}
+                      style={{
+                        color: '#94A3B8',
+                        background: '#0F172A',
+                        borderColor: '#1E293B',
+                      }}
                     >
                       <Maximize2 size={14} />
                     </button>
                   </div>
                 </div>
-                <div className="chart-container">{renderChartContent(220)}</div>
+                <div className="chart-container" style={{ background: '#080E24', borderRadius: '10px' }}>{renderChartContent(220)}</div>
               </div>
-
-              <div className="chart-card alloc-chart">
+            {/* My Holdings (Full Width) */}
+              <div className="table-card" style={{ width: '100%', maxWidth: 'none' }}>
+                <div className="card-header">
+                  <h2>My Holdings</h2>
+                  <Link to="/holdings" className="view-all">
+                    View All →
+                  </Link>
+                </div>
+                <div className="table-responsive">
+                  <table className="data-table holdings-table">
+                    <thead>
+                      <tr>
+                        <th className="th-company">Company</th>
+                        <th className="th-num">Shares</th>
+                        <th className="th-num">Avg Price</th>
+                        <th className="th-num">Current Price</th>
+                        <th className="th-num">Current Value</th>
+                        <th className="th-num">P&amp;L %</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topHoldings.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            style={{
+                              textAlign: 'center',
+                              color: '#64748b',
+                              padding: '24px 12px',
+                            }}
+                          >
+                            No holdings found in your portfolio.
+                          </td>
+                        </tr>
+                      ) : (
+                        topHoldings.map((h) => (
+                          <tr
+                            key={h.companyId}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() =>
+                              navigate('/company-details', {
+                                state: { companyId: h.companyId, symbol: h.symbol },
+                              })
+                            }
+                          >
+                            <td className="company-cell">
+                              <div className="company-cell-inner">
+                                {h.symbol?.toUpperCase() === 'ATG-H' ? (
+                                  <div className="company-logo-badge">
+                                    <img
+                                      src={logoFull}
+                                      alt={h.name}
+                                      style={{ width: '20px', height: '20px', objectFit: 'contain' }}
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="company-logo-badge">
+                                    <div className="logo-placeholder blue">
+                                      {getBadgeInitials(h.name)}
+                                    </div>
+                                  </div>
+                                )}
+                                <span className="company-cell-name" title={h.name}>
+                                  {h.name}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="td-num">{h.shares.toLocaleString('en-IN')}</td>
+                            <td className="td-num">{h.formattedAvgPrice}</td>
+                            <td className="td-num">{h.formattedCurrentPrice}</td>
+                            <td className="td-num bold">{h.formattedCurrentValue}</td>
+                            <td className={`td-num ${h.isPositive ? 'positive' : 'negative'}`}>
+                              {h.formattedPnlPercentage}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            {/* Recent Transactions (Full Width) */}
+              <div className="table-card" style={{ width: '100%', maxWidth: 'none' }}>
+                <div className="card-header">
+                  <h2>Recent Transactions</h2>
+                  <Link to="/transactions" className="view-all">
+                    View All →
+                  </Link>
+                </div>
+                <div className="table-responsive">
+                  <table className="data-table transactions-table">
+                    <thead>
+                      <tr>
+                        <th className="th-date">Date</th>
+                        <th className="th-company">Company</th>
+                        <th className="th-center">Type</th>
+                        <th className="th-num">Shares</th>
+                        <th className="th-num">Amount</th>
+                        <th className="th-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentTransactions.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            style={{
+                              textAlign: 'center',
+                              color: '#64748b',
+                              padding: '24px 12px',
+                            }}
+                          >
+                            No recent orders or trades recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        recentTransactions.map((t) => (
+                          <tr key={`${t.type}-${t.id}`}>
+                            <td className="td-date">{t.date}</td>
+                            <td className="td-tx-company" title={t.company}>{t.company}</td>
+                            <td className="td-center">
+                              <span className={`tx-type-pill ${t.isBuy ? 'buy' : 'sell'}`}>
+                                {t.type}
+                              </span>
+                            </td>
+                            <td className="td-num">{t.shares.toLocaleString('en-IN')}</td>
+                            <td className="td-num bold">{t.formattedAmount}</td>
+                            <td className="td-center">
+                              <span className="tx-status-pill">{t.status}</span>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            {/* Portfolio Overview & Pending Actions (Side by Side) */}
+            <div className="md-split-row">
+              <div className="chart-card alloc-chart" style={{ width: '100%', maxWidth: 'none' }}>
                 <div className="card-header">
                   <h2>Portfolio Overview</h2>
                   <Link to="/portfolio-overview" className="view-all">
@@ -862,239 +1034,8 @@ const MemberDashboard: React.FC = () => {
                   )}
                 </div>
               </div>
-            </div>
-
-            {/* Tables Row */}
-            <div className="tables-row">
-              <div className="table-card">
-                <div className="card-header">
-                  <h2>My Holdings</h2>
-                  <Link to="/holdings" className="view-all">
-                    View All →
-                  </Link>
-                </div>
-                <div className="table-responsive">
-                  <table className="data-table holdings-table">
-                    <thead>
-                      <tr>
-                        <th className="th-company">Company</th>
-                        <th className="th-num">Shares</th>
-                        <th className="th-num">Avg Price</th>
-                        <th className="th-num">Current Price</th>
-                        <th className="th-num">Current Value</th>
-                        <th className="th-num">P&amp;L %</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {topHoldings.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan={6}
-                            style={{
-                              textAlign: 'center',
-                              color: '#64748b',
-                              padding: '24px 12px',
-                            }}
-                          >
-                            No holdings found in your portfolio.
-                          </td>
-                        </tr>
-                      ) : (
-                        topHoldings.map((h) => (
-                          <tr
-                            key={h.companyId}
-                            style={{ cursor: 'pointer' }}
-                            onClick={() =>
-                              navigate('/company-details', {
-                                state: { companyId: h.companyId, symbol: h.symbol },
-                              })
-                            }
-                          >
-                            <td className="company-cell">
-                              <div className="company-cell-inner">
-                                {h.symbol?.toUpperCase() === 'ATG-H' ? (
-                                  <div className="company-logo-badge">
-                                    <img
-                                      src={logoFull}
-                                      alt={h.name}
-                                      style={{ width: '20px', height: '20px', objectFit: 'contain' }}
-                                    />
-                                  </div>
-                                ) : (
-                                  <div className="company-logo-badge">
-                                    <div className="logo-placeholder blue">
-                                      {getBadgeInitials(h.name)}
-                                    </div>
-                                  </div>
-                                )}
-                                <span className="company-cell-name" title={h.name}>
-                                  {h.name}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="td-num">{h.shares.toLocaleString('en-IN')}</td>
-                            <td className="td-num">{h.formattedAvgPrice}</td>
-                            <td className="td-num">{h.formattedCurrentPrice}</td>
-                            <td className="td-num bold">{h.formattedCurrentValue}</td>
-                            <td className={`td-num ${h.isPositive ? 'positive' : 'negative'}`}>
-                              {h.formattedPnlPercentage}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="table-card">
-                <div className="card-header">
-                  <h2>Recent Transactions</h2>
-                  <Link to="/transactions" className="view-all">
-                    View All →
-                  </Link>
-                </div>
-                <div className="table-responsive">
-                  <table className="data-table transactions-table">
-                    <thead>
-                      <tr>
-                        <th className="th-date">Date</th>
-                        <th className="th-company">Company</th>
-                        <th className="th-center">Type</th>
-                        <th className="th-num">Shares</th>
-                        <th className="th-num">Amount</th>
-                        <th className="th-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recentTransactions.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan={6}
-                            style={{
-                              textAlign: 'center',
-                              color: '#64748b',
-                              padding: '24px 12px',
-                            }}
-                          >
-                            No recent orders or trades recorded yet.
-                          </td>
-                        </tr>
-                      ) : (
-                        recentTransactions.map((t) => (
-                          <tr key={`${t.type}-${t.id}`}>
-                            <td className="td-date">{t.date}</td>
-                            <td className="td-tx-company" title={t.company}>{t.company}</td>
-                            <td className="td-center">
-                              <span className={`tx-type-pill ${t.isBuy ? 'buy' : 'sell'}`}>
-                                {t.type}
-                              </span>
-                            </td>
-                            <td className="td-num">{t.shares.toLocaleString('en-IN')}</td>
-                            <td className="td-num bold">{t.formattedAmount}</td>
-                            <td className="td-center">
-                              <span className="tx-status-pill">{t.status}</span>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column (30%) */}
-          <div className="right-column">
-            {/* KYC / Account Status Card */}
-            <div className="kpi-card warning-card" style={kycToneStyles}>
-              <div className="warning-icon-box" style={kycIconStyles}>
-                <Clock size={18} color="currentColor" />
-              </div>
-              <div className="kpi-details">
-                <div className="kpi-value-small">
-                  {dashboard?.kycStatusTitle ?? 'KYC Status'}
-                </div>
-                <p className="kpi-subtext">
-                  {dashboard?.kycStatusDescription ??
-                    'View your identity verification and trading eligibility details.'}
-                </p>
-                <Link
-                  to={dashboard?.kycActionRoute || '/kyc'}
-                  className="kpi-link"
-                  style={kycLinkStyles}
-                >
-                  {dashboard?.kycActionLabel || 'View KYC Status'} →
-                </Link>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="card quick-actions">
-              <h2>Quick Actions</h2>
-              <div className="actions-grid">
-                <button
-                  type="button"
-                  className="action-btn buy-btn"
-                  onClick={() => navigate('/trade/buy')}
-                >
-                  <div className="action-icon green-solid">
-                    <ArrowUp size={16} />
-                  </div>
-                  <span className="action-text">
-                    Buy
-                    <br />
-                    Shares
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="action-btn sell-btn"
-                  onClick={() => navigate('/internal-market')}
-                >
-                  <div className="action-icon red-solid">
-                    <TrendingUp size={16} style={{ transform: 'rotate(180deg)' }} />
-                  </div>
-                  <span className="action-text">
-                    Sell
-                    <br />
-                    Shares
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="action-btn holdings-btn"
-                  onClick={() => navigate('/holdings')}
-                >
-                  <div className="action-icon blue-solid">
-                    <Layers size={16} />
-                  </div>
-                  <span className="action-text">
-                    View
-                    <br />
-                    Holdings
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="action-btn transfer-btn"
-                  onClick={() => navigate('/escrow/share-transfer')}
-                >
-                  <div className="action-icon blue-solid">
-                    <Repeat size={16} />
-                  </div>
-                  <span className="action-text">
-                    Transfer
-                    <br />
-                    Shares
-                  </span>
-                </button>
-              </div>
-            </div>
-
             {/* Pending Actions */}
-            <div className="card pending-actions-section">
+            <div className="card pending-actions-section" style={{ width: '100%', maxWidth: 'none' }}>
               <div className="card-header">
                 <h2>Pending Actions</h2>
                 <Link to="/pending-actions" className="view-all">
@@ -1134,8 +1075,75 @@ const MemberDashboard: React.FC = () => {
                 )}
               </div>
             </div>
+            </div>
+            {/* Quick Actions (Horizontal Full Width) */}
+            {/* Quick Actions */}
+            <div className="card quick-actions" style={{ width: '100%', maxWidth: 'none', padding: '14px 20px' }}>
+              <h2 style={{ marginBottom: '10px' }}>Quick Actions</h2>
+              <div className="actions-grid md-quick-actions-grid">
+                <button
+                  type="button"
+                  className="action-btn buy-btn"
+                  style={{ padding: '10px 12px', minHeight: 'auto', flexDirection: 'row', gap: '10px' }}
+                  onClick={() => navigate('/trade/buy')}
+                >
+                  <div className="action-icon green-solid">
+                    <ArrowUp size={16} />
+                  </div>
+                  <span className="action-text">
+                    Buy
+                    <br />
+                    Shares
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="action-btn sell-btn"
+                  style={{ padding: '10px 12px', minHeight: 'auto', flexDirection: 'row', gap: '10px' }}
+                  onClick={() => navigate('/internal-market')}
+                >
+                  <div className="action-icon red-solid">
+                    <TrendingUp size={16} style={{ transform: 'rotate(180deg)' }} />
+                  </div>
+                  <span className="action-text">
+                    Sell
+                    <br />
+                    Shares
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="action-btn holdings-btn"
+                  style={{ padding: '10px 12px', minHeight: 'auto', flexDirection: 'row', gap: '10px' }}
+                  onClick={() => navigate('/holdings')}
+                >
+                  <div className="action-icon blue-solid">
+                    <Layers size={16} />
+                  </div>
+                  <span className="action-text">
+                    View
+                    <br />
+                    Holdings
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="action-btn transfer-btn"
+                  style={{ padding: '10px 12px', minHeight: 'auto', flexDirection: 'row', gap: '10px' }}
+                  onClick={() => navigate('/escrow/share-transfer')}
+                >
+                  <div className="action-icon blue-solid">
+                    <Repeat size={16} />
+                  </div>
+                  <span className="action-text">
+                    Transfer
+                    <br />
+                    Shares
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
       </div>
     </div>
 

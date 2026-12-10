@@ -60,8 +60,8 @@ const isTradeBuy = (t: MarketTradeItem): boolean => {
 const RecentTradesTab: React.FC<RecentTradesTabProps> = ({ companyId, symbol, companyOverview }) => {
   const location = useLocation();
 
-  const targetCompanyId = companyId || Number(location.state?.companyId) || 3;
-  const targetSymbol = symbol || companyOverview?.symbol || location.state?.symbol || 'ATG-H';
+  const targetCompanyId = companyId || Number(location.state?.companyId) || 0;
+  const targetSymbol = symbol || companyOverview?.symbol || location.state?.symbol || '';
 
   // API State (100% Real Backend Data)
   const [trades, setTrades] = useState<MarketTradeItem[]>([]);
@@ -143,8 +143,8 @@ const RecentTradesTab: React.FC<RecentTradesTabProps> = ({ companyId, symbol, co
                 executedAt: t.executedAt || t.time || new Date().toISOString(),
                 orderSide: t.type || t.orderSide || 'BUY',
                 isBuy: (t.type || t.orderSide || 'BUY').toUpperCase() === 'BUY',
-                buyerName: t.buyerName || 'Member',
-                sellerName: t.sellerName || 'Member'
+                buyerName: t.buyerName || '—',
+                sellerName: t.sellerName || '—'
               }));
             }
           }
@@ -408,8 +408,8 @@ const RecentTradesTab: React.FC<RecentTradesTabProps> = ({ companyId, symbol, co
             </div>
           </div>
 
-          <div className="rt-table-container" style={{ flex: 1 }}>
-            <table className="rt-table" style={{ height: '100%' }}>
+          <div className="rt-table-container">
+            <table className="rt-table">
               <thead>
                 <tr>
                   <th>#</th>

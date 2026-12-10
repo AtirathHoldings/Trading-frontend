@@ -241,7 +241,7 @@ const TopLosers: React.FC = () => {
     ? Number((losersList.reduce((sum, c) => sum + c.changePercent, 0) / losersList.length).toFixed(2))
     : 0;
 
-  const totalTradedVal = companies.reduce((sum, c) => sum + (c.turnoverValue || (c.currentPrice * (c.volume24h || 0))), 0);
+  const totalTradedVal = losersList.reduce((sum, c) => sum + (c.lastPrice * (c.volume || 0)), 0);
 
   // Pagination Slice
   const totalPages = Math.ceil(filteredLosers.length / itemsPerPage) || 1;
@@ -310,53 +310,6 @@ const TopLosers: React.FC = () => {
             <div className="tl-title-text">
               <h1>Top Losers</h1>
               <p>Group companies with the highest price decline in the current market session.</p>
-            </div>
-          </div>
-
-          <div className="tl-header-right">
-            {/* Time Filter Tabs */}
-            <div className="tl-time-pills">
-              {['1D', '1W', '1M', '3M', '1Y', 'All'].map(pill => (
-                <button
-                  key={pill}
-                  className={`tl-time-pill ${timeFilter === pill ? 'active' : ''}`}
-                  onClick={() => setTimeFilter(pill)}
-                  type="button"
-                >
-                  {pill}
-                </button>
-              ))}
-            </div>
-
-            {/* Sector Dropdown */}
-            <div className="tl-sector-dropdown-wrap" ref={sectorDropdownRef}>
-              <button 
-                className="tl-sector-btn" 
-                onClick={() => setIsSectorOpen(!isSectorOpen)}
-                type="button"
-              >
-                <span>{selectedSector}</span>
-                <ChevronDown size={16} color="#475569" />
-              </button>
-
-              {isSectorOpen && (
-                <div className="tl-sector-menu">
-                  {sectors.map(sector => (
-                    <button
-                      key={sector}
-                      className={`tl-sector-item ${selectedSector === sector ? 'active' : ''}`}
-                      onClick={() => {
-                        setSelectedSector(sector);
-                        setCurrentPage(1);
-                        setIsSectorOpen(false);
-                      }}
-                      type="button"
-                    >
-                      {sector}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
         </div>

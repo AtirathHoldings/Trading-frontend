@@ -32,6 +32,11 @@ interface MarketActivitySummary {
   activeCompaniesCount: number;
   todayTradesCount?: number;
   todayTradedValue?: number;
+  tradedValueChangePercentage?: number;
+  tradesChangePercentage?: number;
+  activeInvestors?: number;
+  activeInvestorsCount?: number;
+  activeInvestorsChangePercentage?: number;
   marketStatus?: string;
   marketHours?: string;
 }
@@ -173,9 +178,18 @@ const InternalMarket: React.FC = () => {
               let sorted = [...arr].sort(
                 (a, b) => new Date(a.priceTime).getTime() - new Date(b.priceTime).getTime()
               );
-              if (timeFilter === '1D') {
-                const latestTs = new Date(sorted[sorted.length - 1].priceTime).getTime();
-                const cutoffTs = latestTs - 36 * 60 * 60 * 1000;
+              const latestTs = new Date(sorted[sorted.length - 1].priceTime).getTime();
+              const windowMsMap: Record<string, number> = {
+                '1D': 36 * 60 * 60 * 1000,
+                '1W': 7 * 24 * 60 * 60 * 1000,
+                '1M': 30 * 24 * 60 * 60 * 1000,
+                '3M': 90 * 24 * 60 * 60 * 1000,
+                '6M': 180 * 24 * 60 * 60 * 1000,
+                '1Y': 365 * 24 * 60 * 60 * 1000,
+              };
+              const windowMs = windowMsMap[timeFilter];
+              if (windowMs) {
+                const cutoffTs = latestTs - windowMs;
                 const recent = sorted.filter((pt) => new Date(pt.priceTime).getTime() >= cutoffTs);
                 if (recent.length > 0) {
                   sorted = recent;
@@ -357,7 +371,7 @@ const InternalMarket: React.FC = () => {
             tickAmount: 6,
             labels: { 
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : '')
             }
           },
           { seriesName: 'Volume', show: false, min: 0, max: maxVolume * 4.5 }
@@ -388,7 +402,7 @@ const InternalMarket: React.FC = () => {
             tickAmount: 6,
             labels: { 
               style: { colors: '#94A3B8', fontSize: '11px' },
-              formatter: (val: number) => `₹ ${val.toFixed(0)}`
+              formatter: (val: number) => (val !== undefined && val !== null && !Number.isNaN(val) ? `₹ ${val.toFixed(0)}` : '')
             }
           }
         ],
@@ -513,6 +527,9 @@ const InternalMarket: React.FC = () => {
   const totalTradedValue = activitySummary?.totalTradedValue ?? 0;
   const todayTradedValue = activitySummary?.todayTradedValue ?? 0;
   const activeCompaniesCount = activitySummary?.activeCompaniesCount ?? companies.length;
+  const totalCompaniesCount = companies.length || activeCompaniesCount;
+  const inFocusCompaniesCount = companies.filter((c) => Math.abs(c.priceChangePercentage ?? 0) > 0).length;
+  const activeInvestorsCount = activitySummary?.activeInvestorsCount ?? activitySummary?.activeInvestors ?? 0;
   const marketStatus = activitySummary?.marketStatus || 'OPEN';
 
   const totalVolumeShares = companies.reduce((sum, c) => sum + (c.volumeShares || c.volume24h || 0), 0);
@@ -555,7 +572,7 @@ const InternalMarket: React.FC = () => {
 
         {/* KPI Cards — 100% Backend API Values */}
         <div className="kpi-grid">
-          {/* 1. Active Companies */}
+          {/* 1. Total Companies */}
           <div className="kpi-card">
             <div className="kpi-icon blue">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="#1A56DB">
@@ -565,11 +582,11 @@ const InternalMarket: React.FC = () => {
               </svg>
             </div>
             <div className="kpi-content">
-              <span className="kpi-label">Active Companies</span>
+              <span className="kpi-label">Total Companies</span>
               <span className="kpi-value">
-                {activeCompaniesCount}
+                {totalCompaniesCount}
               </span>
-              <span className="kpi-subtext">Listed on platform</span>
+              <span className="kpi-subtext">{inFocusCompaniesCount} in focus today</span>
             </div>
           </div>
 
@@ -586,8 +603,8 @@ const InternalMarket: React.FC = () => {
               <span className="kpi-value">
                 {formatCurrency(totalTradedValue)}
               </span>
-              <span className="kpi-subtext positive">
-                {todayTradedValue > 0 ? `Today: ${formatCurrency(todayTradedValue)}` : `Today trades: ${todayTradesCount}`}
+              <span className={`kpi-subtext ${(activitySummary?.tradedValueChangePercentage ?? 0) >= 0 ? 'positive' : 'negative'}`}>
+                {`${(activitySummary?.tradedValueChangePercentage ?? 0) >= 0 ? '↑ +' : '↓ '}${Number(activitySummary?.tradedValueChangePercentage ?? 0).toFixed(2)}% vs. yesterday`}
               </span>
             </div>
           </div>
@@ -605,13 +622,13 @@ const InternalMarket: React.FC = () => {
               <span className="kpi-value">
                 {totalTradesCount.toLocaleString('en-IN')}
               </span>
-              <span className="kpi-subtext positive">
-                Today: {todayTradesCount.toLocaleString('en-IN')} trades
+              <span className={`kpi-subtext ${(activitySummary?.tradesChangePercentage ?? 0) >= 0 ? 'positive' : 'negative'}`}>
+                {`${(activitySummary?.tradesChangePercentage ?? 0) >= 0 ? '↑ +' : '↓ '}${Number(activitySummary?.tradesChangePercentage ?? 0).toFixed(2)}% vs. yesterday`}
               </span>
             </div>
           </div>
 
-          {/* 4. Market Status */}
+          {/* 4. Active Investors */}
           <div className="kpi-card">
             <div className="kpi-icon purple">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="#7C3AED">
@@ -624,11 +641,13 @@ const InternalMarket: React.FC = () => {
               </svg>
             </div>
             <div className="kpi-content">
-              <span className="kpi-label">Market Status</span>
-              <span className="kpi-value" style={{ textTransform: 'uppercase', fontSize: '20px' }}>
-                {marketStatus}
+              <span className="kpi-label">Active Investors</span>
+              <span className="kpi-value">
+                {activeInvestorsCount.toLocaleString('en-IN')}
               </span>
-              <span className="kpi-subtext positive">Live order book active</span>
+              <span className={`kpi-subtext ${(activitySummary?.activeInvestorsChangePercentage ?? 0) >= 0 ? 'positive' : 'negative'}`}>
+                {`${(activitySummary?.activeInvestorsChangePercentage ?? 0) >= 0 ? '↑ +' : '↓ '}${Number(activitySummary?.activeInvestorsChangePercentage ?? 0).toFixed(2)}% vs. last week`}
+              </span>
             </div>
           </div>
         </div>
@@ -744,7 +763,7 @@ const InternalMarket: React.FC = () => {
 
           {/* Indicator Pills */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', padding: '0.4rem 0', borderTop: '1px solid #1E293B', borderBottom: '1px solid #1E293B', marginBottom: '0.75rem', fontSize: '0.8rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               {currentConfig.legendItems.map((item, idx) => (
                 <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#94A3B8', fontWeight: 500 }}>
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: item.color }}></span>
@@ -767,11 +786,13 @@ const InternalMarket: React.FC = () => {
                 chart: {
                   type: currentConfig.chartType,
                   toolbar: { show: false },
+                  animations: { enabled: false },
                   fontFamily: 'inherit',
                   parentHeightOffset: 0,
                   background: 'transparent'
                 },
                 theme: { mode: 'dark' },
+                dataLabels: { enabled: false },
                 stroke: currentConfig.stroke as any,
                 plotOptions: {
                   candlestick: {
@@ -803,7 +824,8 @@ const InternalMarket: React.FC = () => {
                 colors: currentConfig.colors,
                 tooltip: {
                   theme: 'dark',
-                  shared: true,
+                  shared: currentConfig.chartType !== 'bar',
+                  intersect: false,
                   x: { format: 'dd MMM yyyy, HH:mm' },
                   y: {
                     formatter: (val: number) => (val !== undefined && val !== null ? `₹ ${val.toFixed(2)}` : '')
@@ -984,7 +1006,7 @@ const InternalMarket: React.FC = () => {
         </div>
 
         {/* 3. Bottom Grid: Market Activity | Recent Activity | Top Gainers & Top Losers */}
-        <div className="overview-bottom-grid mb-4">
+        <div className="overview-bottom-grid im-bottom-grid mb-4">
           {/* Column 1: Market Activity (100% API Values) */}
           <div className="card chart-card">
             <div className="card-header border-none pb-0">
@@ -999,11 +1021,44 @@ const InternalMarket: React.FC = () => {
                 </div>
                 <div className="a-content">
                   <div className="a-label-val">
-                    <span className="a-label">Active Companies</span>
-                    <span className="a-val">{activeCompaniesCount}</span>
+                    <span className="a-label">Buy Orders</span>
+                    <span className="a-val">
+                      {Number((activitySummary as { buyOrdersCount?: number; buyOrders?: number } | null)?.buyOrdersCount ?? (activitySummary as { buyOrders?: number } | null)?.buyOrders ?? 0).toLocaleString('en-IN')}
+                    </span>
                   </div>
                 </div>
-                <span className="a-change positive">Listed</span>
+                {(() => {
+                  const pct = Number((activitySummary as { buyOrdersChangePercentage?: number } | null)?.buyOrdersChangePercentage ?? 0);
+                  return (
+                    <span className={`a-change ${pct >= 0 ? 'positive' : 'negative'}`}>
+                      {pct >= 0 ? `↑ +${pct}%` : `↓ ${pct}%`}
+                    </span>
+                  );
+                })()}
+              </div>
+
+              <div className="activity-item">
+                <div className="a-icon" style={{ backgroundColor: '#FEE2E2' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#EF4444">
+                    <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+                  </svg>
+                </div>
+                <div className="a-content">
+                  <div className="a-label-val">
+                    <span className="a-label">Sell Orders</span>
+                    <span className="a-val">
+                      {Number((activitySummary as { sellOrdersCount?: number; sellOrders?: number } | null)?.sellOrdersCount ?? (activitySummary as { sellOrders?: number } | null)?.sellOrders ?? 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+                {(() => {
+                  const pct = Number((activitySummary as { sellOrdersChangePercentage?: number } | null)?.sellOrdersChangePercentage ?? 0);
+                  return (
+                    <span className={`a-change ${pct >= 0 ? 'positive' : 'negative'}`}>
+                      {pct >= 0 ? `↑ +${pct}%` : `↓ ${pct}%`}
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="activity-item">
@@ -1015,11 +1070,18 @@ const InternalMarket: React.FC = () => {
                 </div>
                 <div className="a-content">
                   <div className="a-label-val">
-                    <span className="a-label">Today's Trades</span>
-                    <span className="a-val">{todayTradesCount.toLocaleString('en-IN')}</span>
+                    <span className="a-label">Trades Executed</span>
+                    <span className="a-val">{totalTradesCount.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
-                <span className="a-change positive">Active</span>
+                {(() => {
+                  const pct = Number(activitySummary?.tradesChangePercentage ?? 0);
+                  return (
+                    <span className={`a-change ${pct >= 0 ? 'positive' : 'negative'}`}>
+                      {pct >= 0 ? `↑ +${pct}%` : `↓ ${pct}%`}
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="activity-item">
@@ -1036,24 +1098,14 @@ const InternalMarket: React.FC = () => {
                     <span className="a-val">{totalVolumeShares.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
-                <span className="a-change positive">Shares</span>
-              </div>
-
-              <div className="activity-item">
-                <div className="a-icon bg-blue-light">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <ellipse cx="12" cy="5" rx="9" ry="3" />
-                    <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
-                    <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
-                  </svg>
-                </div>
-                <div className="a-content">
-                  <div className="a-label-val">
-                    <span className="a-label">Total Trades (All Time)</span>
-                    <span className="a-val">{totalTradesCount.toLocaleString('en-IN')}</span>
-                  </div>
-                </div>
-                <span className="a-change positive">Total</span>
+                {(() => {
+                  const pct = Number((activitySummary as { volumeChangePercentage?: number } | null)?.volumeChangePercentage ?? 0);
+                  return (
+                    <span className={`a-change ${pct >= 0 ? 'positive' : 'negative'}`}>
+                      {pct >= 0 ? `↑ +${pct}%` : `↓ ${pct}%`}
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="activity-item">
@@ -1062,13 +1114,20 @@ const InternalMarket: React.FC = () => {
                 </div>
                 <div className="a-content">
                   <div className="a-label-val">
-                    <span className="a-label">Total Turnover</span>
+                    <span className="a-label">Total Turnover (₹)</span>
                     <span className="a-val">
-                      {formatCurrency(totalTradedValue)}
+                      {Number(totalTradedValue || 0).toLocaleString('en-IN')}
                     </span>
                   </div>
                 </div>
-                <span className="a-change positive">Traded</span>
+                {(() => {
+                  const pct = Number(activitySummary?.tradedValueChangePercentage ?? 0);
+                  return (
+                    <span className={`a-change ${pct >= 0 ? 'positive' : 'negative'}`}>
+                      {pct >= 0 ? `↑ +${pct}%` : `↓ ${pct}%`}
+                    </span>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -1127,7 +1186,7 @@ const InternalMarket: React.FC = () => {
           </div>
 
           {/* Column 3: Top Gainers & Top Losers (Live Computed from Companies API) */}
-          <div className="gainers-losers-col">
+          <div className="gainers-losers-col im-gainers-losers-row">
             <div className="card list-card">
               <div className="card-header">
                 <h3>Top Gainers</h3>
@@ -1155,17 +1214,17 @@ const InternalMarket: React.FC = () => {
                       <div 
                         key={comp.companyId || comp.symbol || idx} 
                         className="list-item" 
-                        style={{ cursor: 'pointer' }}
+                        style={{ cursor: 'pointer', gap: '10px', alignItems: 'center' }}
                         onClick={() => navigate('/company-details', { state: { companyId: comp.companyId, symbol: comp.symbol } })}
                       >
-                        <div className="company-cell l-company">
-                          <div className={`c-logo ${getLogoColorClass(idx)} small`} style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '11px', borderRadius: '4px' }}>
+                        <div className="company-cell l-company" style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                          <div className={`c-logo ${getLogoColorClass(idx)} small`} style={{ width: '24px', height: '24px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '11px', borderRadius: '4px' }}>
                             {comp.companyName ? comp.companyName.charAt(0) : 'G'}
                           </div>
-                          <span>{comp.companyName}</span>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={comp.companyName}>{comp.companyName}</span>
                         </div>
-                        <span className="fw-600 l-price">{comp.currentPrice.toFixed(2)}</span>
-                        <span className="positive l-change">
+                        <span className="fw-600 l-price" style={{ flexShrink: 0 }}>{comp.currentPrice.toFixed(2)}</span>
+                        <span className="positive l-change" style={{ flexShrink: 0 }}>
                           +{changePct.toFixed(2)}%
                         </span>
                       </div>
@@ -1206,16 +1265,16 @@ const InternalMarket: React.FC = () => {
                       <div 
                         key={comp.companyId || comp.symbol || idx} 
                         className="list-item" 
-                        style={{ cursor: 'pointer' }}
+                        style={{ cursor: 'pointer', gap: '10px', alignItems: 'center' }}
                         onClick={() => navigate('/company-details', { state: { companyId: comp.companyId, symbol: comp.symbol } })}
                       >
-                        <div className="company-cell l-company">
-                          <div className="c-logo bg-dark-blue small" style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '11px', borderRadius: '4px' }}>
+                        <div className="company-cell l-company" style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                          <div className="c-logo bg-dark-blue small" style={{ width: '24px', height: '24px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '11px', borderRadius: '4px' }}>
                             {comp.companyName ? comp.companyName.charAt(0) : 'L'}
                           </div>
-                          <span>{comp.companyName}</span>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={comp.companyName}>{comp.companyName}</span>
                         </div>
-                        <span className="fw-600 l-price">{comp.currentPrice.toFixed(2)}</span>
+                        <span className="fw-600 l-price" style={{ flexShrink: 0 }}>{comp.currentPrice.toFixed(2)}</span>
                         <span className="negative l-change">
                           {changePct.toFixed(2)}%
                         </span>
@@ -1230,27 +1289,6 @@ const InternalMarket: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Bottom Promo Banner */}
-        <div className="promo-banner mt-4" style={{ marginTop: '20px' }}>
-           <div className="pb-bg-image" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1000&auto=format&fit=crop')" }}></div>
-           <div className="pb-content">
-             <div className="pb-left">
-                <div className="pb-logo">
-                   <img src={logoFull} alt="Atirath Group" style={{ height: '56px', objectFit: 'contain', borderRadius: '12px' }} />
-                </div>
-                <div className="pb-divider"></div>
-                <div className="pb-tagline">
-                   <h4>A Stronger Group. A Brighter Tomorrow.</h4>
-                   <p>Enable growth. Create opportunities. Build lasting value.</p>
-                </div>
-             </div>
-             <div className="pb-right">
-                <span className="pb-inv-text">Invest within.<br/>Grow together.</span>
-                <button className="btn-dark" onClick={() => navigate('/group-companies')}>Explore Companies <ArrowRight size={14} className="ml-2"/></button>
-             </div>
-           </div>
         </div>
       </main>
 
@@ -1337,11 +1375,13 @@ const InternalMarket: React.FC = () => {
                   chart: {
                     type: currentConfig.chartType,
                     toolbar: { show: false },
+                    animations: { enabled: false },
                     fontFamily: 'inherit',
                     parentHeightOffset: 0,
                     background: 'transparent'
                   },
                   theme: { mode: 'dark' },
+                  dataLabels: { enabled: false },
                   stroke: currentConfig.stroke as any,
                   plotOptions: {
                     candlestick: {
@@ -1373,7 +1413,8 @@ const InternalMarket: React.FC = () => {
                   colors: currentConfig.colors,
                   tooltip: {
                     theme: 'dark',
-                    shared: true,
+                    shared: currentConfig.chartType !== 'bar',
+                    intersect: false,
                     x: { format: 'dd MMM yyyy, HH:mm' },
                     y: {
                       formatter: (val: number) => (val !== undefined && val !== null ? `₹ ${val.toFixed(2)}` : '')

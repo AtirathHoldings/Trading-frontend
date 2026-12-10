@@ -197,16 +197,6 @@ const PortfolioAnalytics = () => {
               <p>In-depth analysis of your investments, performance and allocation across group companies.</p>
             </div>
           </div>
-          <div className="pa-header-right">
-            <span style={{ fontSize: '11px', color: '#64748B', cursor: 'pointer' }} onClick={loadAnalytics}>
-              {data?.asOfDate ? `As on ${data.asOfDate}` : 'Live'}{' '}
-              <RefreshCw size={12} style={{ marginLeft: '4px', cursor: 'pointer' }} />
-            </span>
-            <div className="pa-date-picker">
-              <Clock size={14} color="#64748B" />
-              <span>{data?.dateRange || 'Last 6 Months'}</span>
-            </div>
-          </div>
         </div>
 
         {error && (
@@ -225,7 +215,7 @@ const PortfolioAnalytics = () => {
               <span className={`pa-kpi-sub ${totalValueKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
                 <TrendingUp size={12} /> {totalValueKpi?.formattedChangePercentage || '0.00%'}
                 <br />
-                {totalValueKpi?.comparisonLabel || 'vs. previous period'}
+                vs. previous period
               </span>
             </div>
           </div>
@@ -237,7 +227,7 @@ const PortfolioAnalytics = () => {
               <span className={`pa-kpi-sub ${investedKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
                 <TrendingUp size={12} /> {investedKpi?.formattedChangePercentage || '0.00%'}
                 <br />
-                {investedKpi?.comparisonLabel || 'cost basis'}
+                vs. previous period
               </span>
             </div>
           </div>
@@ -251,7 +241,7 @@ const PortfolioAnalytics = () => {
               <span className={`pa-kpi-sub ${unrealizedKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
                 <TrendingUp size={12} /> {unrealizedKpi?.formattedChangePercentage || '0.00%'}
                 <br />
-                {unrealizedKpi?.comparisonLabel || 'open holdings'}
+                vs. previous period
               </span>
             </div>
           </div>
@@ -263,7 +253,7 @@ const PortfolioAnalytics = () => {
               <span className={`pa-kpi-sub ${realizedKpi?.isPositive !== false ? 'positive' : 'negative'}`}>
                 <TrendingUp size={12} /> {realizedKpi?.formattedChangePercentage || '0.00%'}
                 <br />
-                {realizedKpi?.comparisonLabel || 'executed sells'}
+                in the period
               </span>
             </div>
           </div>
@@ -400,27 +390,31 @@ const PortfolioAnalytics = () => {
 
         {/* Full Row: Trend */}
         <div className="pa-full-row-grid">
-          <div className="pa-card pa-trend-card">
+          <div className="pa-card pa-trend-card" style={{ background: '#080E24', borderColor: '#1E293B' }}>
             <div className="pa-card-header">
-              <div className="pa-card-title"><Activity size={16} /> Portfolio Value Trend</div>
-              <div className="pa-time-filters">
+              <div className="pa-card-title" style={{ color: '#F8FAFC' }}><Activity size={16} color="#3B82F6" /> Portfolio Value Trend</div>
+              <div className="pa-time-filters" style={{ background: '#0F172A', border: '1px solid #1E293B', padding: '3px', borderRadius: '8px' }}>
                 {['1M', '3M', '6M', '1Y', 'All'].map((p) => (
                   <span
                     key={p}
                     className={`pa-time-filter ${activeTimeFilter === p ? 'active' : ''}`}
                     onClick={() => setActiveTimeFilter(p)}
+                    style={{
+                      color: activeTimeFilter === p ? '#FFFFFF' : '#94A3B8',
+                      background: activeTimeFilter === p ? '#2563EB' : 'transparent',
+                    }}
                   >
                     {p}
                   </span>
                 ))}
               </div>
             </div>
-            <div className="pa-chart-legend">
-              <div className="pa-legend-item"><div className="pa-legend-dot" style={{ background: '#3B82F6' }}></div> Portfolio Value</div>
-              <div className="pa-legend-item"><div className="pa-legend-dot" style={{ background: '#10B981' }}></div> Invested Amount</div>
+            <div className="pa-chart-legend" style={{ color: '#94A3B8' }}>
+              <div className="pa-legend-item" style={{ color: '#94A3B8' }}><div className="pa-legend-dot" style={{ background: '#3B82F6' }}></div> Portfolio Value</div>
+              <div className="pa-legend-item" style={{ color: '#94A3B8' }}><div className="pa-legend-dot" style={{ background: '#10B981' }}></div> Invested Amount</div>
             </div>
-            <div style={{ height: '260px', marginTop: '10px', position: 'relative' }}>
-              <div style={{ position: 'absolute', right: '10px', top: '10px', background: 'white', padding: '4px 8px', borderRadius: '4px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', zIndex: 10, fontSize: '12px', fontWeight: 'bold', color: '#1E3A8A' }}>
+            <div style={{ height: '260px', marginTop: '10px', position: 'relative', background: '#080E24', borderRadius: '10px' }}>
+              <div style={{ position: 'absolute', right: '10px', top: '10px', background: '#0F172A', padding: '4px 8px', borderRadius: '4px', border: '1px solid #1E293B', zIndex: 10, fontSize: '12px', fontWeight: 'bold', color: '#F8FAFC' }}>
                 {totalValueKpi?.formattedAmount || '₹ 0'}
               </div>
               <ResponsiveContainer width="100%" height="100%">
@@ -435,9 +429,9 @@ const PortfolioAnalytics = () => {
                       <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#64748B' }} interval="preserveStartEnd" />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={formatPortfolioAxisInr} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1E293B" />
+                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8' }} interval="preserveStartEnd" />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8' }} tickFormatter={formatPortfolioAxisInr} />
                   <RechartsTooltip formatter={(value: any) => [formatPortfolioAxisInr(Number(value || 0)), '']} />
                   <Area type="monotone" dataKey="portfolio" name="Portfolio Value" stroke="#3B82F6" strokeWidth={3} fillOpacity={1} fill="url(#colorPortfolio)" activeDot={{ r: 6, fill: 'white', stroke: '#3B82F6', strokeWidth: 3 }} />
                   <Area type="monotone" dataKey="invested" name="Invested Amount" stroke="#10B981" strokeWidth={3} fillOpacity={1} fill="url(#colorInvested)" activeDot={{ r: 6, fill: 'white', stroke: '#10B981', strokeWidth: 3 }} />

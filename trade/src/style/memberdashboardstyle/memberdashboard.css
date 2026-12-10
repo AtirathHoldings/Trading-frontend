@@ -1450,3 +1450,42 @@
     max-width: 280px !important;
   }
 }
+
+/* Responsive layout helpers for Member Dashboard */
+.md-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.md-split-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+.md-quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1024px) {
+  .md-top-row,
+  .md-split-row {
+    grid-template-columns: 1fr;
+  }
+
+  .md-quick-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .md-quick-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}

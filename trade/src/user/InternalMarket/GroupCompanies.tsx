@@ -10,7 +10,8 @@ import {
   BookOpen,
   BarChart2,
   FileText,
-  Files
+  Files,
+  Users
 } from 'lucide-react';
 import '../../style/internalmarketstyle/GroupCompanies.css';
 import logoFull from '../../assets/images/logo-full.png';
@@ -109,7 +110,7 @@ const GroupCompanies: React.FC = () => {
   const [companies, setCompanies] = useState<MarketCompany[]>([]);
   const [sectors, setSectors] = useState<string[]>(['All']);
   const [activitySummary, setActivitySummary] = useState<MarketActivitySummary | null>(null);
-  const [selectedCompanyId, setSelectedCompanyId] = useState<number>(3);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<number>(0);
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'marketCap' | 'priceAsc' | 'priceDesc' | 'name' | 'change'>('marketCap');
@@ -233,7 +234,7 @@ const GroupCompanies: React.FC = () => {
           setCompanies(compList);
         }
         if (!silent && compList.length > 0) {
-          const preferred = compList.find((c) => c.symbol === 'ATG-H') || compList[0];
+          const preferred = compList[0];
           setSelectedCompanyId(preferred.companyId);
         }
 
@@ -368,25 +369,25 @@ const GroupCompanies: React.FC = () => {
               <span className="gc-kpi-value">
                 {activitySummary?.activeCompaniesCount ?? companies.filter(c => (c.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length}
               </span>
-              <span className="gc-kpi-subtext">100% active on market</span>
+              <span className="gc-kpi-subtext">
+                {companies.length > 0
+                  ? `${Math.round(((activitySummary?.activeCompaniesCount ?? companies.filter(c => (c.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length) / companies.length) * 100)}% active`
+                  : '0% active'}
+              </span>
             </div>
           </div>
 
           <div className="gc-kpi-card">
             <div className="gc-kpi-icon green">
-              <History size={20} color="#10B981" />
+              <Users size={20} color="#10B981" />
             </div>
             <div className="gc-kpi-content">
-              <span className="gc-kpi-label">Total Trades</span>
+              <span className="gc-kpi-label">Total Investors</span>
               <span className="gc-kpi-value">
-                {activitySummary
-                  ? (activitySummary.totalTrades ?? activitySummary.totalTradesCount ?? 0).toLocaleString('en-IN')
-                  : '0'}
+                {Number((activitySummary as { activeInvestorsCount?: number; activeInvestors?: number } | null)?.activeInvestorsCount ?? (activitySummary as { activeInvestors?: number } | null)?.activeInvestors ?? 0).toLocaleString('en-IN')}
               </span>
-              <span className="gc-kpi-subtext positive">
-                {activitySummary?.todayTradesCount !== undefined
-                  ? `Today: ${activitySummary.todayTradesCount.toLocaleString('en-IN')} trades`
-                  : 'Today: 0 trades'}
+              <span className={`gc-kpi-subtext ${Number((activitySummary as { activeInvestorsChangePercentage?: number } | null)?.activeInvestorsChangePercentage ?? 0) >= 0 ? 'positive' : 'negative'}`}>
+                {`${Number((activitySummary as { activeInvestorsChangePercentage?: number } | null)?.activeInvestorsChangePercentage ?? 0) >= 0 ? '↑ +' : '↓ '}${Number((activitySummary as { activeInvestorsChangePercentage?: number } | null)?.activeInvestorsChangePercentage ?? 0).toFixed(2)}% vs last month`}
               </span>
             </div>
           </div>
@@ -396,13 +397,17 @@ const GroupCompanies: React.FC = () => {
               <Coins size={20} color="#10B981" />
             </div>
             <div className="gc-kpi-content">
-              <span className="gc-kpi-label">Total Traded Value</span>
+              <span className="gc-kpi-label">Total Market Value</span>
               <span className="gc-kpi-value">
-                {activitySummary?.totalTradedValue !== undefined
-                  ? formatCurrency(activitySummary.totalTradedValue)
-                  : '₹ 0.00'}
+                {formatCurrency(
+                  companies.reduce((sum, c) => sum + Number((c as { marketCap?: number }).marketCap ?? 0), 0) ||
+                    activitySummary?.totalTradedValue ||
+                    0
+                )}
               </span>
-              <span className="gc-kpi-subtext positive">Live platform turnover</span>
+              <span className={`gc-kpi-subtext ${Number((activitySummary as { marketValueChangePercentage?: number; tradedValueChangePercentage?: number } | null)?.marketValueChangePercentage ?? (activitySummary as { tradedValueChangePercentage?: number } | null)?.tradedValueChangePercentage ?? 0) >= 0 ? 'positive' : 'negative'}`}>
+                {`${Number((activitySummary as { marketValueChangePercentage?: number; tradedValueChangePercentage?: number } | null)?.marketValueChangePercentage ?? (activitySummary as { tradedValueChangePercentage?: number } | null)?.tradedValueChangePercentage ?? 0) >= 0 ? '↑ +' : '↓ '}${Number((activitySummary as { marketValueChangePercentage?: number; tradedValueChangePercentage?: number } | null)?.marketValueChangePercentage ?? (activitySummary as { tradedValueChangePercentage?: number } | null)?.tradedValueChangePercentage ?? 0).toFixed(2)}% vs last month`}
+              </span>
             </div>
           </div>
         </div>
@@ -511,7 +516,6 @@ const GroupCompanies: React.FC = () => {
                       return (
                         <tr 
                           key={company.companyId || company.symbol || index} 
-                          className={selectedCompanyId === company.companyId ? 'selected-row' : ''}
                           onClick={() => setSelectedCompanyId(company.companyId)}
                           style={{ cursor: 'pointer' }}
                         >

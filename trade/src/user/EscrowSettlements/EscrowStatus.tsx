@@ -18,7 +18,6 @@ import {
   Calendar,
 } from 'lucide-react';
 import '../../style/escrowsettlementstyle/EscrowStatus.css';
-import logoFull from '../../assets/images/logo-full.png';
 import companyLogo from '../../assets/images/logo-icon.png';
 import {
   downloadAuthenticatedTradeFile,
@@ -91,7 +90,7 @@ const EscrowStatus: React.FC = () => {
       case 'Cancelled':
         return 'cancelled';
       default:
-        return 'pending';
+        return '';
     }
   };
 
@@ -123,7 +122,7 @@ const EscrowStatus: React.FC = () => {
 
   const summary = pageData?.summary;
   const selected = pageData?.selectedEscrow;
-  const targetEscrowId = selected?.escrowId || 'ESC250918001';
+  const targetEscrowId = selected?.escrowId || selectedId || '';
   const totalPages = Math.max(1, pageData?.escrows?.totalPages ?? 1);
   const totalElements = pageData?.escrows?.totalElements ?? 0;
 
@@ -415,14 +414,14 @@ const EscrowStatus: React.FC = () => {
                 <div className="es-side-title">
                   <FileText size={18} fill="currentColor" /> Escrow Details
                 </div>
-                <span className={`es-status-badge ${getStatusClass(selected?.status || 'Completed')}`}>
+                <span className={`es-status-badge ${getStatusClass(selected?.status || '')}`}>
                   {selected?.status || '-'}
                 </span>
               </div>
               <div className="es-details-list">
                 <div className="es-detail-row">
                   <span className="es-detail-label">Escrow ID</span>
-                  <span className="es-detail-value">{targetEscrowId}</span>
+                  <span className="es-detail-value">{targetEscrowId || '-'}</span>
                 </div>
                 <div className="es-detail-row">
                   <span className="es-detail-label">Trade ID</span>
@@ -502,7 +501,9 @@ const EscrowStatus: React.FC = () => {
               <div className="es-action-buttons">
                 <button
                   className="es-btn-outline"
+                  disabled={!targetEscrowId}
                   onClick={() => {
+                    if (!targetEscrowId) return;
                     const no = rememberEscrowId(targetEscrowId);
                     navigate('/escrow/status/view', {
                       state: { escrowId: no, tab: 'Documents' },
@@ -513,7 +514,9 @@ const EscrowStatus: React.FC = () => {
                 </button>
                 <button
                   className="es-btn-outline"
+                  disabled={!targetEscrowId}
                   onClick={() => {
+                    if (!targetEscrowId) return;
                     const no = rememberEscrowId(targetEscrowId);
                     navigate('/escrow/details', { state: { escrowId: no } });
                   }}
@@ -522,12 +525,14 @@ const EscrowStatus: React.FC = () => {
                 </button>
                 <button
                   className="es-btn-outline"
-                  onClick={() =>
+                  disabled={!targetEscrowId}
+                  onClick={() => {
+                    if (!targetEscrowId) return;
                     downloadAuthenticatedTradeFile(
                       `/api/v1/escrow/${encodeURIComponent(targetEscrowId)}/documents/payment-receipt`,
                       `receipt_${targetEscrowId}.pdf`
-                    ).catch((err) => setError(err instanceof Error ? err.message : 'Download failed.'))
-                  }
+                    ).catch((err) => setError(err instanceof Error ? err.message : 'Download failed.'));
+                  }}
                 >
                   <Download size={14} /> Download Receipt
                 </button>

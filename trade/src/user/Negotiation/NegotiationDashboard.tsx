@@ -384,7 +384,7 @@ const NegotiationDashboard: React.FC = () => {
             <button className="n-btn-secondary" onClick={() => setInfoModal('guide')}>
               <Info size={16} /> View Negotiation Guide
             </button>
-            <button className="n-btn-primary" onClick={() => setShowNewModal(true)}>
+            <button className="n-btn-primary" onClick={() => navigate('/group-companies')}>
               <Plus size={16} /> Start New Negotiation
             </button>
           </div>

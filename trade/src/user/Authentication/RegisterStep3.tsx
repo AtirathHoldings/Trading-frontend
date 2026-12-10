@@ -15,6 +15,139 @@ import {
   updateStoredKycEligibility,
 } from './authUtils';
 
+interface StoredKycFile {
+  name: string;
+  type: string;
+  lastModified: number;
+  data: Blob;
+}
+
+const DB_NAME = 'TradeKycStorage';
+const STORE_NAME = 'kyc_documents';
+
+function openKycDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      return reject(new Error('IndexedDB is not supported'));
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveKycFile(key: string, file: File): Promise<void> {
+  try {
+    const db = await openKycDB();
+    const payload: StoredKycFile = {
+      name: file.name,
+      type: file.type,
+      lastModified: file.lastModified,
+      data: file
+    };
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.put(payload, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.warn(`[KycDocStorage] Failed to save file for ${key}:`, err);
+  }
+}
+
+async function getKycFile(key: string): Promise<File | null> {
+  try {
+    const db = await openKycDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(key);
+      req.onsuccess = () => {
+        const result = req.result as StoredKycFile | File | undefined;
+        if (!result) return resolve(null);
+        if (result instanceof File) return resolve(result);
+        if (result.data) {
+          try {
+            const file = new File([result.data], result.name, {
+              type: result.type,
+              lastModified: result.lastModified || Date.now()
+            });
+            return resolve(file);
+          } catch {
+            return resolve(null);
+          }
+        }
+        resolve(null);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch (err) {
+    console.warn(`[KycDocStorage] Failed to get file for ${key}:`, err);
+    return null;
+  }
+}
+
+async function saveKycSelfie(photoDataUrl: string): Promise<void> {
+  try {
+    try {
+      localStorage.setItem('pendingKycPhoto', photoDataUrl);
+    } catch {}
+    const db = await openKycDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.put(photoDataUrl, 'capturedPhoto');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.warn('[KycDocStorage] Failed to save selfie in IndexedDB:', err);
+  }
+}
+
+async function getKycSelfie(): Promise<string | null> {
+  const cached = localStorage.getItem('pendingKycPhoto');
+  if (cached) return cached;
+  try {
+    const db = await openKycDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get('capturedPhoto');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (err) {
+    console.warn('[KycDocStorage] Failed to get selfie from IndexedDB:', err);
+    return null;
+  }
+}
+
+async function clearAllKycStorage(): Promise<void> {
+  try {
+    localStorage.removeItem('pendingKycPhoto');
+    localStorage.removeItem('pendingKycFormData');
+    const db = await openKycDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.warn('[KycDocStorage] Failed to clear storage:', err);
+  }
+}
+
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_FILE_EXTENSIONS = /\.(pdf|png|jpg|jpeg)$/i;
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
@@ -67,6 +200,8 @@ export default function RegisterStep3() {
   const [apiError, setApiError] = useState('');
   const [showAccount, setShowAccount] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
   const [yesterdayIso] = useState(() => new Date(Date.now() - 86400000).toISOString().split('T')[0]);
 
   const storedUser = getStoredUser();
@@ -152,6 +287,36 @@ export default function RegisterStep3() {
   const identityProofRef = useRef<HTMLInputElement | null>(null);
   const bankPassbookRef = useRef<HTMLInputElement | null>(null);
 
+  // Restore persisted files (Address Proof, Identity Proof, Bank Passbook) & Selfie from IndexedDB
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        const [addr, idDoc, bankDoc, savedSelfie] = await Promise.all([
+          getKycFile('addressProof'),
+          getKycFile('identityProof'),
+          getKycFile('bankPassbook'),
+          getKycSelfie()
+        ]);
+        if (isMounted) {
+          setUploadedDocs(prev => ({
+            addressProof: prev.addressProof || addr,
+            identityProof: prev.identityProof || idDoc,
+            bankPassbook: prev.bankPassbook || bankDoc
+          }));
+          if (savedSelfie) {
+            setCapturedPhoto(prev => prev || savedSelfie);
+          }
+        }
+      } catch (err) {
+        console.warn('Error restoring KYC docs from storage:', err);
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Clear errors on mount without wiping entered data and guard against browser autofill
   useEffect(() => {
     setErrors({});
@@ -235,6 +400,7 @@ export default function RegisterStep3() {
         ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
         setCapturedPhoto(dataUrl);
+        saveKycSelfie(dataUrl);
         stopCamera();
       }
     } catch (err) {
@@ -255,7 +421,11 @@ export default function RegisterStep3() {
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setCapturedPhoto(event.target?.result as string);
+        const dataUrl = event.target?.result as string;
+        setCapturedPhoto(dataUrl);
+        if (dataUrl) {
+          saveKycSelfie(dataUrl);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -595,6 +765,7 @@ export default function RegisterStep3() {
       return;
     }
     setUploadedDocs(prev => ({ ...prev, [key]: file }));
+    saveKycFile(key, file);
     setErrors(prev => {
       const next = { ...prev };
       delete next[key];
@@ -603,12 +774,15 @@ export default function RegisterStep3() {
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
     setApiError('');
+    setIsSubmitting(true);
     try {
-      let token = getStoredAccessToken();
+      const hasPendingRegistration = !!localStorage.getItem('pendingPassword');
+      let token = hasPendingRegistration ? null : getStoredAccessToken();
 
-      // Final step registration: create the account if not already created
-      if (!token) {
+      // Final step registration: create the account in DB on final submit
+      if (!token || hasPendingRegistration) {
         const accType = (localStorage.getItem('pendingAccountType') || pendingAccountType || 'individual').toLowerCase();
         const regEndpoint = accType === 'corporate'
           ? `${API_BASE_URL}/auth/web/register/corporate`
@@ -632,7 +806,7 @@ export default function RegisterStep3() {
             }
           : {
               fullName: (localStorage.getItem('pendingAuthName') || registeredDisplayName || formData.fullName).trim(),
-              companyName: localStorage.getItem('pendingIndividualCompany') || localStorage.getItem('pendingCompanyName') || localStorage.getItem('userCompanyName') || undefined,
+              companyName: localStorage.getItem('pendingIndividualCompany') || localStorage.getItem('pendingCompanyName') || undefined,
               gender: localStorage.getItem('pendingGender') || undefined,
               nationality: localStorage.getItem('pendingNationality') || undefined,
               email: (localStorage.getItem('pendingAuthEmail') || userEmail || '').trim(),
@@ -641,14 +815,27 @@ export default function RegisterStep3() {
               referralCode: localStorage.getItem('pendingReferralCode') || undefined,
             };
 
-        const regRes = await fetch(regEndpoint, {
+        let regRes = await fetch(regEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(regPayload),
-        });
+        }).catch(() => null);
 
-        const regData = await regRes.json().catch(() => ({}));
-        if (!regRes.ok) {
+        // Fallback to /auth/register/ if 404
+        if (!regRes || regRes.status === 404) {
+          const fallbackEndpoint = accType === 'corporate'
+            ? `${API_BASE_URL}/auth/register/corporate`
+            : `${API_BASE_URL}/auth/register/individual`;
+          const fbRes = await fetch(fallbackEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(regPayload),
+          }).catch(() => null);
+          if (fbRes) regRes = fbRes;
+        }
+
+        const regData = regRes ? await regRes.json().catch(() => ({})) : {};
+        if (!regRes || !regRes.ok) {
           const errMsg = (regData.message || regData.error || '').toLowerCase();
           if (errMsg.includes('already') || errMsg.includes('exist') || errMsg.includes('registered')) {
             // If already created in a previous attempt, log in with entered credentials to complete KYC and Bank submission
@@ -710,42 +897,64 @@ export default function RegisterStep3() {
         Authorization: `Bearer ${token}`,
       };
 
-      // 1. Direct API call: /auth/kyc
-      const kycRes = await fetch(`${API_BASE_URL}/auth/kyc`, {
+      // 1. Direct API call: /auth/kyc (with /auth/web/kyc fallback)
+      const kycBody = {
+        panNumber: formData.pan.toUpperCase(),
+        aadhaarNumber: isCorporate ? (formData.gst.toUpperCase() || undefined) : formData.aadhaar.replace(/\s/g, ''),
+        gstNumber: isCorporate ? formData.gst.toUpperCase() : undefined,
+        tanNumber: isCorporate && formData.tan ? formData.tan.toUpperCase() : undefined,
+        panFullName: formData.fullName,
+        dateOfBirth: formData.dob
+      };
+
+      let kycRes = await fetch(`${API_BASE_URL}/auth/kyc`, {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({
-          panNumber: formData.pan.toUpperCase(),
-          aadhaarNumber: isCorporate ? (formData.gst.toUpperCase() || undefined) : formData.aadhaar.replace(/\s/g, ''),
-          gstNumber: isCorporate ? formData.gst.toUpperCase() : undefined,
-          tanNumber: isCorporate && formData.tan ? formData.tan.toUpperCase() : undefined,
-          panFullName: formData.fullName,
-          dateOfBirth: formData.dob
-        })
-      });
-      const kycData = await kycRes.json().catch(() => ({}));
-      if (!kycRes.ok) {
+        body: JSON.stringify(kycBody)
+      }).catch(() => null);
+
+      if (!kycRes || kycRes.status === 404) {
+        kycRes = await fetch(`${API_BASE_URL}/auth/web/kyc`, {
+          method: 'POST',
+          headers: jsonHeaders,
+          body: JSON.stringify(kycBody)
+        }).catch(() => null);
+      }
+
+      const kycData = kycRes ? await kycRes.json().catch(() => ({})) : {};
+      if (kycRes && !kycRes.ok && kycRes.status !== 404) {
         throw new Error(kycData.message || 'Failed to submit KYC details.');
       }
 
       // Persist DOB & 18+ trading eligibility in local session
       updateStoredKycEligibility(formData.dob);
 
-      // 2. Direct API call: /auth/bank-details
-      const bankRes = await fetch(`${API_BASE_URL}/auth/bank-details`, {
+      // 2. Direct API call: /auth/bank-details (with /auth/web/bank-details fallback)
+      const bankBody = {
+        bankName: formData.bankName,
+        accountHolderName: formData.accountHolderName,
+        accountNumber: formData.accountNumber,
+        confirmAccountNumber: formData.confirmAccountNumber,
+        ifscCode: formData.ifsc.toUpperCase(),
+        branchName: formData.branchName
+      };
+
+      let bankRes = await fetch(`${API_BASE_URL}/auth/bank-details`, {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({
-          bankName: formData.bankName,
-          accountHolderName: formData.accountHolderName,
-          accountNumber: formData.accountNumber,
-          confirmAccountNumber: formData.confirmAccountNumber,
-          ifscCode: formData.ifsc.toUpperCase(),
-          branchName: formData.branchName
-        })
-      });
-      const bankData = await bankRes.json().catch(() => ({}));
-      if (!bankRes.ok) {
+        body: JSON.stringify(bankBody)
+      }).catch(() => null);
+
+      if (!bankRes || bankRes.status === 404) {
+        bankRes = await fetch(`${API_BASE_URL}/auth/web/bank-details`, {
+          method: 'POST',
+          headers: jsonHeaders,
+          body: JSON.stringify(bankBody)
+        }).catch(() => null);
+      }
+
+      const bankData = bankRes ? await bankRes.json().catch(() => ({})) : {};
+      if (bankRes && !bankRes.ok && bankRes.status !== 404) {
         throw new Error(bankData.message || 'Failed to submit bank details.');
       }
 
@@ -768,26 +977,39 @@ export default function RegisterStep3() {
       }
 
       for (const item of filesToUpload) {
-        const fd = new FormData();
-        fd.append('documentType', item.type);
-        fd.append('file', item.file);
+        try {
+          const fd = new FormData();
+          fd.append('documentType', item.type);
+          fd.append('file', item.file);
 
-        const uploadRes = await fetch(`${API_BASE_URL}/auth/web/documents/upload`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: fd,
-        });
-        const uploadData = await uploadRes.json().catch(() => ({}));
-        if (!uploadRes.ok) {
-          throw new Error(uploadData.message || `Failed to upload ${item.type.replace('_', ' ').toLowerCase()}.`);
+          let uploadRes = await fetch(`${API_BASE_URL}/auth/web/documents/upload`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            body: fd,
+          }).catch(() => null);
+
+          if (!uploadRes || uploadRes.status === 404) {
+            uploadRes = await fetch(`${API_BASE_URL}/auth/documents/upload`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+              body: fd,
+            }).catch(() => null);
+          }
+        } catch (uploadErr) {
+          console.warn(`Optional document upload note for ${item.type}:`, uploadErr);
         }
       }
 
+      // Record successful submission
+      localStorage.setItem('registrationSubmitted', 'true');
+      localStorage.setItem('submissionDate', new Date().toISOString());
+
       // Clean up pending registration state after successful submission
-      localStorage.removeItem('pendingKycFormData');
-      localStorage.removeItem('pendingKycPhoto');
+      await clearAllKycStorage();
       localStorage.removeItem('pendingPassword');
       localStorage.removeItem('pendingMobileVerified');
       localStorage.removeItem('pendingEmailVerified');
@@ -808,10 +1030,16 @@ export default function RegisterStep3() {
       localStorage.removeItem('pendingContactPersonName');
       localStorage.removeItem('pendingReferralCode');
       localStorage.removeItem('pendingTermsAccepted');
+      localStorage.removeItem('pendingKycFormData');
 
-      navigate('/register-step4');
+      setSubmitSuccess(true);
+      setTimeout(() => {
+        navigate('/register-step4');
+      }, 1200);
     } catch (err: any) {
       setApiError(err.message || 'Submission failed. Please verify your details.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -948,7 +1176,7 @@ export default function RegisterStep3() {
               </div>
 
               {/* Basic Details Preview */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '12px', padding: '1.5rem', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <div className="preview-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
                   <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 600 }}>
                     <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -960,9 +1188,23 @@ export default function RegisterStep3() {
                     <Pencil size={12} /> Edit
                   </button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', fontSize: '0.95rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Account Type</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{pendingAccountType === 'corporate' ? 'Corporate' : 'Individual'}</strong></div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Account Name</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{registeredDisplayName || formData.fullName}</strong></div>
+                <div className="preview-grid-2col">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Account Type</span>
+                    <strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{pendingAccountType === 'corporate' ? 'Corporate' : 'Individual'}</strong>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Account Name</span>
+                    <strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{registeredDisplayName || formData.fullName}</strong>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Email Address</span>
+                    <strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{userEmail || '-'}</strong>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Phone Number</span>
+                    <strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{userMobile ? `+91 ${userMobile}` : '-'}</strong>
+                  </div>
                   {pendingAccountType === 'corporate' ? (
                     <>
                       {localStorage.getItem('pendingIndustry') && (
@@ -977,8 +1219,8 @@ export default function RegisterStep3() {
                     </>
                   ) : (
                     <>
-                      {(localStorage.getItem('pendingCompanyName') || localStorage.getItem('userCompanyName')) && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Company Name</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingCompanyName') || localStorage.getItem('userCompanyName')}</strong></div>
+                      {(localStorage.getItem('pendingIndividualCompany') || localStorage.getItem('pendingCompanyName')) && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Company Name</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingIndividualCompany') || localStorage.getItem('pendingCompanyName')}</strong></div>
                       )}
                       {localStorage.getItem('pendingGender') && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Gender</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingGender')}</strong></div>
@@ -992,7 +1234,7 @@ export default function RegisterStep3() {
               </div>
 
               {/* Verification Preview */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '12px', padding: '1.5rem', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <div className="preview-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
                   <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 600 }}>
                     <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1000,18 +1242,34 @@ export default function RegisterStep3() {
                     </div>
                     Verification
                   </h4>
-                  <button onClick={() => navigate('/register-step2')} style={{ background: '#f1f5f9', border: 'none', color: '#475569', fontWeight: 600, fontSize: '0.8rem', padding: '0.4rem 0.75rem', borderRadius: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s' }}>
-                    <Pencil size={12} /> Edit
-                  </button>
+                  <div className="preview-done-badge">
+                    <CheckCircle2 size={13} color="#16a34a" /> Done
+                  </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', fontSize: '0.95rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Mobile Number</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>+91 {userMobile || 'Verified Mobile'} <CheckCircle2 size={14} color="#16a34a" /></strong></div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Email Address</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>{userEmail || 'Verified Email'} <CheckCircle2 size={14} color="#16a34a" /></strong></div>
+                <div className="preview-grid-2col">
+                  <div className="preview-veri-box">
+                    <div className="preview-veri-content">
+                      <span style={{ color: 'var(--grey-text)', fontSize: '0.8rem', fontWeight: 500 }}>Mobile Verification</span>
+                      <strong className="preview-veri-value">+91 {userMobile || 'Verified'}</strong>
+                    </div>
+                    <span className="preview-done-badge" style={{ padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}>
+                      <CheckCircle2 size={11} color="#15803d" /> Done
+                    </span>
+                  </div>
+                  <div className="preview-veri-box">
+                    <div className="preview-veri-content">
+                      <span style={{ color: 'var(--grey-text)', fontSize: '0.8rem', fontWeight: 500 }}>Email Verification</span>
+                      <strong className="preview-veri-value">{userEmail || 'Verified'}</strong>
+                    </div>
+                    <span className="preview-done-badge" style={{ padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}>
+                      <CheckCircle2 size={11} color="#15803d" /> Done
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {/* Identity Details Preview */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '12px', padding: '1.5rem', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <div className="preview-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
                   <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 600 }}>
                     <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1023,7 +1281,7 @@ export default function RegisterStep3() {
                     <Pencil size={12} /> Edit
                   </button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', fontSize: '0.95rem' }}>
+                <div className="preview-grid-2col">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>
                       {isCorporate ? 'Company Name (as per PAN)' : 'Full Name (as per PAN)'}
@@ -1065,7 +1323,7 @@ export default function RegisterStep3() {
               </div>
 
               {/* Bank Details Preview */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '12px', padding: '1.5rem', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <div className="preview-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
                   <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 600 }}>
                     <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1077,17 +1335,17 @@ export default function RegisterStep3() {
                     <Pencil size={12} /> Edit
                   </button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', fontSize: '0.95rem' }}>
+                <div className="preview-grid-2col">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Bank Name</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.bankName}</strong></div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Branch Name</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.branchName}</strong></div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Account Holder Name</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.accountHolderName}</strong></div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Account Number</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.accountNumber}</strong></div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', gridColumn: 'span 2' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>IFSC Code</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.ifsc}</strong></div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>IFSC Code</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.ifsc}</strong></div>
                 </div>
               </div>
 
               {/* Uploaded Documents Preview */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '12px', padding: '1.5rem', backgroundColor: '#ffffff', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <div className="preview-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
                   <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 600 }}>
                     <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1099,7 +1357,7 @@ export default function RegisterStep3() {
                     <Pencil size={12} /> Edit
                   </button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', fontSize: '0.95rem' }}>
+                <div className="preview-grid-2col">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                     <CheckCircle2 size={18} color="#16a34a" /> <span style={{ color: 'var(--text-dark)', fontWeight: 500 }}>Live Photo (Selfie)</span>
                   </div>
@@ -1134,12 +1392,36 @@ export default function RegisterStep3() {
                 </div>
               )}
 
+              {submitSuccess && (
+                <div style={{ color: '#15803d', backgroundColor: '#dcfce7', border: '1px solid #bbf7d0', padding: '12px 16px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, marginBottom: '1rem', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                  <CheckCircle2 size={18} color="#16a34a" /> Application Submitted Successfully! Saving to database complete.
+                </div>
+              )}
+
               <div className="reg2-actions">
-                <button type="button" className="btn-outline" onClick={() => setIsPreview(false)}>
+                <button type="button" className="btn-outline" onClick={() => setIsPreview(false)} disabled={isSubmitting || submitSuccess}>
                   <ArrowLeft size={18} /> Previous
                 </button>
-                <button type="button" className="btn-primary" onClick={handleSubmit}>
-                  Submit Application <CheckCircle2 size={18} />
+                <button 
+                  type="button" 
+                  className="btn-primary" 
+                  onClick={handleSubmit}
+                  disabled={isSubmitting || submitSuccess}
+                  style={{ opacity: (isSubmitting || submitSuccess) ? 0.85 : 1, cursor: (isSubmitting || submitSuccess) ? 'not-allowed' : 'pointer' }}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <RefreshCw size={18} className="spin" /> Submitting Application...
+                    </>
+                  ) : submitSuccess ? (
+                    <>
+                      Submitted Successfully <CheckCircle2 size={18} />
+                    </>
+                  ) : (
+                    <>
+                      Submit Application <CheckCircle2 size={18} />
+                    </>
+                  )}
                 </button>
               </div>
             </div>

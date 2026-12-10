@@ -247,9 +247,6 @@ const PendingActions: React.FC = () => {
               Items that require your attention to keep your investments and account up to date.
             </p>
           </div>
-          <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '8px' }}>
-            {data?.asOfFormatted ?? 'Live'}
-          </div>
         </div>
 
         {/* Main Layout Grid */}
@@ -545,38 +542,6 @@ const PendingActions: React.FC = () => {
                   </div>
                 ))
               )}
-            </div>
-
-            {/* Need Help? */}
-            <div
-              className="t-widget"
-              style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', padding: '16px' }}
-            >
-              <div style={{ display: 'flex', gap: '12px' }}>
-                <div style={{ color: '#3b82f6' }}>
-                  <HelpCircle size={24} />
-                </div>
-                <div>
-                  <h3 style={{ margin: '0 0 8px 0', fontSize: '14px', color: '#0f172a' }}>Need Help?</h3>
-                  <p style={{ margin: '0 0 16px 0', fontSize: '12px', color: '#64748b', lineHeight: 1.5 }}>
-                    If you need any assistance with the pending actions, our support team is here to help.
-                  </p>
-                  <button
-                    type="button"
-                    className="t-action-btn"
-                    onClick={() => setShowSupportModal(true)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      backgroundColor: 'white',
-                      border: '1px solid #bfdbfe',
-                    }}
-                  >
-                    Contact Support <ArrowRight size={12} />
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         </div>

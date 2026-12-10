@@ -53,6 +53,22 @@ const GroupShareholders = () => {
   const promCount = shareholdersList.filter(s => s.category === 'Promoter').length;
   const forCount = shareholdersList.filter(s => s.category === 'Foreign' || (s.country && s.country !== 'India')).length;
 
+  const indPct = totalShareholders > 0 ? ((indCount / totalShareholders) * 100) : 0;
+  const instPct = totalShareholders > 0 ? ((instCount / totalShareholders) * 100) : 0;
+  const promPct = totalShareholders > 0 ? ((promCount / totalShareholders) * 100) : 0;
+  const forPct = totalShareholders > 0 ? ((forCount / totalShareholders) * 100) : 0;
+  const donutBg = totalShareholders > 0
+    ? `conic-gradient(#3b82f6 0% ${indPct}%, #a855f7 ${indPct}% ${indPct + instPct}%, #22c55e ${indPct + instPct}% ${indPct + instPct + promPct}%, #facc15 ${indPct + instPct + promPct}% 100%)`
+    : '#e2e8f0';
+
+  const topShareholders = [...shareholdersList]
+    .sort((a, b) => {
+      const pB = parseFloat(String(b.percentage || '').replace(/[^0-9.]/g, '')) || 0;
+      const pA = parseFloat(String(a.percentage || '').replace(/[^0-9.]/g, '')) || 0;
+      return pB - pA;
+    })
+    .slice(0, 5);
+
   const filteredData = (shareholdersList || []).filter(item => {
     const searchStr = (searchTerm || '').toLowerCase();
     const matchesSearch =
@@ -173,7 +189,7 @@ const GroupShareholders = () => {
               ) : (
                 <>
                   <div className="sh-donut-wrapper">
-                    <div className="sh-donut" style={{ background: 'conic-gradient(#3b82f6 0% 71.5%, #a855f7 71.5% 92%, #22c55e 92% 95.8%, #facc15 95.8% 100%)' }}>
+                    <div className="sh-donut" style={{ background: donutBg }}>
                       <div className="sh-donut-inner">
                         <span className="sh-donut-val">{totalShareholders}</span>
                         <span className="sh-donut-label">Total Shareholders</span>
@@ -181,10 +197,10 @@ const GroupShareholders = () => {
                     </div>
                   </div>
                   <div className="sh-donut-legend">
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#3b82f6' }}></span> Individual <span className="val">{indCount}</span></div>
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#a855f7' }}></span> Institutional <span className="val">{instCount}</span></div>
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#22c55e' }}></span> Promoter <span className="val">{promCount}</span></div>
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#facc15' }}></span> Foreign <span className="val">{forCount}</span></div>
+                    <div className="sh-legend-item"><span className="dot" style={{ background: '#3b82f6' }}></span> Individual <span className="val">{indCount} ({indPct.toFixed(1)}%)</span></div>
+                    <div className="sh-legend-item"><span className="dot" style={{ background: '#a855f7' }}></span> Institutional <span className="val">{instCount} ({instPct.toFixed(1)}%)</span></div>
+                    <div className="sh-legend-item"><span className="dot" style={{ background: '#22c55e' }}></span> Promoter <span className="val">{promCount} ({promPct.toFixed(1)}%)</span></div>
+                    <div className="sh-legend-item"><span className="dot" style={{ background: '#facc15' }}></span> Foreign <span className="val">{forCount} ({forPct.toFixed(1)}%)</span></div>
                   </div>
                 </>
               )}
@@ -198,66 +214,25 @@ const GroupShareholders = () => {
                 <BarChart3 size={18} className="icon-blue" />
                 Top Shareholders by Shareholding
               </div>
-              <select className="sh-select-small"><option>Top 10</option></select>
+              <select className="sh-select-small"><option>Top 5</option></select>
             </div>
             <div className="sh-hbar-content">
-              {totalShareholders === 0 ? (
+              {topShareholders.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b', fontSize: '13px' }}>
                   No top shareholders data available
                 </div>
               ) : (
-                <>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Atirath Holdings (Promoter)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '24%', background: '#3b82f6' }}></div></div>
-                    <div className="hbar-val">24.0%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Ramesh Kumar (Individual)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '8.5%', background: '#2dd4bf' }}></div></div>
-                    <div className="hbar-val">8.5%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Global Renewables Ltd (Institutional)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '6.2%', background: '#c084fc' }}></div></div>
-                    <div className="hbar-val">6.2%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Priya Verma (Individual)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '5.8%', background: '#fcd34d' }}></div></div>
-                    <div className="hbar-val">5.8%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Sunrise Capital (Foreign)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '4.6%', background: '#f87171' }}></div></div>
-                    <div className="hbar-val">4.6%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Vikram Shah (Individual)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '3.9%', background: '#93c5fd' }}></div></div>
-                    <div className="hbar-val">3.9%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Sustainable Growth Fund (Institutional)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '3.4%', background: '#86efac' }}></div></div>
-                    <div className="hbar-val">3.4%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Meera Reddy (Individual)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '3.1%', background: '#a7f3d0' }}></div></div>
-                    <div className="hbar-val">3.1%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Atirath Family Trust (Promoter)</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '2.8%', background: '#fde047' }}></div></div>
-                    <div className="hbar-val">2.8%</div>
-                  </div>
-                  <div className="hbar-row">
-                    <div className="hbar-label">Others</div>
-                    <div className="hbar-track"><div className="hbar-fill" style={{ width: '41.7%', background: '#e2e8f0' }}></div></div>
-                    <div className="hbar-val">41.7%</div>
-                  </div>
-                </>
+                topShareholders.map((sh, idx) => {
+                  const pctVal = parseFloat(String(sh.percentage || '').replace(/[^0-9.]/g, '')) || 0;
+                  const barColors = ['#3b82f6', '#2dd4bf', '#c084fc', '#fcd34d', '#f87171'];
+                  return (
+                    <div className="hbar-row" key={sh.id || idx}>
+                      <div className="hbar-label">{sh.name} ({sh.category || sh.type || 'Individual'})</div>
+                      <div className="hbar-track"><div className="hbar-fill" style={{ width: `${Math.min(100, Math.max(5, pctVal * 3 || (40 - idx * 7)))}%`, background: barColors[idx % barColors.length] }}></div></div>
+                      <div className="hbar-val">{sh.percentage || `${pctVal}%`}</div>
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
@@ -316,7 +291,13 @@ const GroupShareholders = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredData.map((row, idx) => (
+                {filteredData.length === 0 ? (
+                  <tr>
+                    <td colSpan={11} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                      No shareholders found
+                    </td>
+                  </tr>
+                ) : filteredData.map((row, idx) => (
                   <tr key={row.id}>
                     <td>{idx + 1}</td>
                     <td>
@@ -366,7 +347,7 @@ const GroupShareholders = () => {
             </table>
           </div>
           <div className="sh-pagination-info">
-            <span>Showing 1 to {filteredData.length} of 1,248 shareholders</span>
+            <span>Showing {filteredData.length === 0 ? 0 : 1} to {filteredData.length} of {shareholdersList.length} shareholders</span>
             <div className="sh-pagination-controls">
               <button className="page-btn disabled">&lt;</button>
               <button className="page-btn active">1</button>

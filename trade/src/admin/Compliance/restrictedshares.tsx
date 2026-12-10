@@ -43,192 +43,6 @@ const parseShares = (s: RestrictedShareItem): number => {
   return parseInt(String(val || '0').replace(/[^0-9]/g, ''), 10) || 0;
 };
 
-const mockRestrictedShares: RestrictedShareItem[] = [
-  {
-    id: 1,
-    shareId: 'RST-1042',
-    shareholder: 'Ramesh Kumar',
-    initials: 'RK',
-    entity: 'Atirath Holdings',
-    shareClass: 'Equity Shares (ES)',
-    shares: '4,00,000',
-    noOfShares: 400000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1042',
-    restrictionType: 'Lock-in',
-    restrictionReason: 'Statutory Promoter Lock-in',
-    fromDate: '01 Apr 2026',
-    toDate: '31 Mar 2029',
-    status: 'Active',
-    reason: 'Pre-IPO promoter mandatory statutory lock-in period',
-    applicableTo: 'All Transactions',
-    createdBy: 'Compliance Officer',
-    createdOn: '01 Apr 2026',
-    shareholderType: 'Promoter',
-    pan: 'ABCPK1234F'
-  },
-  {
-    id: 2,
-    shareId: 'RST-1043',
-    shareholder: 'Sunrise Ventures Pvt Ltd',
-    initials: 'SV',
-    entity: 'Farm Vantara',
-    shareClass: 'Equity - A',
-    shares: '3,00,000',
-    noOfShares: 300000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1043',
-    restrictionType: 'Regulatory Hold',
-    restrictionReason: 'SEBI Regulatory Review Hold',
-    fromDate: '15 May 2026',
-    toDate: '15 Nov 2026',
-    status: 'Active',
-    reason: 'Holding under review following subsidiary restructuring',
-    applicableTo: 'Sales & Transfers',
-    createdBy: 'Surveillance Head',
-    createdOn: '15 May 2026',
-    shareholderType: 'Corporate Entity',
-    pan: 'U72900TG2020PTC'
-  },
-  {
-    id: 3,
-    shareId: 'RST-1044',
-    shareholder: 'Priya Mehta',
-    initials: 'PM',
-    entity: 'Atirath Technologies',
-    shareClass: 'Equity - B',
-    shares: '2,00,000',
-    noOfShares: 200000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1044',
-    restrictionType: 'Promoter Lock-in',
-    restrictionReason: 'Promoter Minimum Contribution',
-    fromDate: '01 Jan 2025',
-    toDate: '31 Dec 2027',
-    status: 'Active',
-    reason: 'Promoter quota non-transferable lock-in under ICDR regulations',
-    applicableTo: 'Transfer & Pledge',
-    createdBy: 'Chief Compliance Officer',
-    createdOn: '01 Jan 2025',
-    shareholderType: 'Director / KMP',
-    pan: 'BZMPM9876K'
-  },
-  {
-    id: 4,
-    shareId: 'RST-1045',
-    shareholder: 'Anand Verma',
-    initials: 'AV',
-    entity: 'Atirath Traders',
-    shareClass: 'Equity - C',
-    shares: '1,50,000',
-    noOfShares: 150000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1045',
-    restrictionType: 'Employee ESOP',
-    restrictionReason: 'ESOP Vesting Schedule Cliff',
-    fromDate: '01 Jun 2026',
-    toDate: '31 May 2027',
-    status: 'Active',
-    reason: 'Mandatory 1-year cliff lock-in following ESOP exercise',
-    applicableTo: 'Open Market Sales',
-    createdBy: 'HR / Compensation Head',
-    createdOn: '01 Jun 2026',
-    shareholderType: 'Employee',
-    pan: 'CGHPA5432L'
-  },
-  {
-    id: 5,
-    shareId: 'RST-1046',
-    shareholder: 'Vikram Patel',
-    initials: 'VP',
-    entity: 'Sunrise Ventures',
-    shareClass: 'Equity - A',
-    shares: '1,00,000',
-    noOfShares: 100000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1046',
-    restrictionType: 'Litigation Hold',
-    restrictionReason: 'Pending Commercial Arbitration',
-    fromDate: '10 Jul 2026',
-    toDate: '10 Jul 2027',
-    status: 'Under Review',
-    reason: 'Interim stay on share disposal by High Court arbitral tribunal',
-    applicableTo: 'All Disposals',
-    createdBy: 'Legal Counsel',
-    createdOn: '10 Jul 2026',
-    shareholderType: 'Individual Investor',
-    pan: 'DFGPP8765M'
-  },
-  {
-    id: 6,
-    shareId: 'RST-1047',
-    shareholder: 'Blue Horizon Capital',
-    initials: 'BH',
-    entity: 'Atirath Holdings',
-    shareClass: 'Preference',
-    shares: '50,000',
-    noOfShares: 50000,
-    faceValue: '₹ 100',
-    certificateNo: 'CERT-1047',
-    restrictionType: 'Court Order',
-    restrictionReason: 'Commercial Court Attachment Order',
-    fromDate: '20 Aug 2026',
-    toDate: '20 Feb 2027',
-    status: 'Active',
-    reason: 'Attachment order pending settlement in commercial suit #CS-2026-104',
-    applicableTo: 'All Corporate Actions',
-    createdBy: 'Legal Compliance Officer',
-    createdOn: '20 Aug 2026',
-    shareholderType: 'Institutional Fund',
-    pan: 'U65990MH2019PTC'
-  },
-  {
-    id: 7,
-    shareId: 'RST-1048',
-    shareholder: 'Sunita Reddy',
-    initials: 'SR',
-    entity: 'Green Future Fund',
-    shareClass: 'Equity Shares (ES)',
-    shares: '80,000',
-    noOfShares: 80000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1048',
-    restrictionType: 'Lock-in',
-    restrictionReason: 'Secondary Block Deal Lock-in',
-    fromDate: '15 Sep 2026',
-    toDate: '15 Oct 2026',
-    status: 'Active',
-    reason: 'Contractual 30-day block trade lock-in agreement',
-    applicableTo: 'Block Transfers',
-    createdBy: 'Merchant Banker',
-    createdOn: '15 Sep 2026',
-    shareholderType: 'Individual Investor',
-    pan: 'FGHPS2345N'
-  },
-  {
-    id: 8,
-    shareId: 'RST-1049',
-    shareholder: 'Deepak Joshi',
-    initials: 'DJ',
-    entity: 'Farm Vantara',
-    shareClass: 'Equity - B',
-    shares: '70,000',
-    noOfShares: 70000,
-    faceValue: '₹ 10',
-    certificateNo: 'CERT-1049',
-    restrictionType: 'Regulatory Hold',
-    restrictionReason: 'KYC Document Validation Hold',
-    fromDate: '01 Sep 2026',
-    toDate: '01 Oct 2026',
-    status: 'Under Review',
-    reason: 'Temporary restriction pending submission of updated beneficial ownership form',
-    applicableTo: 'Trading & Corporate Actions',
-    createdBy: 'KYC Desk Officer',
-    createdOn: '01 Sep 2026',
-    shareholderType: 'Individual Investor',
-    pan: 'JKLPD6789P'
-  }
-];
 
 // Donut Chart: Restricted Shares by Type
 const typeDistributionData = [
@@ -266,7 +80,7 @@ const RestrictedShares: React.FC = () => {
   const [activeDetailsTab, setActiveDetailsTab] = useState('Details');
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
-  const [sharesList, setSharesList] = useState<RestrictedShareItem[]>(mockRestrictedShares);
+  const [sharesList, setSharesList] = useState<RestrictedShareItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -303,13 +117,13 @@ const RestrictedShares: React.FC = () => {
             });
             setSharesList(mapped);
           } else {
-            setSharesList(mockRestrictedShares);
+            setSharesList([]);
           }
         }
       })
       .catch((err) => {
         console.warn('Backend fetch error, using mock data:', err);
-        if (isMounted) setSharesList(mockRestrictedShares);
+        if (isMounted) setSharesList([]);
       });
     return () => { isMounted = false; };
   }, [activeTab, searchQuery, entityFilter, shareClassFilter, restrictionTypeFilter, statusFilter]);

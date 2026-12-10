@@ -57,334 +57,6 @@ export interface AuditLogItem {
   }[];
 }
 
-const initialLogsData: AuditLogItem[] = [
-  {
-    id: 1,
-    timestamp: '15 Sep 2026, 10:24 AM',
-    user: {
-      name: 'Rakesh Kumar',
-      initials: 'RK',
-      avatarColor: 'blue',
-      role: 'Operations Manager',
-      email: 'rakesh.kumar@atirath.com'
-    },
-    action: 'Login',
-    module: 'Authentication',
-    details: 'User logged in successfully',
-    ipAddress: '103.21.45.18',
-    status: 'Success',
-    device: 'Windows / Chrome',
-    location: 'Hyderabad, India',
-    sessionId: 'sess_9f3a2d1e6b7c',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '2 hours 18 mins',
-    relatedLogs: [
-      { id: 101, text: 'Page viewed - Dashboard', dotColor: '#10b981', time: '10:25 AM' },
-      { id: 102, text: 'Trade created', dotColor: '#f59e0b', time: '10:42 AM' },
-      { id: 103, text: 'Settings updated', dotColor: '#3b82f6', time: '11:18 AM' },
-      { id: 104, text: 'Logout', dotColor: '#ef4444', time: '12:42 PM' }
-    ]
-  },
-  {
-    id: 2,
-    timestamp: '15 Sep 2026, 10:18 AM',
-    user: {
-      name: 'Priya Mehta',
-      initials: 'PM',
-      avatarColor: 'green',
-      role: 'System Administrator',
-      email: 'priya.mehta@atirath.com'
-    },
-    action: 'Update',
-    module: 'Trading Rules',
-    details: 'Updated trade value limit parameter to ₹10,00,00,000',
-    ipAddress: '103.21.45.22',
-    status: 'Success',
-    device: 'macOS / Safari',
-    location: 'Mumbai, India',
-    sessionId: 'sess_8a7b6c5d4e3f',
-    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1',
-    loginMethod: 'SSO (Google Workspace)',
-    mfaUsed: 'Yes',
-    duration: '4 hours 05 mins',
-    relatedLogs: [
-      { id: 201, text: 'Page viewed - Trading Rule Config', dotColor: '#10b981', time: '10:12 AM' },
-      { id: 202, text: 'Trading rule edit submitted', dotColor: '#3b82f6', time: '10:18 AM' },
-      { id: 203, text: 'Audit trail generated', dotColor: '#10b981', time: '10:18 AM' }
-    ]
-  },
-  {
-    id: 3,
-    timestamp: '15 Sep 2026, 09:45 AM',
-    user: {
-      name: 'Suresh Kumar',
-      initials: 'SK',
-      avatarColor: 'purple',
-      role: 'HR & Access Specialist',
-      email: 'suresh.kumar@atirath.com'
-    },
-    action: 'Create',
-    module: 'User Management',
-    details: 'Created new user account for anand.sharma@atirath.com',
-    ipAddress: '103.21.46.11',
-    status: 'Success',
-    device: 'Windows / Edge',
-    location: 'Bangalore, India',
-    sessionId: 'sess_1a2b3c4d5e6f',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/128.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '1 hour 45 mins',
-    relatedLogs: [
-      { id: 301, text: 'User onboard request received', dotColor: '#3b82f6', time: '09:40 AM' },
-      { id: 302, text: 'Account provisioned', dotColor: '#10b981', time: '09:45 AM' },
-      { id: 303, text: 'Welcome credentials emailed', dotColor: '#10b981', time: '09:46 AM' }
-    ]
-  },
-  {
-    id: 4,
-    timestamp: '14 Sep 2026, 06:32 PM',
-    user: {
-      name: 'Ananya Reddy',
-      initials: 'AR',
-      avatarColor: 'amber',
-      role: 'Compliance Officer',
-      email: 'ananya.reddy@atirath.com'
-    },
-    action: 'Approve',
-    module: 'Approval Workflow',
-    details: 'Approved trade execution for Order #TRD-89412',
-    ipAddress: '103.21.50.14',
-    status: 'Success',
-    device: 'iPad / Safari',
-    location: 'Hyderabad, India',
-    sessionId: 'sess_3c4d5e6f7a8b',
-    userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X) AppleWebKit/605.1',
-    loginMethod: 'Biometric / WebAuthn',
-    mfaUsed: 'Yes',
-    duration: '45 mins',
-    relatedLogs: [
-      { id: 401, text: 'Escalation ticket opened', dotColor: '#f59e0b', time: '06:15 PM' },
-      { id: 402, text: 'Digital signoff recorded', dotColor: '#10b981', time: '06:32 PM' }
-    ]
-  },
-  {
-    id: 5,
-    timestamp: '14 Sep 2026, 04:21 PM',
-    user: {
-      name: 'Vikram Rao',
-      initials: 'VR',
-      avatarColor: 'red',
-      role: 'Risk Analyst',
-      email: 'vikram.rao@atirath.com'
-    },
-    action: 'Delete',
-    module: 'System Settings',
-    details: 'Deleted system configuration parameter settlement.cycle_override',
-    ipAddress: '103.21.51.27',
-    status: 'Failed',
-    device: 'Linux / Firefox',
-    location: 'Chennai, India',
-    sessionId: 'sess_5e6f7a8b9c0d',
-    userAgent: 'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '3 hours 10 mins',
-    relatedLogs: [
-      { id: 501, text: 'Attempted deletion of critical key', dotColor: '#ef4444', time: '04:21 PM' },
-      { id: 502, text: 'Permission denied: Super Admin required', dotColor: '#ef4444', time: '04:21 PM' }
-    ]
-  },
-  {
-    id: 6,
-    timestamp: '14 Sep 2026, 02:15 PM',
-    user: {
-      name: 'Neha Sharma',
-      initials: 'NS',
-      avatarColor: 'blue',
-      role: 'Communications Lead',
-      email: 'neha.sharma@atirath.com'
-    },
-    action: 'Update',
-    module: 'Notification',
-    details: 'Modified email template for Trade Settlement Alert',
-    ipAddress: '103.21.49.33',
-    status: 'Success',
-    device: 'Windows / Chrome',
-    location: 'Delhi, India',
-    sessionId: 'sess_7a8b9c0d1e2f',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '1 hour 20 mins',
-    relatedLogs: [
-      { id: 601, text: 'Template draft saved', dotColor: '#3b82f6', time: '02:05 PM' },
-      { id: 602, text: 'Published live template v2.4', dotColor: '#10b981', time: '02:15 PM' }
-    ]
-  },
-  {
-    id: 7,
-    timestamp: '14 Sep 2026, 11:03 AM',
-    user: {
-      name: 'Rajesh Mehta',
-      initials: 'RM',
-      avatarColor: 'green',
-      role: 'Auditor',
-      email: 'rajesh.mehta@atirath.com'
-    },
-    action: 'Export',
-    module: 'Reports',
-    details: 'Exported trade report (CSV) for FY 2025-26 Q2',
-    ipAddress: '103.21.47.19',
-    status: 'Success',
-    device: 'macOS / Chrome',
-    location: 'Mumbai, India',
-    sessionId: 'sess_9c0d1e2f3a4b',
-    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Chrome/128.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '55 mins',
-    relatedLogs: [
-      { id: 701, text: 'Custom query generated', dotColor: '#3b82f6', time: '11:00 AM' },
-      { id: 702, text: 'Archive zipped and downloaded (18.4MB)', dotColor: '#10b981', time: '11:03 AM' }
-    ]
-  },
-  {
-    id: 8,
-    timestamp: '13 Sep 2026, 05:48 PM',
-    user: {
-      name: 'Lakshmi Narayan',
-      initials: 'LN',
-      avatarColor: 'amber',
-      role: 'Settlement Officer',
-      email: 'lakshmi.narayan@atirath.com'
-    },
-    action: 'Login',
-    module: 'Authentication',
-    details: 'User logged in successfully',
-    ipAddress: '103.21.48.76',
-    status: 'Success',
-    device: 'Windows / Edge',
-    location: 'Hyderabad, India',
-    sessionId: 'sess_1e2f3a4b5c6d',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/128.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '3 hours 45 mins',
-    relatedLogs: [
-      { id: 801, text: 'Cleared 14 settlement tranches', dotColor: '#10b981', time: '06:15 PM' },
-      { id: 802, text: 'Session closed', dotColor: '#64748b', time: '09:33 PM' }
-    ]
-  },
-  {
-    id: 9,
-    timestamp: '13 Sep 2026, 03:12 PM',
-    user: {
-      name: 'Kavya Iyer',
-      initials: 'KI',
-      avatarColor: 'red',
-      role: 'Investment Advisor',
-      email: 'kavya.iyer@atirath.com'
-    },
-    action: 'Failed Login',
-    module: 'Authentication',
-    details: 'Invalid password attempt',
-    ipAddress: '103.21.44.12',
-    status: 'Failed',
-    device: 'Android / Chrome Mobile',
-    location: 'Kolkata, India',
-    sessionId: 'sess_unauthorized',
-    userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/128.0 Mobile',
-    loginMethod: 'Password',
-    mfaUsed: 'No',
-    duration: '0 mins',
-    relatedLogs: [
-      { id: 901, text: 'Bad credentials hash received', dotColor: '#ef4444', time: '03:12 PM' },
-      { id: 902, text: 'Lockout warning issued (Attempt 1 of 5)', dotColor: '#f59e0b', time: '03:12 PM' }
-    ]
-  },
-  {
-    id: 10,
-    timestamp: '13 Sep 2026, 12:06 PM',
-    user: {
-      name: 'Sunil Verma',
-      initials: 'SV',
-      avatarColor: 'purple',
-      role: 'Security Engineer',
-      email: 'sunil.verma@atirath.com'
-    },
-    action: 'Update',
-    module: 'Access Control',
-    details: 'Updated role permissions for Settlement Team role',
-    ipAddress: '103.21.46.90',
-    status: 'Success',
-    device: 'macOS / Safari',
-    location: 'Bangalore, India',
-    sessionId: 'sess_5a6b7c8d9e0f',
-    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1',
-    loginMethod: 'Hardware Token (YubiKey)',
-    mfaUsed: 'Yes',
-    duration: '2 hours 50 mins',
-    relatedLogs: [
-      { id: 1001, text: 'Permission matrix edited', dotColor: '#3b82f6', time: '12:02 PM' },
-      { id: 1002, text: 'RBAC cache reloaded across cluster', dotColor: '#10b981', time: '12:06 PM' }
-    ]
-  },
-  {
-    id: 11,
-    timestamp: '13 Sep 2026, 10:30 AM',
-    user: {
-      name: 'Rakesh Kumar',
-      initials: 'RK',
-      avatarColor: 'blue',
-      role: 'Operations Manager',
-      email: 'rakesh.kumar@atirath.com'
-    },
-    action: 'Update',
-    module: 'Trading Rules',
-    details: 'Adjusted spread cap threshold to 10%',
-    ipAddress: '103.21.45.18',
-    status: 'Success',
-    device: 'Windows / Chrome',
-    location: 'Hyderabad, India',
-    sessionId: 'sess_9f3a2d1e6b7c',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0',
-    loginMethod: 'Password',
-    mfaUsed: 'Yes',
-    duration: '1 hour 15 mins',
-    relatedLogs: [
-      { id: 1101, text: 'Volatility metric verified', dotColor: '#10b981', time: '10:28 AM' }
-    ]
-  },
-  {
-    id: 12,
-    timestamp: '12 Sep 2026, 04:15 PM',
-    user: {
-      name: 'Ananya Reddy',
-      initials: 'AR',
-      avatarColor: 'amber',
-      role: 'Compliance Officer',
-      email: 'ananya.reddy@atirath.com'
-    },
-    action: 'Approve',
-    module: 'Compliance',
-    details: 'Completed annual Re-KYC verification for Investor #INV-492',
-    ipAddress: '103.21.50.14',
-    status: 'Success',
-    device: 'iPad / Safari',
-    location: 'Hyderabad, India',
-    sessionId: 'sess_3c4d5e6f7a8b',
-    userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_6) Safari/605.1',
-    loginMethod: 'Biometric / WebAuthn',
-    mfaUsed: 'Yes',
-    duration: '2 hours 10 mins',
-    relatedLogs: [
-      { id: 1201, text: 'Aadhaar XML decrypted', dotColor: '#10b981', time: '04:10 PM' }
-    ]
-  }
-];
 
 const AuditActivityLogs: React.FC = () => {
   // State
@@ -741,8 +413,8 @@ const AuditActivityLogs: React.FC = () => {
             onChange={(e) => { setSelectedUser(e.target.value); setCurrentPage(1); }}
           >
             <option value="All Users">All Users</option>
-            <option value="Rakesh Kumar">Rakesh Kumar</option>
-            <option value="Priya Mehta">Priya Mehta</option>
+            
+            
             <option value="Suresh Kumar">Suresh Kumar</option>
             <option value="Ananya Reddy">Ananya Reddy</option>
             <option value="Vikram Rao">Vikram Rao</option>
@@ -793,7 +465,14 @@ const AuditActivityLogs: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedLogs.map((item) => {
+                  {paginatedLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No audit logs found
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedLogs.map((item) => {
                     const isSelected = selectedLogId === item.id;
                     return (
                       <tr 
@@ -875,7 +554,8 @@ const AuditActivityLogs: React.FC = () => {
                         </td>
                       </tr>
                     );
-                  })}
+                  })
+                )}
                 </tbody>
               </table>
             </div>
@@ -883,7 +563,7 @@ const AuditActivityLogs: React.FC = () => {
             {/* Pagination Footer */}
             <div className="aal-pagination-footer">
               <div>
-                Showing 1 to 10 of 12,842 logs
+                Showing {filteredLogs.length === 0 ? 0 : 1} to {paginatedLogs.length} of {filteredLogs.length} logs
               </div>
 
               <div className="aal-pagination-controls">

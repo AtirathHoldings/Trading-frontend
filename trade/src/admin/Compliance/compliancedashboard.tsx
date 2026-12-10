@@ -66,114 +66,52 @@ const ComplianceDashboard: React.FC = () => {
   ];
 
   // Stacked Bar Data
-  const defaultSubsidiaryData = [
-    { name: 'Atirath Holdings', compliant: 85, review: 25, nonCompliant: 15, total: 125 },
-    { name: 'Atirath Traders', compliant: 70, review: 20, nonCompliant: 10, total: 100 },
-    { name: 'Atirath Tech', compliant: 60, review: 15, nonCompliant: 5, total: 80 },
-    { name: 'Farm Vantara', compliant: 45, review: 15, nonCompliant: 10, total: 70 },
-  ];
   const subsidiaryData = (dashboardData?.subsidiaryData && dashboardData.subsidiaryData.length > 0)
     ? dashboardData.subsidiaryData
-    : defaultSubsidiaryData;
+    : (dashboardData?.complianceStatusBySubsidiary && dashboardData.complianceStatusBySubsidiary.length > 0)
+    ? dashboardData.complianceStatusBySubsidiary.map((cs: any) => ({
+        name: cs.entityName || cs.name || '',
+        compliant: cs.compliant || 0,
+        review: cs.underReview || cs.review || 0,
+        nonCompliant: cs.nonCompliant || 0,
+        total: cs.total || 0
+      }))
+    : [];
 
   // Recent Compliance Alerts
-  const recentAlerts = dashboardData?.recentAlerts || [];
+  const recentAlerts = dashboardData?.recentComplianceAlerts || dashboardData?.recentAlerts || [];
 
   // Regulatory Filings Due
-  const regulatoryFilings = dashboardData?.regulatoryFilings || [];
+  const regulatoryFilings = dashboardData?.regulatoryFilingsDue || dashboardData?.regulatoryFilings || [];
 
   // Open Compliance Cases
-  const openCases = [
-    {
-      id: 1,
-      caseId: 'CC-2026-001',
-      entity: 'Atirath Traders',
-      type: 'Unusual Transaction',
-      assignedTo: 'Suresh Kumar',
-      openedOn: '29 Sep 2026',
-      status: 'Open',
-      priority: 'High'
-    },
-    {
-      id: 2,
-      caseId: 'CC-2026-002',
-      entity: 'Farm Vantara',
-      type: 'KYC Verification',
-      assignedTo: 'Priya Mehta',
-      openedOn: '28 Sep 2026',
-      status: 'Under Review',
-      priority: 'Medium'
-    },
-    {
-      id: 3,
-      caseId: 'CC-2026-003',
-      entity: 'Atirath Holdings',
-      type: 'Restricted User',
-      assignedTo: 'Rajesh Nair',
-      openedOn: '27 Sep 2026',
-      status: 'Open',
-      priority: 'High'
-    },
-    {
-      id: 4,
-      caseId: 'CC-2026-004',
-      entity: 'Atirath Technologies',
-      type: 'Suspicious Transaction',
-      assignedTo: 'Suresh Kumar',
-      openedOn: '25 Sep 2026',
-      status: 'Investigating',
-      priority: 'High'
-    },
-    {
-      id: 5,
-      caseId: 'CC-2026-005',
-      entity: 'Others',
-      type: 'Share Transfer',
-      assignedTo: 'Priya Mehta',
-      openedOn: '24 Sep 2026',
-      status: 'Resolved',
-      priority: 'Low'
-    }
-  ];
+  const openCases = dashboardData?.openComplianceCases || dashboardData?.openCases || [];
 
   // Pending Approvals
-  const pendingApprovals = [
-    {
-      id: 1,
-      requestType: 'KYC Approval',
-      entity: 'Atirath Traders',
-      requestedOn: '29 Sep 2026',
-      status: 'Pending'
-    },
-    {
-      id: 2,
-      requestType: 'Share Transfer',
-      entity: 'Farm Vantara',
-      requestedOn: '28 Sep 2026',
-      status: 'Pending'
-    },
-    {
-      id: 3,
-      requestType: 'User Unblock',
-      entity: 'Atirath Holdings',
-      requestedOn: '26 Sep 2026',
-      status: 'Pending'
-    },
-    {
-      id: 4,
-      requestType: 'Transaction Review',
-      entity: 'Atirath Technologies',
-      requestedOn: '25 Sep 2026',
-      status: 'Under Review'
-    },
-    {
-      id: 5,
-      requestType: 'Document Approval',
-      entity: 'Others',
-      requestedOn: '24 Sep 2026',
-      status: 'Pending'
-    }
-  ];
+  const pendingApprovals = dashboardData?.pendingApprovals || [];
+
+  // KYC Donut Data
+  const kycTotal = dashboardData?.kycStatus?.totalInvestors || 0;
+  const kycSlices = (dashboardData?.kycStatus?.slices && dashboardData.kycStatus.slices.length > 0)
+    ? dashboardData.kycStatus.slices
+    : [
+        { label: 'Verified', percentage: 0, count: 0, color: '#34d399' },
+        { label: 'Under Review', percentage: 0, count: 0, color: '#fbbf24' },
+        { label: 'Pending', percentage: 0, count: 0, color: '#fb923c' },
+        { label: 'Rejected', percentage: 0, count: 0, color: '#f87171' },
+      ];
+
+  // Cases Donut Data
+  const casesTotal = dashboardData?.complianceCases?.openCases || 0;
+  const caseSlices = (dashboardData?.complianceCases?.slices && dashboardData.complianceCases.slices.length > 0)
+    ? dashboardData.complianceCases.slices
+    : [
+        { label: 'KYC Issues', percentage: 0, count: 0, color: '#3b82f6' },
+        { label: 'Transaction Alerts', percentage: 0, count: 0, color: '#fbbf24' },
+        { label: 'Restricted User', percentage: 0, count: 0, color: '#fb923c' },
+        { label: 'Share Transfer', percentage: 0, count: 0, color: '#c084fc' },
+        { label: 'Others', percentage: 0, count: 0, color: '#94a3b8' },
+      ];
 
   const getRiskBadgeClass = (risk: string) => {
     switch ((risk || "").toLowerCase()) {
@@ -376,37 +314,44 @@ const ComplianceDashboard: React.FC = () => {
                     <div className="stacked-grid-line"></div>
                   </div>
 
-                  {subsidiaryData.map((item: any, i: number) => {
-                    const maxHeight = 160;
-                    const cHeight = (item.compliant / 125) * maxHeight;
-                    const rHeight = (item.review / 125) * maxHeight;
-                    const ncHeight = (item.nonCompliant / 125) * maxHeight;
+                  {subsidiaryData.length === 0 ? (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '160px', color: '#64748b', fontSize: '13px' }}>
+                      No subsidiary compliance data available
+                    </div>
+                  ) : (
+                    subsidiaryData.map((item: any, i: number) => {
+                      const maxHeight = 160;
+                      const maxVal = Math.max(...subsidiaryData.map((d: any) => d.total || 1), 100);
+                      const cHeight = ((item.compliant || 0) / maxVal) * maxHeight;
+                      const rHeight = ((item.review || 0) / maxVal) * maxHeight;
+                      const ncHeight = ((item.nonCompliant || 0) / maxVal) * maxHeight;
 
-                    return (
-                      <div key={i} className="stacked-bar-col">
-                        <span className="stacked-bar-total">{item.total}</span>
-                        <div className="stacked-bar-stack">
-                          <div 
-                            className="stack-segment compliant" 
-                            style={{ height: `${cHeight}px` }}
-                            title={`Compliant: ${item.compliant}`}
-                          />
-                          <div 
-                            className="stack-segment under-review" 
-                            style={{ height: `${rHeight}px` }}
-                            title={`Under Review: ${item.review}`}
-                          />
-                          {ncHeight > 0 && (
+                      return (
+                        <div key={i} className="stacked-bar-col">
+                          <span className="stacked-bar-total">{item.total || 0}</span>
+                          <div className="stacked-bar-stack">
                             <div 
-                              className="stack-segment non-compliant" 
-                              style={{ height: `${ncHeight}px` }}
-                              title={`Non Compliant: ${item.nonCompliant}`}
+                              className="stack-segment compliant" 
+                              style={{ height: `${cHeight}px` }}
+                              title={`Compliant: ${item.compliant || 0}`}
                             />
-                          )}
+                            <div 
+                              className="stack-segment under-review" 
+                              style={{ height: `${rHeight}px` }}
+                              title={`Under Review: ${item.review || 0}`}
+                            />
+                            {ncHeight > 0 && (
+                              <div 
+                                className="stack-segment non-compliant" 
+                                style={{ height: `${ncHeight}px` }}
+                                title={`Non Compliant: ${item.nonCompliant || 0}`}
+                              />
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
@@ -455,53 +400,42 @@ const ComplianceDashboard: React.FC = () => {
               <div className="donut-visual-container">
                 <svg className="donut-svg" viewBox="0 0 100 100">
                   <g transform="rotate(-90 50 50)">
-                    {/* Verified: 76.3% -> 163.0 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#34d399"
-                      strokeWidth="15"
-                      strokeDasharray="163.0 213.63"
-                      strokeDashoffset="0"
-                    />
-                    {/* Under Review: 15.5% -> 33.11 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#fbbf24"
-                      strokeWidth="15"
-                      strokeDasharray="33.11 213.63"
-                      strokeDashoffset="-163.0"
-                    />
-                    {/* Pending: 6.1% -> 13.03 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#fb923c"
-                      strokeWidth="15"
-                      strokeDasharray="13.03 213.63"
-                      strokeDashoffset="-196.11"
-                    />
-                    {/* Rejected: 2.1% -> 4.49 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#f87171"
-                      strokeWidth="15"
-                      strokeDasharray="4.49 213.63"
-                      strokeDashoffset="-209.14"
-                    />
+                    {kycTotal === 0 ? (
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="34"
+                        fill="transparent"
+                        stroke="#e2e8f0"
+                        strokeWidth="15"
+                      />
+                    ) : (
+                      (() => {
+                        let offset = 0;
+                        const circumference = 213.63;
+                        return kycSlices.map((slice: any, idx: number) => {
+                          const dash = (slice.percentage / 100) * circumference;
+                          const currentOffset = offset;
+                          offset -= dash;
+                          return (
+                            <circle
+                              key={idx}
+                              cx="50"
+                              cy="50"
+                              r="34"
+                              fill="transparent"
+                              stroke={slice.color || '#34d399'}
+                              strokeWidth="15"
+                              strokeDasharray={`${dash} ${circumference}`}
+                              strokeDashoffset={currentOffset}
+                            />
+                          );
+                        });
+                      })()
+                    )}
                   </g>
                   <text x="50" y="47" textAnchor="middle" dominantBaseline="central" fontSize="15" fontWeight="800" fill="#0010a0">
-                    342
+                    {kycTotal}
                   </text>
                   <text x="50" y="60" textAnchor="middle" dominantBaseline="central" fontSize="6.5" fontWeight="600" fill="#64748b">
                     Total Investors
@@ -510,37 +444,15 @@ const ComplianceDashboard: React.FC = () => {
               </div>
 
               <div className="donut-legend-list">
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#34d399' }}></span>
-                    <span>Verified</span>
+                {kycSlices.map((slice: any, idx: number) => (
+                  <div className="donut-legend-entry" key={idx}>
+                    <div className="donut-legend-label">
+                      <span className="legend-dot" style={{ backgroundColor: slice.color || '#34d399' }}></span>
+                      <span>{slice.label}</span>
+                    </div>
+                    <span className="donut-legend-stats">{slice.percentage}% ({slice.count})</span>
                   </div>
-                  <span className="donut-legend-stats">76.3% (261)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#fbbf24' }}></span>
-                    <span>Under Review</span>
-                  </div>
-                  <span className="donut-legend-stats">15.5% (53)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#fb923c' }}></span>
-                    <span>Pending</span>
-                  </div>
-                  <span className="donut-legend-stats">6.1% (21)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#f87171' }}></span>
-                    <span>Rejected</span>
-                  </div>
-                  <span className="donut-legend-stats">2.1% (7)</span>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -560,64 +472,42 @@ const ComplianceDashboard: React.FC = () => {
               <div className="donut-visual-container">
                 <svg className="donut-svg" viewBox="0 0 100 100">
                   <g transform="rotate(-90 50 50)">
-                    {/* KYC Issues: 33.3% -> 71.2 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#3b82f6"
-                      strokeWidth="15"
-                      strokeDasharray="71.2 213.63"
-                      strokeDashoffset="0"
-                    />
-                    {/* Transaction Alerts: 25.0% -> 53.41 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#fbbf24"
-                      strokeWidth="15"
-                      strokeDasharray="53.41 213.63"
-                      strokeDashoffset="-71.2"
-                    />
-                    {/* Restricted User: 16.7% -> 35.61 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#fb923c"
-                      strokeWidth="15"
-                      strokeDasharray="35.61 213.63"
-                      strokeDashoffset="-124.61"
-                    />
-                    {/* Share Transfer: 16.7% -> 35.61 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#c084fc"
-                      strokeWidth="15"
-                      strokeDasharray="35.61 213.63"
-                      strokeDashoffset="-160.22"
-                    />
-                    {/* Others: 8.3% -> 17.8 */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="34"
-                      fill="transparent"
-                      stroke="#94a3b8"
-                      strokeWidth="15"
-                      strokeDasharray="17.8 213.63"
-                      strokeDashoffset="-195.83"
-                    />
+                    {casesTotal === 0 ? (
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="34"
+                        fill="transparent"
+                        stroke="#e2e8f0"
+                        strokeWidth="15"
+                      />
+                    ) : (
+                      (() => {
+                        let offset = 0;
+                        const circumference = 213.63;
+                        return caseSlices.map((slice: any, idx: number) => {
+                          const dash = (slice.percentage / 100) * circumference;
+                          const currentOffset = offset;
+                          offset -= dash;
+                          return (
+                            <circle
+                              key={idx}
+                              cx="50"
+                              cy="50"
+                              r="34"
+                              fill="transparent"
+                              stroke={slice.color || '#3b82f6'}
+                              strokeWidth="15"
+                              strokeDasharray={`${dash} ${circumference}`}
+                              strokeDashoffset={currentOffset}
+                            />
+                          );
+                        });
+                      })()
+                    )}
                   </g>
                   <text x="50" y="47" textAnchor="middle" dominantBaseline="central" fontSize="15" fontWeight="800" fill="#0010a0">
-                    12
+                    {casesTotal}
                   </text>
                   <text x="50" y="60" textAnchor="middle" dominantBaseline="central" fontSize="6.5" fontWeight="600" fill="#64748b">
                     Open Cases
@@ -626,45 +516,15 @@ const ComplianceDashboard: React.FC = () => {
               </div>
 
               <div className="donut-legend-list">
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                    <span>KYC Issues</span>
+                {caseSlices.map((slice: any, idx: number) => (
+                  <div className="donut-legend-entry" key={idx}>
+                    <div className="donut-legend-label">
+                      <span className="legend-dot" style={{ backgroundColor: slice.color || '#3b82f6' }}></span>
+                      <span>{slice.label}</span>
+                    </div>
+                    <span className="donut-legend-stats">{slice.percentage}% ({slice.count})</span>
                   </div>
-                  <span className="donut-legend-stats">33.3% (4)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#fbbf24' }}></span>
-                    <span>Transaction Alerts</span>
-                  </div>
-                  <span className="donut-legend-stats">25.0% (3)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#fb923c' }}></span>
-                    <span>Restricted User</span>
-                  </div>
-                  <span className="donut-legend-stats">16.7% (2)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#c084fc' }}></span>
-                    <span>Share Transfer</span>
-                  </div>
-                  <span className="donut-legend-stats">16.7% (2)</span>
-                </div>
-
-                <div className="donut-legend-entry">
-                  <div className="donut-legend-label">
-                    <span className="legend-dot" style={{ backgroundColor: '#94a3b8' }}></span>
-                    <span>Others</span>
-                  </div>
-                  <span className="donut-legend-stats">8.3% (1)</span>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -705,32 +565,40 @@ const ComplianceDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {recentAlerts.map((row: any) => (
-                    <tr key={row.id}>
-                      <td className="table-index">{row.id}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{row.dateTime}</td>
-                      <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
-                      <td>{row.type}</td>
-                      <td>
-                        <span className={`comp-badge ${getRiskBadgeClass(row.risk)}`}>
-                          {row.risk}
-                        </span>
-                      </td>
-                      <td style={{ color: '#1e293b' }}>
-                        {row.description}
-                      </td>
-                      <td>
-                        <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
-                          {row.status}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <button className="table-more-action" title="More Actions">
-                          <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
-                        </button>
+                  {recentAlerts.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No recent compliance alerts found
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentAlerts.map((row: any) => (
+                      <tr key={row.id}>
+                        <td className="table-index">{row.id}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{row.dateTime}</td>
+                        <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
+                        <td>{row.type}</td>
+                        <td>
+                          <span className={`comp-badge ${getRiskBadgeClass(row.risk)}`}>
+                            {row.risk}
+                          </span>
+                        </td>
+                        <td style={{ color: '#1e293b' }}>
+                          {row.description}
+                        </td>
+                        <td>
+                          <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
+                            {row.status}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <button className="table-more-action" title="More Actions">
+                            <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -764,31 +632,39 @@ const ComplianceDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {openCases.map((row) => (
-                    <tr key={row.id}>
-                      <td className="table-index">{row.id}</td>
-                      <td style={{ fontWeight: 700, color: '#1d4ed8' }}>{row.caseId}</td>
-                      <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
-                      <td>{row.type}</td>
-                      <td>{row.assignedTo}</td>
-                      <td>{row.openedOn}</td>
-                      <td>
-                        <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
-                          {row.status}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`comp-badge ${getRiskBadgeClass(row.priority)}`}>
-                          {row.priority}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <button className="table-more-action" title="More Actions">
-                          <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
-                        </button>
+                  {openCases.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        No open compliance cases found
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    openCases.map((row: any) => (
+                      <tr key={row.id}>
+                        <td className="table-index">{row.id}</td>
+                        <td style={{ fontWeight: 700, color: '#1d4ed8' }}>{row.caseId}</td>
+                        <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
+                        <td>{row.type}</td>
+                        <td>{row.assignedTo}</td>
+                        <td>{row.openedOn}</td>
+                        <td>
+                          <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
+                            {row.status}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`comp-badge ${getRiskBadgeClass(row.priority)}`}>
+                            {row.priority}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <button className="table-more-action" title="More Actions">
+                            <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -821,24 +697,32 @@ const ComplianceDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {regulatoryFilings.map((row: any) => (
-                      <tr key={row.id}>
-                        <td className="table-index">{row.id}</td>
-                        <td style={{ fontWeight: 600 }}>{row.type}</td>
-                        <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
-                        <td>{row.dueDate}</td>
-                        <td>
-                          <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
-                            {row.status}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button className="table-more-action" title="More Actions">
-                            <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
-                          </button>
+                    {regulatoryFilings.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                          No regulatory filings due
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      regulatoryFilings.map((row: any) => (
+                        <tr key={row.id}>
+                          <td className="table-index">{row.id}</td>
+                          <td style={{ fontWeight: 600 }}>{row.type}</td>
+                          <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
+                          <td>{row.dueDate}</td>
+                          <td>
+                            <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
+                              {row.status}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button className="table-more-action" title="More Actions">
+                              <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -869,24 +753,32 @@ const ComplianceDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {pendingApprovals.map((row) => (
-                      <tr key={row.id}>
-                        <td className="table-index">{row.id}</td>
-                        <td style={{ fontWeight: 600 }}>{row.requestType}</td>
-                        <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
-                        <td>{row.requestedOn}</td>
-                        <td>
-                          <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
-                            {row.status}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button className="table-more-action" title="More Actions">
-                            <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
-                          </button>
+                    {pendingApprovals.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                          No pending approvals found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      pendingApprovals.map((row: any) => (
+                        <tr key={row.id}>
+                          <td className="table-index">{row.id}</td>
+                          <td style={{ fontWeight: 600 }}>{row.requestType}</td>
+                          <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
+                          <td>{row.requestedOn}</td>
+                          <td>
+                            <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
+                              {row.status}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button className="table-more-action" title="More Actions">
+                              <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

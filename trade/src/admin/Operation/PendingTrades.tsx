@@ -24,38 +24,45 @@ import Header from '../../components/Header';
 import { adminOperationsApi } from '../adminApi';
 import '../../adminstyle/operationstyle/PendingTrades.css';
 
+interface PendingTradeApproval {
+  name: string;
+  status: string;
+}
+
 interface PendingTradeItem {
-  id: number;
+  id: number | string;
   tradeId: string;
   tradeDate: string;
   company: string;
   shareClass: string;
   investor: string;
-  type: 'Buy' | 'Sell' | 'Transfer';
+  type: 'Buy' | 'Sell' | 'Transfer' | '';
   qty: string;
   value: string;
-  status: 'Approval' | 'Verification' | 'Settlement' | 'Overdue' | 'On Hold';
+  status: 'Approval' | 'Verification' | 'Settlement' | 'Overdue' | 'On Hold' | '';
   pendingSince: string;
   isRedDays?: boolean;
+  pricePerShare: string;
+  settlementDate: string;
+  createdAt: string;
+  orderSource: string;
+  isin: string;
+  createdBy: string;
+  remarks: string;
+  approvals: PendingTradeApproval[];
 }
 
-const mockPendingTrades: PendingTradeItem[] = [
-  { id: 1, tradeId: 'TRD-2026-001', tradeDate: '24 Sep 2026', company: 'Atirath Holdings', shareClass: 'Equity - A', investor: 'Rajesh Kumar', type: 'Buy', qty: '15,000', value: '₹ 15,00,000', status: 'Approval', pendingSince: '1 day' },
-  { id: 2, tradeId: 'TRD-2026-002', tradeDate: '24 Sep 2026', company: 'Farm Vantara', shareClass: 'Equity - B', investor: 'Sunrise Ventures', type: 'Sell', qty: '40,000', value: '₹ 40,00,000', status: 'Verification', pendingSince: '2 days' },
-  { id: 3, tradeId: 'TRD-2026-003', tradeDate: '23 Sep 2026', company: 'Atirath Technologies', shareClass: 'Preference', investor: 'Priya Mehta', type: 'Buy', qty: '10,000', value: '₹ 10,00,000', status: 'Settlement', pendingSince: '3 days' },
-  { id: 4, tradeId: 'TRD-2026-004', tradeDate: '22 Sep 2026', company: 'Atirath Traders', shareClass: 'Equity - C', investor: 'Anand Verma', type: 'Sell', qty: '8,000', value: '₹ 8,00,000', status: 'Approval', pendingSince: '2 days' },
-  { id: 5, tradeId: 'TRD-2026-005', tradeDate: '21 Sep 2026', company: 'Sunrise Ventures', shareClass: 'Equity - A', investor: 'Vikram Patel', type: 'Buy', qty: '25,000', value: '₹ 25,00,000', status: 'Overdue', pendingSince: '5 days', isRedDays: true },
-  { id: 6, tradeId: 'TRD-2026-006', tradeDate: '20 Sep 2026', company: 'Green Future Fund', shareClass: 'Equity - B', investor: 'Sunita Reddy', type: 'Sell', qty: '12,000', value: '₹ 12,00,000', status: 'Verification', pendingSince: '3 days' },
-  { id: 7, tradeId: 'TRD-2026-007', tradeDate: '19 Sep 2026', company: 'Atirath Holdings', shareClass: 'Equity - A', investor: 'Deepak Joshi', type: 'Buy', qty: '30,000', value: '₹ 30,00,000', status: 'Settlement', pendingSince: '4 days' },
-  { id: 8, tradeId: 'TRD-2026-008', tradeDate: '18 Sep 2026', company: 'Farm Vantara', shareClass: 'Equity - B', investor: 'Rahul Singhania', type: 'Sell', qty: '18,000', value: '₹ 18,00,000', status: 'Approval', pendingSince: '1 day' },
-  { id: 9, tradeId: 'TRD-2026-009', tradeDate: '17 Sep 2026', company: 'Atirath Technologies', shareClass: 'Preference', investor: 'Amit Shah', type: 'Buy', qty: '20,000', value: '₹ 20,00,000', status: 'On Hold', pendingSince: '6 days', isRedDays: true },
-  { id: 10, tradeId: 'TRD-2026-010', tradeDate: '16 Sep 2026', company: 'Atirath Traders', shareClass: 'Equity - C', investor: 'Divya Krishnan', type: 'Buy', qty: '5,000', value: '₹ 5,00,000', status: 'Overdue', pendingSince: '7 days', isRedDays: true }
+const TREND_SERIES = [
+  { key: 'Approval', color: '#f59e0b' },
+  { key: 'Verification', color: '#3b82f6' },
+  { key: 'Settlement', color: '#10b981' },
+  { key: 'Overdue', color: '#ef4444' }
 ];
 
 const PendingTrades: React.FC = () => {
-  const [selectedCompany, setSelectedCompany] = useState('Atirath Holdings');
+  const [selectedCompany, setSelectedCompany] = useState('All Companies');
   const [showCompanyMenu, setShowCompanyMenu] = useState(false);
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+  const [dateRange] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'approval' | 'verification' | 'settlement' | 'overdue' | 'onhold'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCompany, setFilterCompany] = useState('All Companies');
@@ -66,16 +73,12 @@ const PendingTrades: React.FC = () => {
   const [selectedTradeId, setSelectedTradeId] = useState<string>('');
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
 
-  const companies = [
-    'All Companies',
-    'Atirath Holdings',
-    'Atirath Traders',
-    'Farm Vantara',
-    'Sunrise Ventures',
-    'Green Future Fund'
-  ];
+  const [tradeListState, setTradeListState] = useState<PendingTradeItem[]>([]);
 
-  const [tradeListState, setTradeListState] = useState<PendingTradeItem[]>(mockPendingTrades);
+  // Dropdown options derived from live data
+  const companyOptions = Array.from(new Set(tradeListState.map(t => t.company).filter(Boolean)));
+  const shareClassOptions = Array.from(new Set(tradeListState.map(t => t.shareClass).filter(Boolean)));
+  const companies = ['All Companies', ...companyOptions];
 
   const totalTrades = tradeListState.length;
   const approvalCount = tradeListState.filter(t => t.status === 'Approval').length;
@@ -90,13 +93,53 @@ const PendingTrades: React.FC = () => {
     { label: 'Overdue', count: overdueCount, pct: totalTrades ? `${((overdueCount / totalTrades) * 100).toFixed(1)}%` : '0%', color: '#ef4444', bg: '#fee2e2' }
   ];
 
+  const settlementApprovalPct = totalTrades
+    ? (((settlementCount + approvalCount) / totalTrades) * 100).toFixed(1)
+    : '0.0';
+
+  // Monthly trend computed from live trades (last 6 months present in data)
+  const monthlyTrend = (() => {
+    const map = new Map<string, { key: string; label: string; ts: number; counts: Record<string, number>; total: number }>();
+    tradeListState.forEach(t => {
+      const d = new Date(t.tradeDate);
+      if (isNaN(d.getTime())) return;
+      if (!TREND_SERIES.some(s => s.key === t.status)) return;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
+          ts: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
+          counts: { Approval: 0, Verification: 0, Settlement: 0, Overdue: 0 },
+          total: 0
+        });
+      }
+      const m = map.get(key)!;
+      m.counts[t.status] += 1;
+      m.total += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => a.ts - b.ts).slice(-6);
+  })();
+
+  const trendMax = monthlyTrend.reduce((mx, m) => Math.max(mx, m.total), 0);
+  const axisMax = Math.max(4, Math.ceil(trendMax / 4) * 4);
+  const trendPipeline = monthlyTrend.reduce((s, m) => s + m.total, 0);
+  const trendFirst = monthlyTrend[0];
+  const trendLast = monthlyTrend[monthlyTrend.length - 1];
+  const trendGrowth =
+    monthlyTrend.length >= 2 && trendFirst.total > 0
+      ? (((trendLast.total - trendFirst.total) / trendFirst.total) * 100)
+      : null;
+  const trendPeak = monthlyTrend.reduce<typeof trendFirst | null>(
+    (best, m) => (!best || m.total > best.total ? m : best),
+    null
+  );
+
   // Top 5 KPI Cards derived from live trades
   const kpiData = [
     {
       label: 'Total Pending Trades',
       value: String(totalTrades),
-      change: '+28%',
-      compareText: 'vs last quarter',
       icon: <Hourglass size={16} strokeWidth={2.4} />,
       colorClass: 'blue',
       tabKey: 'all' as const
@@ -104,8 +147,6 @@ const PendingTrades: React.FC = () => {
     {
       label: 'Awaiting Approval',
       value: String(approvalCount),
-      change: '+20%',
-      compareText: 'vs last quarter',
       icon: <FileCheck size={16} strokeWidth={2.4} />,
       colorClass: 'red-light',
       tabKey: 'approval' as const
@@ -113,8 +154,6 @@ const PendingTrades: React.FC = () => {
     {
       label: 'Pending Verification',
       value: String(verificationCount),
-      change: '+33%',
-      compareText: 'vs last quarter',
       icon: <Clock size={16} strokeWidth={2.4} />,
       colorClass: 'amber',
       tabKey: 'verification' as const
@@ -122,8 +161,6 @@ const PendingTrades: React.FC = () => {
     {
       label: 'Pending Settlement',
       value: String(settlementCount),
-      change: '+35%',
-      compareText: 'vs last quarter',
       icon: <Landmark size={16} strokeWidth={2.4} />,
       colorClass: 'green',
       tabKey: 'settlement' as const
@@ -131,8 +168,6 @@ const PendingTrades: React.FC = () => {
     {
       label: 'Overdue Trades',
       value: String(overdueCount),
-      change: '+67%',
-      compareText: 'vs last quarter',
       icon: <AlertTriangle size={16} strokeWidth={2.4} />,
       colorClass: 'rose',
       tabKey: 'overdue' as const
@@ -145,29 +180,40 @@ const PendingTrades: React.FC = () => {
       .then((data: any) => {
         if (isMounted) {
           if (data?.trades && Array.isArray(data.trades) && data.trades.length > 0) {
-            const mapped = data.trades.map((t: any, idx: number) => ({
-              id: t.id || t.number || idx + 1,
-              tradeId: t.tradeId || `TRD-2026-${String(idx + 1).padStart(3, '0')}`,
-              tradeDate: t.tradeDate || '24 Sep 2026',
-              company: t.company || 'Atirath Holdings',
-              shareClass: t.shareClass || 'Equity - A',
-              investor: t.investor || 'Investor',
-              type: t.type || 'Buy',
-              qty: typeof t.qtyOrShares === 'number' ? t.qtyOrShares.toLocaleString('en-IN') : (t.qtyOrShares || t.qty || '10,000'),
-              value: typeof t.value === 'number' ? t.value.toLocaleString('en-IN') : (t.value || '₹ 10,00,000'),
-              status: t.status || 'Approval',
-              pendingSince: t.pendingSince || '1 day',
-              isRedDays: (t.status || '').toLowerCase().includes('overdue')
-            }));
+            const mapped = data.trades.map((t: any, idx: number) => {
+              const id = t.id ?? t.number ?? idx + 1;
+              return {
+                id,
+                tradeId: t.tradeId || String(id),
+                tradeDate: t.tradeDate || '-',
+                company: t.company || '',
+                shareClass: t.shareClass || '',
+                investor: t.investor || '-',
+                type: t.type || '',
+                qty: typeof t.qtyOrShares === 'number' ? t.qtyOrShares.toLocaleString('en-IN') : (t.qtyOrShares || t.qty || '-'),
+                value: typeof t.value === 'number' ? t.value.toLocaleString('en-IN') : (t.value || '-'),
+                status: t.status || '',
+                pendingSince: t.pendingSince || '-',
+                isRedDays: (t.status || '').toLowerCase().includes('overdue'),
+                pricePerShare: typeof t.pricePerShare === 'number' ? t.pricePerShare.toLocaleString('en-IN') : (t.pricePerShare || '-'),
+                settlementDate: t.settlementDate || '-',
+                createdAt: t.createdAt || t.createdOn || '',
+                orderSource: t.orderSource || '-',
+                isin: t.isin || '-',
+                createdBy: t.createdBy || '-',
+                remarks: t.remarks || '-',
+                approvals: Array.isArray(t.approvals) ? t.approvals : []
+              } as PendingTradeItem;
+            });
             setTradeListState(mapped);
           } else {
-            setTradeListState(mockPendingTrades);
+            setTradeListState([]);
           }
         }
       })
       .catch((err) => {
-        console.warn('Backend fetch error, fallback to mock trades:', err);
-        if (isMounted) setTradeListState(mockPendingTrades);
+        console.warn('Backend fetch error:', err);
+        if (isMounted) setTradeListState([]);
       });
     return () => { isMounted = false; };
   }, [searchQuery, filterStatus, selectedCompany]);
@@ -215,6 +261,7 @@ const PendingTrades: React.FC = () => {
         (item.company || '').toLowerCase().includes(q) ||
         (item.investor || '').toLowerCase().includes(q) ||
         (item.shareClass || '').toLowerCase().includes(q) ||
+        (item.isin || '').toLowerCase().includes(q) ||
         (item.type || '').toLowerCase().includes(q) ||
         (item.status || '').toLowerCase().includes(q);
       if (!match) return false;
@@ -250,6 +297,36 @@ const PendingTrades: React.FC = () => {
     const cls = (type || "").toLowerCase();
     return <span className={`pt-type-pill ${cls}`}>{type}</span>;
   };
+
+  const renderTrendBars = () =>
+    monthlyTrend.map((m, i) => {
+      const x = 49 + i * 54;
+      let y = 92;
+      const segs = TREND_SERIES.filter(s => m.counts[s.key] > 0);
+      const topY = 92 - (m.total / axisMax) * 76;
+      return (
+        <g key={m.key}>
+          <rect x={x} y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
+          <text x={x + 13} y={Math.max(12, topY - 3)} fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">{m.total}</text>
+          {segs.map((s, si) => {
+            const h = (m.counts[s.key] / axisMax) * 76;
+            y -= h;
+            return (
+              <rect
+                key={s.key}
+                x={x + 2}
+                y={y}
+                width="22"
+                height={h}
+                rx={si === segs.length - 1 ? 3 : 0}
+                fill={s.color}
+              />
+            );
+          })}
+          <text x={x + 13} y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">{m.label}</text>
+        </g>
+      );
+    });
 
   return (
     <div className="pending-trades-screen-wrapper">
@@ -311,7 +388,7 @@ const PendingTrades: React.FC = () => {
             {/* Date Range Button */}
             <div className="pt-select-box">
               <Calendar size={13} color="#2563eb" />
-              <span>{dateRange}</span>
+              <span>{dateRange || 'Select Date Range'}</span>
               <ChevronDown size={13} color="#2563eb" />
             </div>
 
@@ -341,10 +418,6 @@ const PendingTrades: React.FC = () => {
                   <span className="pt-metric-lbl">{kpi.label}</span>
                   <span className="pt-metric-val">{kpi.value}</span>
                 </div>
-              </div>
-              <div className="pt-metric-bottom-trend red-trend">
-                <span>↑ {kpi.change}</span>
-                <span className="comp-txt">{kpi.compareText}</span>
               </div>
             </div>
           ))}
@@ -430,13 +503,9 @@ const PendingTrades: React.FC = () => {
                   }}
                 >
                   <option value="All Companies">All Companies</option>
-                  <option value="Atirath Holdings">Atirath Holdings</option>
-                  <option value="Atirath Traders">Atirath Traders</option>
-                  <option value="Farm Vantara">Farm Vantara</option>
-                  <option value="Sunrise Ventures">Sunrise Ventures</option>
-                  <option value="Green Future Fund">Green Future Fund</option>
-                  <option value="Global Agri Fund">Global Agri Fund</option>
-                  <option value="Atirath Technologies">Atirath Technologies</option>
+                  {companyOptions.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
                 </select>
                 <ChevronDown size={11} color="#64748b" style={{ position: 'absolute', right: '6px', pointerEvents: 'none' }} />
               </div>
@@ -459,9 +528,9 @@ const PendingTrades: React.FC = () => {
                   }}
                 >
                   <option value="All Share Classes">All Share Classes</option>
-                  <option value="Equity - A">Equity - A</option>
-                  <option value="Equity - B">Equity - B</option>
-                  <option value="Preference">Preference</option>
+                  {shareClassOptions.map(sc => (
+                    <option key={sc} value={sc}>{sc}</option>
+                  ))}
                 </select>
                 <ChevronDown size={11} color="#64748b" style={{ position: 'absolute', right: '6px', pointerEvents: 'none' }} />
               </div>
@@ -605,16 +674,10 @@ const PendingTrades: React.FC = () => {
 
               {/* Table Pagination */}
               <div className="pt-pagination-bar">
-                <span>Showing 1 to {filteredTrades.length} of {activeTab === 'all' && !searchQuery && filterCompany === 'All Companies' ? '156' : filteredTrades.length} pending trades</span>
+                <span>Showing {filteredTrades.length === 0 ? 0 : 1} to {filteredTrades.length} of {totalTrades} pending trades</span>
                 <div className="pt-page-controls">
                   <button className="pt-page-btn"><ChevronLeft size={11} /></button>
                   <button className="pt-page-btn active">1</button>
-                  <button className="pt-page-btn">2</button>
-                  <button className="pt-page-btn">3</button>
-                  <button className="pt-page-btn">4</button>
-                  <button className="pt-page-btn">5</button>
-                  <span style={{ margin: '0 2px' }}>...</span>
-                  <button className="pt-page-btn">16</button>
                   <button className="pt-page-btn"><ChevronRight size={11} /></button>
                   <select className="pt-page-size-select">
                     <option>10 / page</option>
@@ -639,7 +702,7 @@ const PendingTrades: React.FC = () => {
                       <p className="pt-chart-card-subtitle">Distribution across trade pipeline lifecycle</p>
                     </div>
                   </div>
-                  <span className="pt-chart-count-badge">156 Total</span>
+                  <span className="pt-chart-count-badge">{totalTrades} Total</span>
                 </div>
 
                 <div className="pt-donut-layout">
@@ -648,46 +711,31 @@ const PendingTrades: React.FC = () => {
                     <svg viewBox="0 0 120 120">
                       <g transform="rotate(-90 60 60)">
                         <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {/* Approval: 30.8% (85.1) */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#f59e0b"
-                          strokeWidth="11"
-                          strokeDasharray="85.1 276.5"
-                          strokeDashoffset="0"
-                          className="pt-donut-slice"
-                        />
-                        {/* Settlement: 33.3% (92.2) */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#10b981"
-                          strokeWidth="11"
-                          strokeDasharray="92.2 276.5"
-                          strokeDashoffset="-85.1"
-                          className="pt-donut-slice"
-                        />
-                        {/* Verification: 23.1% (63.8) */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#3b82f6"
-                          strokeWidth="11"
-                          strokeDasharray="63.8 276.5"
-                          strokeDashoffset="-177.3"
-                          className="pt-donut-slice"
-                        />
-                        {/* Overdue: 12.8% (35.4) */}
-                        <circle
-                          cx="60" cy="60" r="44"
-                          fill="none"
-                          stroke="#ef4444"
-                          strokeWidth="11"
-                          strokeDasharray="35.4 276.5"
-                          strokeDashoffset="-241.1"
-                          className="pt-donut-slice"
-                        />
+                        {totalTrades === 0 ? (
+                          <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="11" />
+                        ) : (
+                          (() => {
+                            let offset = 0;
+                            const circumference = 276.5;
+                            return donutBreakdown.map((item, idx) => {
+                              const dash = (item.count / totalTrades) * circumference;
+                              const currentOffset = offset;
+                              offset -= dash;
+                              return (
+                                <circle
+                                  key={idx}
+                                  cx="60" cy="60" r="44"
+                                  fill="none"
+                                  stroke={item.color}
+                                  strokeWidth="11"
+                                  strokeDasharray={`${dash} ${circumference}`}
+                                  strokeDashoffset={currentOffset}
+                                  className="pt-donut-slice"
+                                />
+                              );
+                            });
+                          })()
+                        )}
                       </g>
 
                       {/* SVG Centered Text */}
@@ -700,7 +748,7 @@ const PendingTrades: React.FC = () => {
                         fontWeight="800"
                         fill="#0f172a"
                       >
-                        156
+                        {totalTrades}
                       </text>
                       <text
                         x="60"
@@ -748,7 +796,11 @@ const PendingTrades: React.FC = () => {
                 {/* Footer Insight Pill */}
                 <div className="pt-donut-footer-insight">
                   <span className="pt-donut-insight-dot" />
-                  <span><strong>Settlement & Approval</strong> account for <strong>64.1%</strong> of all pending trades.</span>
+                  {totalTrades === 0 ? (
+                    <span>No pending trades to analyse yet.</span>
+                  ) : (
+                    <span><strong>Settlement & Approval</strong> account for <strong>{settlementApprovalPct}%</strong> of all pending trades.</span>
+                  )}
                 </div>
               </div>
 
@@ -765,22 +817,12 @@ const PendingTrades: React.FC = () => {
                     </div>
                   </div>
                   <div className="pt-chart-legend-row">
-                    <span className="pt-legend-item">
-                      <span className="pt-legend-dot" style={{ backgroundColor: '#f59e0b' }} />
-                      Approval
-                    </span>
-                    <span className="pt-legend-item">
-                      <span className="pt-legend-dot" style={{ backgroundColor: '#3b82f6' }} />
-                      Verification
-                    </span>
-                    <span className="pt-legend-item">
-                      <span className="pt-legend-dot" style={{ backgroundColor: '#10b981' }} />
-                      Settlement
-                    </span>
-                    <span className="pt-legend-item">
-                      <span className="pt-legend-dot" style={{ backgroundColor: '#ef4444' }} />
-                      Overdue
-                    </span>
+                    {TREND_SERIES.map(s => (
+                      <span className="pt-legend-item" key={s.key}>
+                        <span className="pt-legend-dot" style={{ backgroundColor: s.color }} />
+                        {s.key}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
@@ -793,99 +835,62 @@ const PendingTrades: React.FC = () => {
                       </linearGradient>
                     </defs>
 
-                    {/* Y-axis guidelines */}
-                    <line x1="32" y1="16" x2="350" y2="16" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="26" y="19" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">80</text>
+                    {/* Y-axis guidelines (scaled from live data) */}
+                    {[4, 3, 2, 1, 0].map(step => {
+                      const y = 92 - (step / 4) * 76;
+                      return (
+                        <g key={step}>
+                          <line
+                            x1="32" y1={y} x2="350" y2={y}
+                            stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
+                            strokeWidth={step === 0 ? 1 : undefined}
+                            strokeDasharray={step === 0 ? undefined : '3 3'}
+                          />
+                          <text x="26" y={y + 3} fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">
+                            {Math.round((axisMax * step) / 4)}
+                          </text>
+                        </g>
+                      );
+                    })}
 
-                    <line x1="32" y1="35" x2="350" y2="35" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="26" y="38" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">60</text>
-
-                    <line x1="32" y1="54" x2="350" y2="54" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="26" y="57" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">40</text>
-
-                    <line x1="32" y1="73" x2="350" y2="73" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <text x="26" y="76" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">20</text>
-
-                    <line x1="32" y1="92" x2="350" y2="92" stroke="#e2e8f0" strokeWidth="1" />
-                    <text x="26" y="94.5" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">0</text>
-
-                    {/* Stacked Bars with rounded top, background track & monthly totals */}
-                    {/* 1. Apr 2026 (Total: 30) */}
-                    <rect x="49" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                    <text x="62" y="58" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">30</text>
-                    <rect x="51" y="80.5" width="22" height="11.5" fill="#f59e0b" />
-                    <rect x="51" y="74.8" width="22" height="5.7" fill="#3b82f6" />
-                    <rect x="51" y="67.2" width="22" height="7.6" fill="#10b981" />
-                    <rect x="51" y="63.2" width="22" height="4" rx="3" fill="#ef4444" />
-                    <text x="62" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Apr 2026</text>
-
-                    {/* 2. May 2026 (Total: 38) */}
-                    <rect x="103" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                    <text x="116" y="50.8" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">38</text>
-                    <rect x="105" y="76.8" width="22" height="15.2" fill="#f59e0b" />
-                    <rect x="105" y="70.15" width="22" height="6.65" fill="#3b82f6" />
-                    <rect x="105" y="60.65" width="22" height="9.5" fill="#10b981" />
-                    <rect x="105" y="55.85" width="22" height="4.8" rx="3" fill="#ef4444" />
-                    <text x="116" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">May 2026</text>
-
-                    {/* 3. Jun 2026 (Total: 40) */}
-                    <rect x="157" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                    <text x="170" y="49" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">40</text>
-                    <rect x="159" y="77.75" width="22" height="14.25" fill="#f59e0b" />
-                    <rect x="159" y="69.2" width="22" height="8.55" fill="#3b82f6" />
-                    <rect x="159" y="59.7" width="22" height="9.5" fill="#10b981" />
-                    <rect x="159" y="54" width="22" height="5.7" rx="3" fill="#ef4444" />
-                    <text x="170" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jun 2026</text>
-
-                    {/* 4. Jul 2026 (Total: 46) */}
-                    <rect x="211" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                    <text x="224" y="43.3" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">46</text>
-                    <rect x="213" y="74.9" width="22" height="17.1" fill="#f59e0b" />
-                    <rect x="213" y="65.4" width="22" height="9.5" fill="#3b82f6" />
-                    <rect x="213" y="54" width="22" height="11.4" fill="#10b981" />
-                    <rect x="213" y="48.3" width="22" height="5.7" rx="3" fill="#ef4444" />
-                    <text x="224" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jul 2026</text>
-
-                    {/* 5. Aug 2026 (Total: 52) */}
-                    <rect x="265" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                    <text x="278" y="37.6" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">52</text>
-                    <rect x="267" y="71.1" width="22" height="20.9" fill="#f59e0b" />
-                    <rect x="267" y="60.65" width="22" height="10.45" fill="#3b82f6" />
-                    <rect x="267" y="48.3" width="22" height="12.35" fill="#10b981" />
-                    <rect x="267" y="42.6" width="22" height="5.7" rx="3" fill="#ef4444" />
-                    <text x="278" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Aug 2026</text>
-
-                    {/* 6. Sep 2026 (Total: 61) */}
-                    <rect x="319" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                    <text x="332" y="29" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">61</text>
-                    <rect x="321" y="65.4" width="22" height="26.6" fill="#f59e0b" />
-                    <rect x="321" y="54" width="22" height="11.4" fill="#3b82f6" />
-                    <rect x="321" y="40.7" width="22" height="13.3" fill="#10b981" />
-                    <rect x="321" y="34.05" width="22" height="6.65" rx="3" fill="#ef4444" />
-                    <text x="332" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Sep 2026</text>
+                    {monthlyTrend.length === 0 ? (
+                      <text x="190" y="58" fontSize="9" fill="#94a3b8" textAnchor="middle" fontWeight="500">
+                        No trend data available
+                      </text>
+                    ) : (
+                      renderTrendBars()
+                    )}
                   </svg>
                 </div>
 
-                {/* Micro Metric Stat Strip to utilize vertical gap */}
+                {/* Micro Metric Stat Strip */}
                 <div className="pt-trend-stats-strip">
                   <div className="pt-trend-stat-chip">
-                    <span className="chip-label">6M Pipeline:</span>
-                    <span className="chip-val">267 Trades</span>
+                    <span className="chip-label">Pipeline:</span>
+                    <span className="chip-val">{trendPipeline} Trades</span>
                   </div>
                   <div className="pt-trend-stat-chip">
                     <span className="chip-label">Growth Rate:</span>
-                    <span className="chip-val highlight">+103.3%</span>
+                    <span className="chip-val highlight">
+                      {trendGrowth === null ? '-' : `${trendGrowth >= 0 ? '+' : ''}${trendGrowth.toFixed(1)}%`}
+                    </span>
                   </div>
                   <div className="pt-trend-stat-chip">
                     <span className="chip-label">Peak:</span>
-                    <span className="chip-val">Sep (61)</span>
+                    <span className="chip-val">{trendPeak ? `${trendPeak.label} (${trendPeak.total})` : '-'}</span>
                   </div>
                 </div>
 
                 {/* Footer Insight Pill matching left Donut Card */}
                 <div className="pt-donut-footer-insight" style={{ marginTop: 'auto' }}>
                   <span className="pt-donut-insight-dot" />
-                  <span>Pending trade volume doubled (<strong>+103.3%</strong>) from 30 in April to <strong>61 trades</strong> in September, led by <strong>Approval phase</strong>.</span>
+                  {trendGrowth === null ? (
+                    <span>Not enough monthly data to show a trend yet.</span>
+                  ) : (
+                    <span>
+                      Pending trade volume changed by <strong>{trendGrowth >= 0 ? '+' : ''}{trendGrowth.toFixed(1)}%</strong> from {trendFirst.total} in {trendFirst.label} to <strong>{trendLast.total} trades</strong> in {trendLast.label}.
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -915,7 +920,7 @@ const PendingTrades: React.FC = () => {
                   <div>
                     <div className="pt-trade-id-title">{selectedTrade.tradeId}</div>
                     <div className="pt-trade-type-subtitle">{selectedTrade.type} Order • {selectedTrade.company}</div>
-                    <div className="pt-created-time-text">Created on {selectedTrade.tradeDate}, 11:20 AM</div>
+                    <div className="pt-created-time-text">Created on {selectedTrade.createdAt || selectedTrade.tradeDate}</div>
                   </div>
                 </div>
                 {renderStatusBadge(selectedTrade.status)}
@@ -985,7 +990,7 @@ const PendingTrades: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Price per Share (₹)</td>
-                      <td className="value-td">{selectedTrade.type === 'Buy' ? '150' : '140'}</td>
+                      <td className="value-td">{selectedTrade.pricePerShare}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Total Value (₹)</td>
@@ -1007,7 +1012,7 @@ const PendingTrades: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Settlement Date</td>
-                      <td className="value-td">{selectedTrade.status === 'Settlement' ? '30 Sep 2026' : '-'}</td>
+                      <td className="value-td">{selectedTrade.settlementDate}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1019,27 +1024,26 @@ const PendingTrades: React.FC = () => {
                 </div>
 
                 <div className="pt-approvals-list">
-                  <div className="pt-approval-item">
-                    <span className="pt-approval-left">
-                      <span style={{ color: '#2563eb', fontSize: '13px' }}>⦿</span>
-                      <span>Compliance Review</span>
-                    </span>
-                    <span className="pt-approval-status-pill pending">Pending</span>
-                  </div>
-                  <div className="pt-approval-item">
-                    <span className="pt-approval-left">
-                      <span style={{ color: '#94a3b8', fontSize: '13px' }}>⦿</span>
-                      <span>Risk Approval</span>
-                    </span>
-                    <span className="pt-approval-status-pill not-started">Not Started</span>
-                  </div>
-                  <div className="pt-approval-item">
-                    <span className="pt-approval-left">
-                      <span style={{ color: '#94a3b8', fontSize: '13px' }}>⦿</span>
-                      <span>Settlement Approval</span>
-                    </span>
-                    <span className="pt-approval-status-pill not-started">Not Started</span>
-                  </div>
+                  {selectedTrade.approvals.length === 0 ? (
+                    <div className="pt-approval-item">
+                      <span className="pt-approval-left">
+                        <span>No approval steps available</span>
+                      </span>
+                    </div>
+                  ) : (
+                    selectedTrade.approvals.map((a, i) => {
+                      const cls = (a.status || '').toLowerCase().replace(/\s+/g, '-');
+                      return (
+                        <div className="pt-approval-item" key={i}>
+                          <span className="pt-approval-left">
+                            <span style={{ color: cls === 'not-started' ? '#94a3b8' : '#2563eb', fontSize: '13px' }}>⦿</span>
+                            <span>{a.name}</span>
+                          </span>
+                          <span className={`pt-approval-status-pill ${cls}`}>{a.status}</span>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
 
                 {/* 3. Additional Information Section */}
@@ -1052,24 +1056,24 @@ const PendingTrades: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">ISIN</td>
-                      <td className="value-td">INE123A01034</td>
+                      <td className="value-td">{selectedTrade.isin}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Order Source</td>
-                      <td className="value-td">Web Portal</td>
+                      <td className="value-td">{selectedTrade.orderSource}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Created By</td>
-                      <td className="value-td">Rakesh Kumar</td>
+                      <td className="value-td">{selectedTrade.createdBy !== '-' ? selectedTrade.createdBy : selectedTrade.investor}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Created On</td>
-                      <td className="value-td">29 Sep 2026, 11:20 AM</td>
+                      <td className="value-td">{selectedTrade.createdAt || selectedTrade.tradeDate}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Remarks</td>
                       <td className="value-td" style={{ fontSize: '11.5px', color: '#475569', fontWeight: 500 }}>
-                        Large volume trade. Requires approval.
+                        {selectedTrade.remarks}
                       </td>
                     </tr>
                   </tbody>

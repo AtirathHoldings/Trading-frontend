@@ -477,67 +477,75 @@ const CompanyApprovers: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredApprovers.map((item, idx) => {
-                    const isSelected = selectedApproverId === item.id;
+                  {filteredApprovers.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No approvers found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredApprovers.map((item, idx) => {
+                      const isSelected = selectedApproverId === item.id;
 
-                    return (
-                      <tr 
-                        key={item.id} 
-                        className={`${isSelected ? 'selected-row' : ''}`}
-                        onClick={() => {
-                          setSelectedApproverId(item.id);
-                          if (!isDetailsOpen) setIsDetailsOpen(true);
-                        }}
-                      >
-                        <td className="ca-td-num">{idx + 1}</td>
-                        <td>
-                          <div className="ca-user-cell">
-                            <div 
-                              className="ca-avatar-circle" 
-                              style={{ backgroundColor: item.avatarBg }}
-                            >
-                              {item.initials}
+                      return (
+                        <tr 
+                          key={item.id} 
+                          className={`${isSelected ? 'selected-row' : ''}`}
+                          onClick={() => {
+                            setSelectedApproverId(item.id);
+                            if (!isDetailsOpen) setIsDetailsOpen(true);
+                          }}
+                        >
+                          <td className="ca-td-num">{idx + 1}</td>
+                          <td>
+                            <div className="ca-user-cell">
+                              <div 
+                                className="ca-avatar-circle" 
+                                style={{ backgroundColor: item.avatarBg }}
+                              >
+                                {item.initials}
+                              </div>
+                              <span className="ca-user-name">{item.name}</span>
                             </div>
-                            <span className="ca-user-name">{item.name}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="ca-role-text">{item.designation}</span>
-                        </td>
-                        <td>
-                          <span className="ca-dept-text">{item.department}</span>
-                        </td>
-                        <td>
-                          {item.approvalTypes === 'All Types' ? (
-                            <span className="ca-type-badge-all">All Types</span>
-                          ) : (
-                            <span className="ca-type-text">{item.approvalTypes}</span>
-                          )}
-                        </td>
-                        <td>
-                          <span className="ca-limit-text">{item.approvalLimit}</span>
-                        </td>
-                        <td>
-                          <span className={`ca-status-badge ${item.status === 'Active' ? 'active' : 'inactive'}`}>
-                            {item.status}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <button 
-                            className="ca-btn-more" 
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedApproverId(item.id);
-                            }}
-                            title="Actions"
-                          >
-                            <MoreVertical size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                          <td>
+                            <span className="ca-role-text">{item.designation}</span>
+                          </td>
+                          <td>
+                            <span className="ca-dept-text">{item.department}</span>
+                          </td>
+                          <td>
+                            {item.approvalTypes === 'All Types' ? (
+                              <span className="ca-type-badge-all">All Types</span>
+                            ) : (
+                              <span className="ca-type-text">{item.approvalTypes}</span>
+                            )}
+                          </td>
+                          <td>
+                            <span className="ca-limit-text">{item.approvalLimit}</span>
+                          </td>
+                          <td>
+                            <span className={`ca-status-badge ${item.status === 'Active' ? 'active' : 'inactive'}`}>
+                              {item.status}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button 
+                              className="ca-btn-more" 
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedApproverId(item.id);
+                              }}
+                              title="Actions"
+                            >
+                              <MoreVertical size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -545,7 +553,7 @@ const CompanyApprovers: React.FC = () => {
             {/* Table Footer */}
             <div className="ca-table-footer">
               <div>
-                Showing 1 to {filteredApprovers.length} of {approversList.length} approvers
+                Showing {filteredApprovers.length === 0 ? 0 : 1} to {filteredApprovers.length} of {approversList.length} approvers
               </div>
 
               <div className="ca-pagination-controls">

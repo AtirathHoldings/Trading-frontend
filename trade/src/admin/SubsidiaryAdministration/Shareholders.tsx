@@ -93,7 +93,7 @@ const Shareholders = () => {
       pan: 'AABCS5678E',
       country: 'India',
       address: '12th Floor, World Trade Tower, Barakhamba Road, New Delhi - 110001',
-      contactPerson: 'Vikram Malhotra',
+      contactPerson: '',
       email: 'vikram@sunriseventures.in',
       phone: '+91 98111 22334',
       kycStatus: 'Verified',
@@ -504,54 +504,62 @@ const Shareholders = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredList.map((item, index) => {
-                    const isSelected = selectedShareholderId === item.id && isDetailsOpen;
+                  {filteredList.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                        No shareholders found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredList.map((item, index) => {
+                      const isSelected = selectedShareholderId === item.id && isDetailsOpen;
 
-                    return (
-                      <tr 
-                        key={item.id} 
-                        className={isSelected ? 'selected-row' : ''}
-                        onClick={() => handleRowClick(item)}
-                        title="Click to view shareholder details"
-                      >
-                        <td style={{ textAlign: 'center', color: '#64748b' }}>
-                          {index + 1}
-                        </td>
-                        <td>
-                          <div className="sh-name-cell">
-                            <span 
-                              className="sh-avatar" 
-                              style={{ backgroundColor: item.avatarBg }}
-                            >
-                              {item.initials}
+                      return (
+                        <tr 
+                          key={item.id} 
+                          className={isSelected ? 'selected-row' : ''}
+                          onClick={() => handleRowClick(item)}
+                          title="Click to view shareholder details"
+                        >
+                          <td style={{ textAlign: 'center', color: '#64748b' }}>
+                            {index + 1}
+                          </td>
+                          <td>
+                            <div className="sh-name-cell">
+                              <span 
+                                className="sh-avatar" 
+                                style={{ backgroundColor: item.avatarBg }}
+                              >
+                                {item.initials}
+                              </span>
+                              <span className="sh-name-text" title={item.name}>
+                                {item.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`sh-cat-badge cat-${(item.category || '').toLowerCase()}`}>
+                              {item.category}
                             </span>
-                            <span className="sh-name-text" title={item.name}>
-                              {item.name}
+                          </td>
+                          <td className="sh-type-text">{item.type}</td>
+                          <td className="sh-number-cell">{item.shares}</td>
+                          <td className="sh-number-cell">{item.ownership}</td>
+                          <td className="sh-number-cell">{item.investment}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span className="sh-status-badge active">
+                              Active
                             </span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`sh-cat-badge cat-${(item.category || '').toLowerCase()}`}>
-                            {item.category}
-                          </span>
-                        </td>
-                        <td className="sh-type-text">{item.type}</td>
-                        <td className="sh-number-cell">{item.shares}</td>
-                        <td className="sh-number-cell">{item.ownership}</td>
-                        <td className="sh-number-cell">{item.investment}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span className="sh-status-badge active">
-                            Active
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }} onClick={(e) => { e.stopPropagation(); handleRowClick(item); }}>
-                          <button className="sh-action-btn" type="button" title="More options">
-                            <MoreVertical size={14} color="#64748b" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                          <td style={{ textAlign: 'center' }} onClick={(e) => { e.stopPropagation(); handleRowClick(item); }}>
+                            <button className="sh-action-btn" type="button" title="More options">
+                              <MoreVertical size={14} color="#64748b" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -559,7 +567,7 @@ const Shareholders = () => {
             {/* Table Footer: Pagination & Per Page */}
             <div className="sh-table-footer">
               <span className="sh-footer-info">
-                Showing 1 to {filteredList.length} of 12 shareholders
+                Showing {filteredList.length === 0 ? 0 : 1} to {filteredList.length} of {shareholdersList.length} shareholders
               </span>
               
               <div className="sh-pagination-wrap">

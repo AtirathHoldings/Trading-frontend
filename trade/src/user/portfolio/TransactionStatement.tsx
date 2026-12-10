@@ -33,7 +33,6 @@ interface TransactionItem {
   date: string;
   time: string;
   company: string;
-  companyLogoType: 'atirath' | 'cs-interio' | 'tri-energy' | 'royal-one' | 'farm-vantara' | 'atirath-tech';
   type: 'Buy' | 'Sell' | 'Dividend' | 'Corporate Action';
   shares: string;
   price: string;
@@ -44,175 +43,11 @@ interface TransactionItem {
   remarks: string;
 }
 
-const mockTransactions: TransactionItem[] = [
-  {
-    id: 'TXN250918004',
-    date: '18 Sep 2025',
-    time: '11:28 AM',
-    company: 'Atirath Holdings',
-    companyLogoType: 'atirath',
-    type: 'Buy',
-    shares: '1,000',
-    price: '230.00',
-    amount: '2,30,000',
-    isCredit: false,
-    paymentMode: 'Bank Transfer',
-    status: 'Completed',
-    remarks: '-'
-  },
-  {
-    id: 'TXN250917021',
-    date: '17 Sep 2025',
-    time: '04:15 PM',
-    company: 'CS Interio',
-    companyLogoType: 'cs-interio',
-    type: 'Sell',
-    shares: '500',
-    price: '145.00',
-    amount: '72,500',
-    isCredit: true,
-    paymentMode: 'Escrow',
-    status: 'Completed',
-    remarks: '-'
-  },
-  {
-    id: 'TXN250915033',
-    date: '15 Sep 2025',
-    time: '12:10 PM',
-    company: 'Tri Energy Battery',
-    companyLogoType: 'tri-energy',
-    type: 'Buy',
-    shares: '600',
-    price: '225.00',
-    amount: '1,35,000',
-    isCredit: false,
-    paymentMode: 'UPI',
-    status: 'Completed',
-    remarks: '-'
-  },
-  {
-    id: 'TXN250914018',
-    date: '14 Sep 2025',
-    time: '03:45 PM',
-    company: 'Royal One Heating',
-    companyLogoType: 'royal-one',
-    type: 'Sell',
-    shares: '400',
-    price: '235.00',
-    amount: '94,000',
-    isCredit: true,
-    paymentMode: 'Escrow',
-    status: 'Completed',
-    remarks: '-'
-  },
-  {
-    id: 'TXN250912011',
-    date: '12 Sep 2025',
-    time: '11:20 AM',
-    company: 'Farm Vantara',
-    companyLogoType: 'farm-vantara',
-    type: 'Dividend',
-    shares: '-',
-    price: '-',
-    amount: '12,500',
-    isCredit: true,
-    paymentMode: 'Bank Transfer',
-    status: 'Completed',
-    remarks: 'Q1 2025'
-  },
-  {
-    id: 'TXN250910026',
-    date: '10 Sep 2025',
-    time: '02:18 PM',
-    company: 'Atirath Technologies',
-    companyLogoType: 'atirath-tech',
-    type: 'Buy',
-    shares: '800',
-    price: '180.00',
-    amount: '1,44,000',
-    isCredit: false,
-    paymentMode: 'Bank Transfer',
-    status: 'Completed',
-    remarks: '-'
-  },
-  {
-    id: 'TXN250908014',
-    date: '08 Sep 2025',
-    time: '10:30 AM',
-    company: 'CS Interio',
-    companyLogoType: 'cs-interio',
-    type: 'Corporate Action',
-    shares: '-',
-    price: '-',
-    amount: '-',
-    isCredit: false,
-    paymentMode: '-',
-    status: 'Completed',
-    remarks: 'Bonus Shares (1:1)'
-  },
-  {
-    id: 'TXN250905017',
-    date: '05 Sep 2025',
-    time: '04:05 PM',
-    company: 'Atirath Holdings',
-    companyLogoType: 'atirath',
-    type: 'Sell',
-    shares: '300',
-    price: '240.00',
-    amount: '72,000',
-    isCredit: true,
-    paymentMode: 'UPI',
-    status: 'Completed',
-    remarks: '-'
-  },
-  {
-    id: 'TXN250902009',
-    date: '02 Sep 2025',
-    time: '01:22 PM',
-    company: 'Tri Energy Battery',
-    companyLogoType: 'tri-energy',
-    type: 'Buy',
-    shares: '500',
-    price: '210.00',
-    amount: '1,05,000',
-    isCredit: false,
-    paymentMode: 'Bank Transfer',
-    status: 'Pending',
-    remarks: 'Settlement in progress'
-  },
-  {
-    id: 'TXN250830012',
-    date: '30 Aug 2025',
-    time: '11:16 AM',
-    company: 'Farm Vantara',
-    companyLogoType: 'farm-vantara',
-    type: 'Sell',
-    shares: '750',
-    price: '140.00',
-    amount: '1,05,000',
-    isCredit: true,
-    paymentMode: 'Escrow',
-    status: 'Completed',
-    remarks: '-'
-  }
-];
+const transactions: TransactionItem[] = [];
 
-const breakdownData = [
-  { name: 'Buy', value: 42, percentage: '32.8%', color: '#10B981' },
-  { name: 'Sell', value: 38, percentage: '29.7%', color: '#F87171' },
-  { name: 'Dividend', value: 12, percentage: '9.4%', color: '#38BDF8' },
-  { name: 'Corporate Action', value: 8, percentage: '6.3%', color: '#A855F7' },
-  { name: 'Fees', value: 6, percentage: '4.7%', color: '#FB923C' },
-  { name: 'Others', value: 22, percentage: '17.1%', color: '#94A3B8' }
-];
+const breakdownData: { name: string; value: number; percentage: string; color: string }[] = [];
 
-const paymentModes = [
-  { mode: 'Bank Transfer', count: 48, percentage: '37.5%', color: '#3B82F6', width: 37.5 },
-  { mode: 'Escrow', count: 32, percentage: '25.0%', color: '#14B8A6', width: 25.0 },
-  { mode: 'UPI', count: 28, percentage: '21.9%', color: '#8B5CF6', width: 21.9 },
-  { mode: 'Wallet', count: 12, percentage: '9.4%', color: '#F59E0B', width: 9.4 },
-  { mode: 'Others', count: 8, percentage: '6.2%', color: '#64748B', width: 6.2 }
-];
+const paymentModes: { mode: string; count: number; percentage: string; color: string; width: number }[] = [];
 
 const TransactionStatement: React.FC = () => {
   const navigate = useNavigate();
@@ -234,7 +69,7 @@ const TransactionStatement: React.FC = () => {
 
   // Filter Logic
   const filteredTransactions = useMemo(() => {
-    return mockTransactions.filter((txn) => {
+    return transactions.filter((txn) => {
       const matchSearch =
         searchTerm.trim() === '' ||
         txn.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -284,72 +119,19 @@ const TransactionStatement: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Transaction_Statement_2025.${format.toLowerCase()}`);
+    link.setAttribute('download', `Transaction_Statement_${new Date().getFullYear()}.${format.toLowerCase()}`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     showToast(`Statement downloaded as ${format}.`);
   };
 
-  // Helper for rendering custom company brand logos
-  const renderCompanyLogo = (type: TransactionItem['companyLogoType']) => {
-    switch (type) {
-      case 'atirath':
-        return (
-          <div className="ts-company-logo" style={{ background: '#0F172A' }}>
-            <svg viewBox="0 0 24 24" width="18" height="18">
-              <path d="M12 2L4 18h4l4-8 4 8h4L12 2z" fill="#EF4444" />
-              <path d="M12 8l-3 7h6l-3-7z" fill="#3B82F6" />
-            </svg>
-          </div>
-        );
-      case 'cs-interio':
-        return (
-          <div className="ts-company-logo" style={{ background: '#0F172A', color: '#38BDF8', fontWeight: 800 }}>
-            <span>LS</span>
-          </div>
-        );
-      case 'tri-energy':
-        return (
-          <div className="ts-company-logo" style={{ background: '#1E293B' }}>
-            <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: '6px', height: '6px', background: '#F97316', borderRadius: '50%' }} />
-            </div>
-          </div>
-        );
-      case 'royal-one':
-        return (
-          <div className="ts-company-logo" style={{ background: '#7F1D1D' }}>
-            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #FCA5A5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: '6px', height: '6px', background: '#FFFFFF', borderRadius: '50%' }} />
-            </div>
-          </div>
-        );
-      case 'farm-vantara':
-        return (
-          <div className="ts-company-logo" style={{ background: '#14532D' }}>
-            <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '1.5px solid #86EFAC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontSize: '8px', color: '#86EFAC' }}>🌿</span>
-            </div>
-          </div>
-        );
-      case 'atirath-tech':
-        return (
-          <div className="ts-company-logo" style={{ background: '#1E3A8A' }}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#60A5FA" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d="M7 12h10M12 7v10" />
-            </svg>
-          </div>
-        );
-      default:
-        return (
-          <div className="ts-company-logo" style={{ background: '#3B82F6', color: '#FFFFFF' }}>
-            A
-          </div>
-        );
-    }
-  };
+  // Helper for rendering dynamic company initial badge
+  const renderCompanyLogo = (company: string) => (
+    <div className="ts-company-logo" style={{ background: '#3B82F6', color: '#FFFFFF', fontWeight: 700 }}>
+      {company ? company.charAt(0).toUpperCase() : 'C'}
+    </div>
+  );
 
   return (
     <div className="ts-page-container">
@@ -364,12 +146,6 @@ const TransactionStatement: React.FC = () => {
           </div>
 
           <div className="ts-header-actions">
-            <button className="ts-date-btn" onClick={() => showToast('Date range selected: 01 Jan 2025 - 18 Sep 2025')}>
-              <Calendar size={14} color="#64748B" />
-              <span>01 Jan 2025 - 18 Sep 2025</span>
-              <ChevronDown size={14} color="#64748B" />
-            </button>
-
             <div style={{ position: 'relative' }}>
               <button
                 className="ts-download-btn"
@@ -433,7 +209,7 @@ const TransactionStatement: React.FC = () => {
             </div>
             <div className="ts-kpi-info">
               <span className="ts-kpi-label">Total Transactions</span>
-              <span className="ts-kpi-value">128</span>
+              <span className="ts-kpi-value">{transactions.length}</span>
             </div>
           </div>
 
@@ -444,7 +220,7 @@ const TransactionStatement: React.FC = () => {
             </div>
             <div className="ts-kpi-info">
               <span className="ts-kpi-label">Total Credits (₹)</span>
-              <span className="ts-kpi-value green">₹ 32,40,000</span>
+              <span className="ts-kpi-value green">₹ 0</span>
             </div>
           </div>
 
@@ -455,7 +231,7 @@ const TransactionStatement: React.FC = () => {
             </div>
             <div className="ts-kpi-info">
               <span className="ts-kpi-label">Total Debits (₹)</span>
-              <span className="ts-kpi-value red">₹ 18,50,000</span>
+              <span className="ts-kpi-value red">₹ 0</span>
             </div>
           </div>
 
@@ -466,7 +242,7 @@ const TransactionStatement: React.FC = () => {
             </div>
             <div className="ts-kpi-info">
               <span className="ts-kpi-label">Net Amount (₹)</span>
-              <span className="ts-kpi-value green">₹ 13,90,000</span>
+              <span className="ts-kpi-value green">₹ 0</span>
             </div>
           </div>
 
@@ -477,8 +253,8 @@ const TransactionStatement: React.FC = () => {
             </div>
             <div className="ts-kpi-info">
               <span className="ts-kpi-label">Pending Settlements</span>
-              <span className="ts-kpi-value">3</span>
-              <span className="ts-kpi-subtext">₹ 2,35,000</span>
+              <span className="ts-kpi-value">0</span>
+              <span className="ts-kpi-subtext">₹ 0</span>
             </div>
           </div>
         </div>
@@ -501,12 +277,11 @@ const TransactionStatement: React.FC = () => {
             onChange={(e) => setSelectedCompany(e.target.value)}
           >
             <option value="All Companies">All Companies</option>
-            <option value="Atirath Holdings">Atirath Holdings</option>
-            <option value="CS Interio">CS Interio</option>
-            <option value="Tri Energy Battery">Tri Energy Battery</option>
-            <option value="Royal One Heating">Royal One Heating</option>
-            <option value="Farm Vantara">Farm Vantara</option>
-            <option value="Atirath Technologies">Atirath Technologies</option>
+            {Array.from(new Set(transactions.map((t) => t.company))).map((company) => (
+              <option key={company} value={company}>
+                {company}
+              </option>
+            ))}
           </select>
 
           <select
@@ -588,7 +363,7 @@ const TransactionStatement: React.FC = () => {
                           </td>
                           <td>
                             <div className="ts-company-cell">
-                              {renderCompanyLogo(txn.companyLogoType)}
+                              {renderCompanyLogo(txn.company)}
                               <span className="ts-company-name">{txn.company}</span>
                             </div>
                           </td>
@@ -650,7 +425,9 @@ const TransactionStatement: React.FC = () => {
 
             {/* Pagination Bar */}
             <div className="ts-pagination-bar">
-              <span>Showing 1 - 10 of 128 transactions</span>
+              <span>
+                Showing {filteredTransactions.length === 0 ? 0 : 1} - {Math.min(10, filteredTransactions.length)} of {filteredTransactions.length} transactions
+              </span>
               <div className="ts-pagination-controls">
                 <button
                   className="ts-page-btn"
@@ -666,40 +443,9 @@ const TransactionStatement: React.FC = () => {
                   1
                 </button>
                 <button
-                  className={`ts-page-btn ${currentPage === 2 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(2)}
-                >
-                  2
-                </button>
-                <button
-                  className={`ts-page-btn ${currentPage === 3 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(3)}
-                >
-                  3
-                </button>
-                <button
-                  className={`ts-page-btn ${currentPage === 4 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(4)}
-                >
-                  4
-                </button>
-                <button
-                  className={`ts-page-btn ${currentPage === 5 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(5)}
-                >
-                  5
-                </button>
-                <span className="ts-page-dots">...</span>
-                <button
-                  className={`ts-page-btn ${currentPage === 13 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(13)}
-                >
-                  13
-                </button>
-                <button
                   className="ts-page-btn"
-                  disabled={currentPage === 13}
-                  onClick={() => setCurrentPage(prev => Math.min(13, prev + 1))}
+                  disabled={currentPage >= Math.max(1, Math.ceil(filteredTransactions.length / 10))}
+                  onClick={() => setCurrentPage(prev => Math.min(Math.max(1, Math.ceil(filteredTransactions.length / 10)), prev + 1))}
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -743,7 +489,7 @@ const TransactionStatement: React.FC = () => {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="ts-donut-center-text">
-                  <span className="ts-donut-center-num">128</span>
+                  <span className="ts-donut-center-num">{transactions.length}</span>
                   <span className="ts-donut-center-lbl">Transactions</span>
                 </div>
               </div>

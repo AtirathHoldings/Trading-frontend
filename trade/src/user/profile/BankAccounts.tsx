@@ -149,12 +149,6 @@ const BankAccounts: React.FC = () => {
     <div className="bank-container">
       <Header />
       <main className="bank-main">
-        <div className="breadcrumb">
-          <span>Profile &amp; Settings</span>
-          <ChevronRight size={14} />
-          <span style={{ color: '#0F172A', fontWeight: 500 }}>Bank &amp; Settlement Accounts</span>
-        </div>
-
         <div className="bank-title-row">
           <h1>Bank &amp; Settlement Accounts</h1>
           <p>Manage your bank accounts for settlements, payouts and refunds.</p>
@@ -398,21 +392,6 @@ const BankAccounts: React.FC = () => {
                 </div>
               </div>
             </div>
-
-            <div className="b-side-card">
-              <div className="help-box">
-                <div className="hb-header">
-                  <div className="hb-icon">?</div>
-                  <div>
-                    <h4>Need Help?</h4>
-                    <p>If you face any issues in adding or verifying your bank account, please contact our support team.</p>
-                  </div>
-                </div>
-                <a href="/help" className="btn-contact-support" style={{ textDecoration: 'none' }}>
-                  <Headphones size={16} /> Contact Support
-                </a>
-              </div>
-            </div>
           </div>
         </div>
       </main>
@@ -473,6 +452,12 @@ const BankAccounts: React.FC = () => {
                 placeholder="IFSC Code (e.g. HDFC0001234)"
                 value={form.ifscCode}
                 onChange={(e) => setForm({ ...form, ifscCode: e.target.value.toUpperCase() })}
+                style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
+              />
+              <input
+                placeholder="Branch Name"
+                value={(form as { branchName?: string }).branchName || ''}
+                onChange={(e) => setForm({ ...form, branchName: e.target.value } as typeof form)}
                 style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
               />
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155' }}>

@@ -28,7 +28,6 @@ const CATEGORIES = [
   'Identity',
   'Organization',
   'Bank',
-  'Other',
 ];
 
 const Documents: React.FC = () => {
@@ -270,9 +269,6 @@ const Documents: React.FC = () => {
                   <FileText size={18} color="#1A56DB" />
                   <h4>Document Storage</h4>
                 </div>
-                <button className="btn-link" onClick={() => setShowUploadModal(true)}>
-                  Upload
-                </button>
               </div>
 
               <div className="storage-box">

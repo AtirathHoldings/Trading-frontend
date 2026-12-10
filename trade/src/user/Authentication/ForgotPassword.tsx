@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
-  ArrowLeft, ArrowRight, ShieldCheck, Zap, Users, Mail, Phone, Info
+  ArrowLeft, ArrowRight, ShieldCheck, Zap, Users, Mail, Phone, Info, Lock, Eye, EyeOff
 } from 'lucide-react';
 import '../../style/authenticationstyle/ForgotPassword.css';
 
@@ -42,91 +42,234 @@ export default function ForgotPassword() {
   const [resetMethod, setResetMethod] = useState<'email' | 'mobile'>('email');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [verifiedToken, setVerifiedToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const handleMethodChange = (method: 'email' | 'mobile') => {
+    setResetMethod(method);
+    setEmail('');
+    setMobile('');
+    setOtpSent(false);
+    setOtpVerified(false);
+    setOtpDigits(['', '', '', '', '', '']);
+    setVerifiedToken('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setError('');
+    setSuccessMsg('');
+  };
+
+  const handleOtpChange = (index: number, value: string) => {
+    const digit = value.replace(/\D/g, '').slice(-1);
+    const updated = [...otpDigits];
+    updated[index] = digit;
+    setOtpDigits(updated);
+    if (digit && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (pasted.length > 0) {
+      e.preventDefault();
+      const updated = ['', '', '', '', '', ''];
+      pasted.split('').forEach((ch, idx) => {
+        if (idx < 6) updated[idx] = ch;
+      });
+      setOtpDigits(updated);
+      const focusIdx = Math.min(pasted.length, 5);
+      otpInputRefs.current[focusIdx]?.focus();
+    }
+  };
 
   const handleSend = async () => {
     setError('');
     setSuccessMsg('');
 
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanMobile = mobile.trim();
+
     if (resetMethod === 'email') {
-      if (!email.trim() || !email.includes('@') || !email.includes('.')) {
+      if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
         setError('Please enter a valid email address');
         return;
       }
     } else {
-      const cleanMobile = mobile.trim();
-      if (!/^[0-9]{10,15}$/.test(cleanMobile)) {
-        setError('Please enter a valid 10 to 15-digit mobile number');
+      if (!/^[6-9]\d{9}$/.test(cleanMobile)) {
+        setError('Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9');
         return;
       }
     }
 
     localStorage.removeItem('pendingResetToken');
+    setLoading(true);
     try {
-      if (resetMethod === 'email') {
-        const payload = {
-          email: email.trim().toLowerCase()
-        };
+      const target = resetMethod === 'email' ? cleanEmail : cleanMobile;
+      const channel = resetMethod === 'email' ? 'EMAIL' : 'SMS';
 
-        const res = await fetch(`${API_BASE_URL}/auth/web/forgot-password`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => ({}));
-
-        if (!res.ok) {
-          throw new Error(data.message || data.error || 'Failed to process password reset request. Please verify your details.');
-        }
-
-        const token = data?.data?.resetToken || data?.resetToken;
-        localStorage.setItem('pendingResetIdentifier', email.trim().toLowerCase());
-        localStorage.setItem('pendingResetMethod', 'email');
-        if (token) {
-          localStorage.setItem('pendingResetToken', token);
-        }
-
-        setSuccessMsg(data.message || 'Password reset link / token generated.');
-        setTimeout(() => {
-          navigate(token ? `/reset-password?token=${encodeURIComponent(token)}` : '/reset-password');
-        }, 1000);
-      } else {
-        // Direct API call: /auth/web/otp/send for mobile reset
-        const payload = {
-          target: mobile.trim(),
-          channel: 'SMS',
+      const res = await fetch(`${API_BASE_URL}/auth/web/otp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target,
+          channel,
           purpose: 'PASSWORD_RESET'
-        };
+        })
+      });
+      const data = await res.json().catch(() => ({}));
 
-        const res = await fetch(`${API_BASE_URL}/auth/web/otp/send`, {
+      if (!res.ok) {
+        throw new Error(
+          data.message ||
+            data.error ||
+            (resetMethod === 'email'
+              ? 'Failed to send OTP to email. Please verify your email address.'
+              : 'Failed to send OTP to mobile. Please verify your mobile number.')
+        );
+      }
+
+      localStorage.setItem('pendingResetIdentifier', target);
+      localStorage.setItem('pendingResetMethod', resetMethod);
+
+      setOtpSent(true);
+      setOtpVerified(false);
+      setOtpDigits(['', '', '', '', '', '']);
+
+      setSuccessMsg(
+        data.message ||
+          (resetMethod === 'email'
+            ? 'OTP sent successfully to your email address.'
+            : 'OTP sent successfully to your mobile number.')
+      );
+    } catch (err: any) {
+      setError(err.message || 'Failed to send OTP. Please verify your details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setError('');
+    setSuccessMsg('');
+    const otpCode = otpDigits.join('');
+    if (otpCode.length !== 6) {
+      setError('Please enter the 6-digit OTP code.');
+      return;
+    }
+
+    const target = resetMethod === 'email' ? email.trim().toLowerCase() : mobile.trim();
+    setLoading(true);
+    try {
+      const verifyRes = await fetch(`${API_BASE_URL}/auth/web/otp/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target,
+          otpCode,
+          purpose: 'PASSWORD_RESET'
+        })
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok) {
+        throw new Error(verifyData.message || verifyData.error || 'Invalid or expired OTP code.');
+      }
+
+      const token = verifyData?.data?.resetToken || verifyData?.resetToken || otpCode;
+      localStorage.setItem('pendingResetIdentifier', target);
+      localStorage.setItem('pendingResetMethod', resetMethod);
+      localStorage.setItem('pendingResetToken', token);
+      setVerifiedToken(token);
+      setOtpVerified(true);
+      setSuccessMsg('OTP verified! Redirecting to Reset Password...');
+      navigate('/reset-password');
+    } catch (err: any) {
+      setError(err.message || 'Failed to verify OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setError('');
+    setSuccessMsg('');
+
+    const hasLength = newPassword.length >= 8 && newPassword.length <= 50;
+    const hasUpper = /[A-Z]/.test(newPassword);
+    const hasLower = /[a-z]/.test(newPassword);
+    const hasNum = /[0-9]/.test(newPassword);
+    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(newPassword);
+
+    if (!hasLength || !hasUpper || !hasLower || !hasNum || !hasSpecial) {
+      setError('Password must be 8–50 characters with uppercase, lowercase, number, and special character.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (resetMethod === 'mobile') {
+        const res = await fetch(`${API_BASE_URL}/auth/web/forgot-password/mobile`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            mobileNumber: mobile.trim(),
+            newPassword,
+            confirmPassword
+          })
         });
         const data = await res.json().catch(() => ({}));
-
         if (!res.ok) {
-          throw new Error(data.message || data.error || 'Failed to send OTP to mobile. Please verify your mobile number.');
+          throw new Error(data.message || data.error || 'Failed to reset password.');
         }
-
-        localStorage.setItem('pendingResetIdentifier', mobile.trim());
-        localStorage.setItem('pendingResetMethod', 'mobile');
-
-        const devOtp = data?.data?.devOtp;
-        if (devOtp) {
-          localStorage.setItem('pendingResetToken', devOtp);
-          setSuccessMsg(`OTP sent successfully! (Dev OTP: ${devOtp})`);
-        } else {
-          setSuccessMsg(data.message || 'OTP has been sent to your mobile number.');
+      } else {
+        const cleanEmail = email.trim().toLowerCase();
+        const res = await fetch(`${API_BASE_URL}/auth/web/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanEmail,
+            token: verifiedToken || otpDigits.join(''),
+            newPassword,
+            confirmPassword
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || data.error || 'Failed to reset password.');
         }
-
-        setTimeout(() => {
-          navigate('/reset-password');
-        }, 1000);
       }
+
+      setSuccessMsg('Password reset successfully! Redirecting to Sign In...');
+      setTimeout(() => {
+        localStorage.removeItem('pendingResetIdentifier');
+        localStorage.removeItem('pendingResetMethod');
+        localStorage.removeItem('pendingResetToken');
+        navigate('/login');
+      }, 1200);
     } catch (err: any) {
-      setError(err.message || 'Failed to process password reset request. Please verify your details.');
+      setError(err.message || 'Failed to reset password.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -225,19 +368,19 @@ export default function ForgotPassword() {
           <div className="forgot-toggle-group">
             <button 
               className={`forgot-toggle-btn ${resetMethod === 'email' ? 'active' : ''}`}
-              onClick={() => setResetMethod('email')}
+              onClick={() => handleMethodChange('email')}
             >
               <Mail size={18} /> Email
             </button>
             <button 
               className={`forgot-toggle-btn ${resetMethod === 'mobile' ? 'active' : ''}`}
-              onClick={() => setResetMethod('mobile')}
+              onClick={() => handleMethodChange('mobile')}
             >
               <Phone size={18} /> Mobile Number
             </button>
           </div>
 
-          <div className="reg-input-group" style={{ marginBottom: '2rem' }}>
+          <div className="reg-input-group" style={{ marginBottom: '1.5rem' }}>
             <label className="reg-input-label">
               {resetMethod === 'email' ? 'Email Address' : 'Mobile Number'} <span className="text-red">*</span>
             </label>
@@ -250,6 +393,7 @@ export default function ForgotPassword() {
                   className="reg-input-field" 
                   placeholder="Enter your registered email address"
                   value={email}
+                  disabled={otpSent}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
@@ -263,15 +407,102 @@ export default function ForgotPassword() {
                 <input 
                   type="tel"
                   inputMode="numeric"
-                  maxLength={15}
+                  maxLength={10}
                   className="phone-input-field" 
-                  placeholder="Enter your registered mobile number"
+                  placeholder="Enter 10-digit mobile number"
                   value={mobile}
-                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                  disabled={otpSent}
+                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
                 />
               </div>
             )}
           </div>
+
+          {/* 6-Box OTP Verification (shown after Send OTP, removed once verified) */}
+          {otpSent && !otpVerified && (
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label className="reg-input-label" style={{ display: 'block', marginBottom: '0.6rem' }}>
+                Enter 6-Digit OTP <span className="text-red">*</span>
+              </label>
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                {otpDigits.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={(el) => { otpInputRefs.current[idx] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleOtpChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                    onPaste={handleOtpPaste}
+                    style={{
+                      width: '44px',
+                      height: '46px',
+                      textAlign: 'center',
+                      fontSize: '18px',
+                      fontWeight: 700,
+                      borderRadius: '8px',
+                      border: '1.5px solid #cbd5e1',
+                      outline: 'none',
+                      color: '#0f172a',
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* New Password & Confirm Password (shown only after OTP is verified) */}
+          {otpVerified && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div className="reg-input-group" style={{ marginBottom: 0 }}>
+                <label className="reg-input-label">
+                  New Password <span className="text-red">*</span>
+                </label>
+                <div className="input-wrapper" style={{ position: 'relative' }}>
+                  <Lock className="input-icon" size={18} />
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
+                    className="reg-input-field"
+                    placeholder="Enter new password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((p) => !p)}
+                    style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                  >
+                    {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="reg-input-group" style={{ marginBottom: 0 }}>
+                <label className="reg-input-label">
+                  Confirm Password <span className="text-red">*</span>
+                </label>
+                <div className="input-wrapper" style={{ position: 'relative' }}>
+                  <Lock className="input-icon" size={18} />
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    className="reg-input-field"
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((p) => !p)}
+                    style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {error && (
             <div style={{ color: '#ef4444', backgroundColor: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '1.2rem', textAlign: 'center' }}>
@@ -285,18 +516,39 @@ export default function ForgotPassword() {
             </div>
           )}
 
-          <button 
-            className="btn-primary" 
-            style={{ width: '100%', justifyContent: 'center' }}
-            onClick={handleSend}
-          >
-            {resetMethod === 'email' ? 'Send Reset Link' : 'Send OTP'} <ArrowRight size={18} style={{ marginLeft: '0.5rem' }} />
-          </button>
+          {!otpSent ? (
+            <button 
+              className="btn-primary" 
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={handleSend}
+              disabled={loading}
+            >
+              {loading ? 'Sending...' : 'Send OTP'} <ArrowRight size={18} style={{ marginLeft: '0.5rem' }} />
+            </button>
+          ) : !otpVerified ? (
+            <button 
+              className="btn-primary" 
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={handleVerifyOtp}
+              disabled={loading}
+            >
+              {loading ? 'Verifying...' : 'Verify OTP'} <ArrowRight size={18} style={{ marginLeft: '0.5rem' }} />
+            </button>
+          ) : (
+            <button 
+              className="btn-primary" 
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={handleResetPassword}
+              disabled={loading}
+            >
+              {loading ? 'Updating Password...' : 'Reset Password'} <ArrowRight size={18} style={{ marginLeft: '0.5rem' }} />
+            </button>
+          )}
 
           <div className="forgot-divider">OR</div>
 
           {resetMethod === 'mobile' && (
-            <button className="use-email-btn" onClick={() => setResetMethod('email')}>
+            <button className="use-email-btn" onClick={() => handleMethodChange('email')}>
               Use Email Instead
             </button>
           )}

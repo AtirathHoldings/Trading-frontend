@@ -53,6 +53,10 @@ const KycVerification: React.FC = () => {
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadingDoc) return;
+    if (!uploadFileUrl.trim()) {
+      setError('Please select or enter a document file before submitting.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setStatusMessage(null);
@@ -61,7 +65,7 @@ const KycVerification: React.FC = () => {
         `/profile/kyc/documents/${uploadingDoc.id}/upload`,
         'Failed to upload KYC document.',
         'POST',
-        { fileUrl: uploadFileUrl.trim() || `uploaded-${uploadingDoc.id}-${Date.now()}.pdf` }
+        { fileUrl: uploadFileUrl.trim() }
       );
       setUploadingDoc(null);
       setUploadFileUrl('');
@@ -121,12 +125,6 @@ const KycVerification: React.FC = () => {
     <div className="kyc-container">
       <Header />
       <main className="kyc-main">
-        <div className="breadcrumb">
-          <span>Profile &amp; Settings</span>
-          <ChevronRight size={14} />
-          <span style={{ color: '#0F172A', fontWeight: 500 }}>KYC &amp; Verification</span>
-        </div>
-
         <div className="kyc-title-row">
           <h1>KYC &amp; Verification</h1>
           <p>Complete your KYC verification to access all platform features.</p>
@@ -251,7 +249,24 @@ const KycVerification: React.FC = () => {
             </div>
 
             <div className="kyc-doc-list">
-              {(data?.documents || []).map((doc) => (
+              {(data?.documents || [])
+                .filter((doc) => {
+                  if (!/organization/i.test(`${doc.id} ${doc.title}`)) return true;
+                  if (doc.status === 'NOT_REQUIRED') return false;
+                  let storedType = '';
+                  try {
+                    const u = JSON.parse(localStorage.getItem('user') || '{}');
+                    storedType = String(u?.accountType || u?.investorType || u?.userType || '');
+                  } catch {}
+                  const acctType = String(
+                    (data as { accountType?: string; investorType?: string; userType?: string } | null)?.accountType ||
+                      (data as { investorType?: string } | null)?.investorType ||
+                      (data as { userType?: string } | null)?.userType ||
+                      storedType
+                  );
+                  return /corporate|company|entity|organization|business|institutional/i.test(acctType);
+                })
+                .map((doc) => (
                 <div key={doc.id} className="kyc-doc-row">
                   <div className="doc-card-top-row">
                     <div className="doc-left-info">
@@ -297,20 +312,13 @@ const KycVerification: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="doc-actions">
-                    {doc.canUpload ? (
-                      <button className="btn-upload-doc" onClick={() => setUploadingDoc(doc)}>
-                        <Upload size={14} /> Upload
-                      </button>
-                    ) : (
+                  {!doc.canUpload && (
+                    <div className="doc-actions">
                       <button className="btn-view-doc" onClick={() => setViewingDoc(doc)}>
                         <Eye size={14} /> View
                       </button>
-                    )}
-                    <button className="btn-more-dots" type="button" aria-label="More options">
-                      <MoreVertical size={16} color="#94A3B8" />
-                    </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

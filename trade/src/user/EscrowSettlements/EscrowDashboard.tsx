@@ -637,7 +637,7 @@ const EscrowDashboard: React.FC = () => {
                       <td>{row.buyerName}</td>
                       <td>{row.sellerName}</td>
                       <td>{formatIndianNumber(row.quantity)}</td>
-                      <td>₹ {formatInrCurrency(row.pricePerShare)}</td>
+                      <td>{formatInrCurrency(row.pricePerShare)}</td>
                       <td style={{ fontWeight: 600 }}>₹ {formatIndianNumber(Math.round(row.tradeValue))}</td>
                       <td>
                         <span className={`e-status ${statusToClass(row.currentStatus)}`}>

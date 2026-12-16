@@ -156,8 +156,8 @@ const SystemSettings: React.FC = () => {
     description: '',
     categoryLabel: 'General Setting',
     status: 'Active' as SystemSettingItem['status'],
-    validationRule1: 'Must not be empty',
-    validationRule2: 'Applies to all platform users'
+    validationRule1: '',
+    validationRule2: ''
   });
 
   // Toast notifications
@@ -401,8 +401,10 @@ const SystemSettings: React.FC = () => {
               value={selectedSubsidiary}
               onChange={(e) => setSelectedSubsidiary(e.target.value)}
             >
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Securities Ltd">Atirath Securities Ltd</option>
+              <option value="All">All Companies</option>
+              {Array.from(new Set(settings.map((s: any) => s.company).filter(Boolean))).map((comp: any) => (
+                <option key={comp} value={comp}>{comp}</option>
+              ))}
               <option value="FinTech Subsidiary Corp">FinTech Subsidiary Corp</option>
               <option value="Global Escrow Partners">Global Escrow Partners</option>
             </select>
@@ -411,7 +413,10 @@ const SystemSettings: React.FC = () => {
               className="ss-create-btn"
               onClick={() => setIsAddModalOpen(true)}
             >
-              <Plus size={14} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
               <span>Add Setting</span>
             </button>
           </div>
@@ -426,9 +431,8 @@ const SystemSettings: React.FC = () => {
             <div className="ss-kpi-details">
               <span className="ss-kpi-title">Total Settings</span>
               <span className="ss-kpi-value">{totalSettingsCount}</span>
-              <span className="ss-kpi-trend positive">
-                <TrendingUp size={11} />
-                +12% vs last quarter
+              <span className="ss-kpi-trend" style={{ color: '#64748b' }}>
+                All configured parameters
               </span>
             </div>
           </div>
@@ -440,9 +444,8 @@ const SystemSettings: React.FC = () => {
             <div className="ss-kpi-details">
               <span className="ss-kpi-title">Active Settings</span>
               <span className="ss-kpi-value">{activeSettingsCount}</span>
-              <span className="ss-kpi-trend positive">
-                <TrendingUp size={11} />
-                +20% vs last quarter
+              <span className="ss-kpi-trend" style={{ color: '#64748b' }}>
+                Enabled &amp; active
               </span>
             </div>
           </div>
@@ -454,9 +457,8 @@ const SystemSettings: React.FC = () => {
             <div className="ss-kpi-details">
               <span className="ss-kpi-title">Disabled Settings</span>
               <span className="ss-kpi-value">{disabledSettingsCount}</span>
-              <span className="ss-kpi-trend negative">
-                <TrendingDown size={11} />
-                -25% vs last quarter
+              <span className="ss-kpi-trend" style={{ color: '#64748b' }}>
+                Paused / disabled
               </span>
             </div>
           </div>
@@ -468,9 +470,8 @@ const SystemSettings: React.FC = () => {
             <div className="ss-kpi-details">
               <span className="ss-kpi-title">Configuration Modules</span>
               <span className="ss-kpi-value">{uniqueModulesCount}</span>
-              <span className="ss-kpi-trend positive">
-                <TrendingUp size={11} />
-                +14% vs last quarter
+              <span className="ss-kpi-trend" style={{ color: '#64748b' }}>
+                Distinct modules
               </span>
             </div>
           </div>
@@ -604,7 +605,6 @@ const SystemSettings: React.FC = () => {
               <table className="ss-table">
                 <thead>
                   <tr>
-                    <th className="ss-col-id">#</th>
                     <th className="ss-col-name">Setting Name</th>
                     <th className="ss-col-key">Setting Key</th>
                     <th className="ss-col-module">Module</th>
@@ -631,7 +631,6 @@ const SystemSettings: React.FC = () => {
                           className={isSelected ? 'selected' : ''}
                           onClick={() => handleRowClick(item)}
                         >
-                          <td className="ss-col-id" style={{ color: '#64748b', fontWeight: 600 }}>{item.id}</td>
                           <td className="ss-col-name">
                             <span className="ss-name-cell" title={item.name}>
                               {item.name}
@@ -1237,47 +1236,150 @@ const SystemSettings: React.FC = () => {
 
       {/* Add Setting Modal */}
       {isAddModalOpen && (
-        <div className="ss-modal-overlay" onClick={() => setIsAddModalOpen(false)}>
-          <div className="ss-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="ss-modal-header">
-              <h3>Add New System Setting</h3>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setIsAddModalOpen(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '660px',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 20px',
+                borderBottom: '1px solid #f1f5f9'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <Settings size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                    Add New System Setting
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Configure platform-wide parameters, defaults, and validation rules
+                  </p>
+                </div>
+              </div>
               <button
-                className="ss-details-close-btn"
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  background: '#f8fafc',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSetting}>
-              <div className="ss-modal-body">
-                <div className="ss-form-group">
-                  <label>Setting Name *</label>
+            <form onSubmit={handleCreateSetting} style={{ padding: '14px 20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Setting Name *
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., Settlement Cutoff Time"
                     value={newSetting.name}
                     onChange={(e) => setNewSetting({ ...newSetting, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Setting Key *</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Setting Key *
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., settlement.cutoff_time"
                     value={newSetting.key}
                     onChange={(e) => setNewSetting({ ...newSetting, key: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Module *</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Module *
+                  </label>
                   <select
                     value={newSetting.module}
                     onChange={(e) => setNewSetting({ ...newSetting, module: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="General">General</option>
                     <option value="Security">Security</option>
@@ -1290,11 +1392,24 @@ const SystemSettings: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Data Type *</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Data Type *
+                  </label>
                   <select
                     value={newSetting.dataType}
                     onChange={(e) => setNewSetting({ ...newSetting, dataType: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Text">Text</option>
                     <option value="Number">Number</option>
@@ -1304,63 +1419,140 @@ const SystemSettings: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Current Value *</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Current Value *
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., 17:00 IST"
                     value={newSetting.currentValue}
                     onChange={(e) => setNewSetting({ ...newSetting, currentValue: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Default Value *</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Default Value *
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., 15:30 IST"
                     value={newSetting.defaultValue}
                     onChange={(e) => setNewSetting({ ...newSetting, defaultValue: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group full-width">
-                  <label>Description</label>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Description *
+                  </label>
                   <textarea
                     rows={2}
+                    required
                     placeholder="Detailed explanation of what this parameter controls..."
                     value={newSetting.description}
                     onChange={(e) => setNewSetting({ ...newSetting, description: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      resize: 'vertical'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Validation Rule 1</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Validation Rule 1 *
+                  </label>
                   <input
                     type="text"
+                    required
                     placeholder="e.g., Must follow 24-hr format"
                     value={newSetting.validationRule1}
                     onChange={(e) => setNewSetting({ ...newSetting, validationRule1: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Validation Rule 2</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Validation Rule 2 *
+                  </label>
                   <input
                     type="text"
+                    required
                     placeholder="e.g., Applies to intraday trading"
                     value={newSetting.validationRule2}
                     onChange={(e) => setNewSetting({ ...newSetting, validationRule2: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="ss-form-group">
-                  <label>Status</label>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Status
+                  </label>
                   <select
                     value={newSetting.status}
                     onChange={(e) => setNewSetting({ ...newSetting, status: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -1368,15 +1560,45 @@ const SystemSettings: React.FC = () => {
                 </div>
               </div>
 
-              <div className="ss-modal-footer">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                  marginTop: '14px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid #f1f5f9'
+                }}
+              >
                 <button
                   type="button"
-                  className="ss-btn-cancel"
                   onClick={() => setIsAddModalOpen(false)}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="ss-btn-submit">
+                <button
+                  type="submit"
+                  style={{
+                    padding: '8px 20px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
                   Save Setting
                 </button>
               </div>

@@ -250,7 +250,9 @@ export const PermissionManagement: React.FC = () => {
               className="perm-assign-btn"
               onClick={() => setIsAssignModalOpen(true)}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+              </svg>
               <span>Assign Permissions</span>
             </button>
           </div>
@@ -265,11 +267,7 @@ export const PermissionManagement: React.FC = () => {
             </div>
             <div className="perm-kpi-info">
               <span className="perm-kpi-title">Total Permissions</span>
-              <span className="perm-kpi-value">48</span>
-              <div className="perm-kpi-trend">
-                <span className="perm-trend-val up">↑ +14%</span>
-                <span className="perm-trend-sub">vs last quarter</span>
-              </div>
+              <span className="perm-kpi-value">{permissions.length}</span>
             </div>
           </div>
 
@@ -280,11 +278,7 @@ export const PermissionManagement: React.FC = () => {
             </div>
             <div className="perm-kpi-info">
               <span className="perm-kpi-title">Role Permissions</span>
-              <span className="perm-kpi-value">36</span>
-              <div className="perm-kpi-trend">
-                <span className="perm-trend-val up">↑ +20%</span>
-                <span className="perm-trend-sub">vs last quarter</span>
-              </div>
+              <span className="perm-kpi-value">{permissions.filter(p => ((p as any).scope || '').toLowerCase() !== 'user').length}</span>
             </div>
           </div>
 
@@ -295,11 +289,7 @@ export const PermissionManagement: React.FC = () => {
             </div>
             <div className="perm-kpi-info">
               <span className="perm-kpi-title">User Specific Permissions</span>
-              <span className="perm-kpi-value">8</span>
-              <div className="perm-kpi-trend">
-                <span className="perm-trend-val down">↓ -11%</span>
-                <span className="perm-trend-sub">vs last quarter</span>
-              </div>
+              <span className="perm-kpi-value">{permissions.filter(p => ((p as any).scope || '').toLowerCase() === 'user').length}</span>
             </div>
           </div>
 
@@ -310,11 +300,7 @@ export const PermissionManagement: React.FC = () => {
             </div>
             <div className="perm-kpi-info">
               <span className="perm-kpi-title">Critical Permissions</span>
-              <span className="perm-kpi-value">6</span>
-              <div className="perm-kpi-trend">
-                <span className="perm-trend-val up">↑ +50%</span>
-                <span className="perm-trend-sub">vs last quarter</span>
-              </div>
+              <span className="perm-kpi-value">{permissions.filter(p => p.type === 'Manage' || p.type === 'Approve').length}</span>
             </div>
           </div>
         </div>
@@ -429,7 +415,6 @@ export const PermissionManagement: React.FC = () => {
               <table className="perm-table">
                 <thead>
                   <tr>
-                    <th className="perm-col-id">#</th>
                     <th className="perm-col-name">Permission Name</th>
                     <th className="perm-col-module">Module</th>
                     <th className="perm-col-type">Permission Type</th>
@@ -448,7 +433,7 @@ export const PermissionManagement: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredPermissions.map((p) => {
+                    filteredPermissions.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((p) => {
                       const isSelected = selectedPermission?.id === p.id && isDetailsOpen;
                       const typeClass = (p.type || 'Read').toLowerCase();
                       return (
@@ -457,7 +442,6 @@ export const PermissionManagement: React.FC = () => {
                           className={isSelected ? 'selected' : ''}
                           onClick={() => handleRowClick(p)}
                         >
-                          <td className="perm-col-id">{p.id}</td>
                           <td className="perm-col-name" title={p.name}>{p.name}</td>
                           <td className="perm-col-module" title={p.module}>{p.module}</td>
                           <td className="perm-col-type">
@@ -492,45 +476,58 @@ export const PermissionManagement: React.FC = () => {
             </div>
 
             {/* Pagination Footer */}
-            <div className="perm-pagination-bar">
-              <span>Showing {filteredPermissions.length === 0 ? 0 : 1} to {filteredPermissions.length} of {permissions.length} permissions</span>
+            {(() => {
+              const totalItems = filteredPermissions.length;
+              const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+              const endIdx = Math.min(safePage * pageSize, totalItems);
+              const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+              return (
+                <div className="perm-pagination-bar">
+                  <span>Showing {startIdx} to {endIdx} of {totalItems} permissions</span>
 
-              <div className="perm-pagination-controls">
-                <button
-                  type="button"
-                  className="perm-page-num-btn"
-                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                >
-                  <ChevronLeft size={12} />
-                </button>
-                {[1, 2, 3, 4, 5].map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`perm-page-num-btn ${currentPage === p ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(p)}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="perm-page-num-btn"
-                  onClick={() => setCurrentPage(prev => Math.min(5, prev + 1))}
-                >
-                  <ChevronRight size={12} />
-                </button>
+                  <div className="perm-pagination-controls">
+                    <button
+                      type="button"
+                      className="perm-page-num-btn"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    >
+                      <ChevronLeft size={12} />
+                    </button>
+                    {pageNumbers.map(p => (
+                      <button
+                        key={p}
+                        type="button"
+                        className={`perm-page-num-btn ${safePage === p ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(p)}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="perm-page-num-btn"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    >
+                      <ChevronRight size={12} />
+                    </button>
 
-                <select
-                  className="perm-page-size-select"
-                  value={pageSize}
-                  onChange={(e) => setPageSize(Number(e.target.value))}
-                >
-                  <option value={10}>10 / page</option>
-                  <option value={25}>25 / page</option>
-                </select>
-              </div>
-            </div>
+                    <select
+                      className="perm-page-size-select"
+                      value={pageSize}
+                      onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                    >
+                      <option value={10}>10 / page</option>
+                      <option value={25}>25 / page</option>
+                      <option value={50}>50 / page</option>
+                    </select>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Right Side Card: Permission Details */}
@@ -694,7 +691,13 @@ export const PermissionManagement: React.FC = () => {
                       <button
                         type="button"
                         className="perm-action-grid-btn primary"
-                        onClick={() => showToast(`Edit Permission: ${selectedPermission.name}`)}
+                        onClick={() => {
+                          setNewPermName(selectedPermission.name || '');
+                          setNewPermModule(selectedPermission.module || 'Trade Management');
+                          setNewPermType(selectedPermission.type || 'Read');
+                          setNewPermDesc(selectedPermission.description || '');
+                          setIsAssignModalOpen(true);
+                        }}
                       >
                         <Edit size={12} />
                         <span>Edit Permission</span>
@@ -702,7 +705,16 @@ export const PermissionManagement: React.FC = () => {
                       <button
                         type="button"
                         className="perm-action-grid-btn secondary"
-                        onClick={() => showToast(`Permission "${selectedPermission.name}" cloned`)}
+                        onClick={() => {
+                          const cloned = {
+                            ...selectedPermission,
+                            id: Date.now(),
+                            name: `${selectedPermission.name}_COPY`,
+                          };
+                          setPermissions((prev) => [cloned, ...prev]);
+                          setSelectedPermission(cloned);
+                          showToast(`Permission "${selectedPermission.name}" cloned`);
+                        }}
                       >
                         <Copy size={12} />
                         <span>Clone Permission</span>
@@ -710,18 +722,28 @@ export const PermissionManagement: React.FC = () => {
                       <button
                         type="button"
                         className="perm-action-grid-btn danger"
-                        onClick={() => showToast(`Deactivate permission ${selectedPermission.name}`)}
+                        onClick={() => {
+                          const nextStatus = selectedPermission.status === 'Active' ? 'Inactive' : 'Active';
+                          setPermissions((prev) =>
+                            prev.map((p) => (p.id === selectedPermission.id ? { ...p, status: nextStatus } : p))
+                          );
+                          setSelectedPermission({ ...selectedPermission, status: nextStatus });
+                          showToast(`Permission "${selectedPermission.name}" marked ${nextStatus}`);
+                        }}
                       >
                         <Ban size={12} />
-                        <span>Deactivate Permission</span>
+                        <span>{selectedPermission.status === 'Active' ? 'Deactivate Permission' : 'Activate Permission'}</span>
                       </button>
                       <button
                         type="button"
                         className="perm-action-grid-btn outline"
-                        onClick={() => showToast(`More actions for ${selectedPermission.name}`)}
+                        onClick={() => {
+                          navigator.clipboard?.writeText(selectedPermission.name || '');
+                          showToast(`Copied "${selectedPermission.name}" to clipboard`);
+                        }}
                       >
                         <MoreVertical size={12} />
-                        <span>More Actions</span>
+                        <span>Copy Code</span>
                         <ChevronDown size={10} />
                       </button>
                     </div>
@@ -792,54 +814,30 @@ export const PermissionManagement: React.FC = () => {
                   <circle cx="50" cy="50" r="38" fill="none" stroke="#64748b" strokeWidth="15" strokeDasharray="49 239" strokeDashoffset="-190" />
                 </svg>
                 <div className="perm-donut-center">
-                  <span className="perm-donut-center-val">48</span>
+                  <span className="perm-donut-center-val">{permissions.length}</span>
                   <span className="perm-donut-center-lbl">Total Permissions</span>
                 </div>
               </div>
 
               <div className="perm-donut-legend">
-                <div className="perm-donut-legend-row">
-                  <div className="perm-donut-legend-left">
-                    <span className="perm-donut-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                    <span className="perm-donut-legend-name">Trade Management</span>
-                  </div>
-                  <span className="perm-donut-legend-val">10 (20.8%)</span>
-                </div>
-                <div className="perm-donut-legend-row">
-                  <div className="perm-donut-legend-left">
-                    <span className="perm-donut-legend-dot" style={{ backgroundColor: '#2563eb' }}></span>
-                    <span className="perm-donut-legend-name">Settlement</span>
-                  </div>
-                  <span className="perm-donut-legend-val">8 (16.7%)</span>
-                </div>
-                <div className="perm-donut-legend-row">
-                  <div className="perm-donut-legend-left">
-                    <span className="perm-donut-legend-dot" style={{ backgroundColor: '#f97316' }}></span>
-                    <span className="perm-donut-legend-name">User Management</span>
-                  </div>
-                  <span className="perm-donut-legend-val">8 (16.7%)</span>
-                </div>
-                <div className="perm-donut-legend-row">
-                  <div className="perm-donut-legend-left">
-                    <span className="perm-donut-legend-dot" style={{ backgroundColor: '#06b6d4' }}></span>
-                    <span className="perm-donut-legend-name">System Settings</span>
-                  </div>
-                  <span className="perm-donut-legend-val">6 (12.5%)</span>
-                </div>
-                <div className="perm-donut-legend-row">
-                  <div className="perm-donut-legend-left">
-                    <span className="perm-donut-legend-dot" style={{ backgroundColor: '#a855f7' }}></span>
-                    <span className="perm-donut-legend-name">Approval Workflow</span>
-                  </div>
-                  <span className="perm-donut-legend-val">6 (12.5%)</span>
-                </div>
-                <div className="perm-donut-legend-row">
-                  <div className="perm-donut-legend-left">
-                    <span className="perm-donut-legend-dot" style={{ backgroundColor: '#64748b' }}></span>
-                    <span className="perm-donut-legend-name">Others</span>
-                  </div>
-                  <span className="perm-donut-legend-val">10 (20.8%)</span>
-                </div>
+                {(() => {
+                  const total = permissions.length;
+                  const mods = Array.from(new Set(permissions.map(p => p.module).filter(Boolean)));
+                  const palette = ['#ef4444', '#2563eb', '#f97316', '#06b6d4', '#a855f7', '#64748b'];
+                  return mods.slice(0, 6).map((mod, idx) => {
+                    const cnt = permissions.filter(p => p.module === mod).length;
+                    const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div key={mod} className="perm-donut-legend-row">
+                        <div className="perm-donut-legend-left">
+                          <span className="perm-donut-legend-dot" style={{ backgroundColor: palette[idx % palette.length] }}></span>
+                          <span className="perm-donut-legend-name">{mod}</span>
+                        </div>
+                        <span className="perm-donut-legend-val">{cnt} ({pct}%)</span>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
           </div>
@@ -854,45 +852,28 @@ export const PermissionManagement: React.FC = () => {
             </div>
 
             <div className="perm-bars-wrap">
-              <div className="perm-bar-row">
-                <span className="perm-bar-lbl">Read</span>
-                <div className="perm-bar-track">
-                  <div className="perm-bar-fill read" style={{ width: '37.5%' }}></div>
-                </div>
-                <span className="perm-bar-val">18 (37.5%)</span>
-              </div>
-
-              <div className="perm-bar-row">
-                <span className="perm-bar-lbl">Create</span>
-                <div className="perm-bar-track">
-                  <div className="perm-bar-fill create" style={{ width: '20.8%' }}></div>
-                </div>
-                <span className="perm-bar-val">10 (20.8%)</span>
-              </div>
-
-              <div className="perm-bar-row">
-                <span className="perm-bar-lbl">Update</span>
-                <div className="perm-bar-track">
-                  <div className="perm-bar-fill update" style={{ width: '16.7%' }}></div>
-                </div>
-                <span className="perm-bar-val">8 (16.7%)</span>
-              </div>
-
-              <div className="perm-bar-row">
-                <span className="perm-bar-lbl">Delete</span>
-                <div className="perm-bar-track">
-                  <div className="perm-bar-fill delete" style={{ width: '12.5%' }}></div>
-                </div>
-                <span className="perm-bar-val">6 (12.5%)</span>
-              </div>
-
-              <div className="perm-bar-row">
-                <span className="perm-bar-lbl">Manage</span>
-                <div className="perm-bar-track">
-                  <div className="perm-bar-fill manage" style={{ width: '12.5%' }}></div>
-                </div>
-                <span className="perm-bar-val">6 (12.5%)</span>
-              </div>
+              {(() => {
+                const total = permissions.length;
+                return [
+                  { label: 'Read', cls: 'read' },
+                  { label: 'Create', cls: 'create' },
+                  { label: 'Update', cls: 'update' },
+                  { label: 'Delete', cls: 'delete' },
+                  { label: 'Manage', cls: 'manage' },
+                ].map((t) => {
+                  const cnt = permissions.filter(p => p.type === t.label).length;
+                  const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={t.label} className="perm-bar-row">
+                      <span className="perm-bar-lbl">{t.label}</span>
+                      <div className="perm-bar-track">
+                        <div className={`perm-bar-fill ${t.cls}`} style={{ width: `${pct}%` }}></div>
+                      </div>
+                      <span className="perm-bar-val">{cnt} ({pct}%)</span>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
 
@@ -976,7 +957,38 @@ export const PermissionManagement: React.FC = () => {
           <div className="perm-modal-overlay" onClick={() => setIsAssignModalOpen(false)}>
             <div className="perm-modal-card" onClick={(e) => e.stopPropagation()}>
               <div className="perm-modal-header">
-                <h3>Assign Permissions</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#2563eb', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
+                    <Key size={18} strokeWidth={2.5} />
+                  </div>
+                  <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Assign Permissions</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Grant module and action permissions to roles or users</p>
+                </div>
+              </div>
+                    <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Assign module-level permissions to roles or users</p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   className="perm-details-close-btn"

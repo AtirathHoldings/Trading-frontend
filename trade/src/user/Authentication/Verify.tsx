@@ -29,6 +29,7 @@ export default function Verify() {
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [resending, setResending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Direct API call: /auth/web/otp/send (Resend or Switch Channel OTP)
@@ -119,6 +120,7 @@ export default function Verify() {
 
   // Direct API call: /auth/web/otp/verify
   const handleVerify = async () => {
+    if (verifying) return;
     const otpCode = otp.join('');
     if (otpCode.length < 6) {
       setError('Please enter the complete 6-digit OTP.');
@@ -126,6 +128,7 @@ export default function Verify() {
     }
     setError('');
     setInfoMessage('');
+    setVerifying(true);
     try {
       const payload = {
         target: currentTarget,
@@ -171,6 +174,8 @@ export default function Verify() {
       navigate(isAdmin ? '/parent-dashboard' : '/dashboard');
     } catch (err: any) {
       setError(err.message || 'OTP verification failed. Please try again.');
+    } finally {
+      setVerifying(false);
     }
   };
   
@@ -293,8 +298,14 @@ export default function Verify() {
             </div>
           )}
 
-          <button className="btn-primary" style={{ marginBottom: '1.25rem' }} onClick={handleVerify}>
-            Verify & Sign In <ArrowRight size={18} />
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ marginBottom: '1.25rem' }}
+            onClick={handleVerify}
+            disabled={verifying}
+          >
+            {verifying ? 'Verifying...' : <>Verify & Sign In <ArrowRight size={18} /></>}
           </button>
 
           <div className="divider">Didn't receive the OTP?</div>

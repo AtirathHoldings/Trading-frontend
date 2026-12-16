@@ -15,10 +15,10 @@ import {
   FileText,
   BarChart3,
   RefreshCw,
-  } from 'lucide-react';
+} from 'lucide-react';
 import Header from '../../components/Header';
-import { Link } from 'react-router-dom';
-import { adminOperationsApi } from '../adminApi';
+import { Link, useNavigate } from 'react-router-dom';
+import { adminOperationsApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/operationstyle/OperationsDashboard.css';
 
 interface TradeItem {
@@ -113,35 +113,47 @@ const defaultOpsData = {
 };
 
 const OperationsDashboard: React.FC = () => {
-  const [selectedCompany, setSelectedCompany] = useState('Atirath Holdings');
+  const [selectedCompany, setSelectedCompany] = useState('All Companies');
   const [showCompanyMenu, setShowCompanyMenu] = useState(false);
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
 
-  const companies = [
-    'All Companies',
-    'Atirath Holdings',
-    'Atirath Traders',
-    'Farm Vantara',
-    'Sunrise Ventures',
-    'Green Future Fund'
-  ];
+  const navigate = useNavigate();
+  const [opsData, setOpsData] = useState<any>(null);
+  const [hoveredPieIdx, setHoveredPieIdx] = useState<number | null>(null);
 
-  const [opsData, setOpsData] = useState<any>(defaultOpsData);
+  const [apiCompanies, setApiCompanies] = useState<string[]>([]);
+
+  const companies: string[] = useMemo(() => {
+    const fromOps = Array.isArray(opsData?.companies) ? opsData.companies : [];
+    const merged = fromOps.length > 0 ? fromOps : apiCompanies;
+    return ['All Companies', ...Array.from(new Set<string>(merged))];
+  }, [opsData?.companies, apiCompanies]);
 
   useEffect(() => {
-    adminOperationsApi.getDashboard(dateRange)
+    adminParentApi.getSubsidiaries()
+      .then((res: any) => {
+        const list = Array.isArray(res) ? res : (res?.companies || res?.data || []);
+        const names = list
+          .map((c: any) => c.companyName || c.company_name || c.name)
+          .filter(Boolean);
+        if (names.length > 0) setApiCompanies(names);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    adminOperationsApi.getDashboard()
       .then((data: any) => {
         if (data && Object.keys(data).length > 0) {
           setOpsData(data);
         } else {
-          setOpsData(defaultOpsData);
+          setOpsData(null);
         }
       })
       .catch((err) => {
         console.warn('Operations dashboard error:', err);
-        setOpsData(defaultOpsData);
+        setOpsData(null);
       });
-  }, [dateRange]);
+  }, []);
 
   const defaultDonutBreakdown: any[] = [];
 
@@ -322,13 +334,6 @@ const OperationsDashboard: React.FC = () => {
                 </div>
               )}
             </div>
-
-            {/* Date Range Button */}
-            <div className="ops-select-box">
-              <Calendar size={13} color="#2563eb" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#2563eb" />
-            </div>
           </div>
         </div>
 
@@ -385,77 +390,48 @@ const OperationsDashboard: React.FC = () => {
             </div>
 
             <div className="ops-chart-svg-wrap">
-              <svg viewBox="0 0 540 140" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="transfersAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.12" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
+              {(!opsData?.volumeTrend || opsData.volumeTrend.length === 0) ? (
+                <div style={{ height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '13px' }}>
+                  No transaction volume data available
+                </div>
+              ) : (() => {
+                const trend = opsData.volumeTrend;
+                const maxVal = Math.max(1, ...trend.flatMap((d: any) => [Number(d.trades) || 0, Number(d.transfers) || 0, Number(d.settlements) || 0]));
+                const yMax = Math.ceil(maxVal * 1.15);
+                const stepX = trend.length > 1 ? 450 / (trend.length - 1) : 0;
+                const getX = (i: number) => (trend.length === 1 ? 275 : 50 + i * stepX);
+                const getY = (val: number) => 125 - ((Number(val) || 0) / yMax) * 110;
+                const buildPath = (key: string) =>
+                  trend.map((d: any, i: number) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d[key])}`).join(' ');
 
-                {/* Horizontal guide lines */}
-                <line x1="28" y1="15" x2="520" y2="15" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="20" y="18" fontSize="8.5" fill="#94a3b8" textAnchor="end">200</text>
-
-                <line x1="28" y1="45" x2="520" y2="45" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="20" y="48" fontSize="8.5" fill="#94a3b8" textAnchor="end">150</text>
-
-                <line x1="28" y1="75" x2="520" y2="75" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="20" y="78" fontSize="8.5" fill="#94a3b8" textAnchor="end">100</text>
-
-                <line x1="28" y1="105" x2="520" y2="105" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="20" y="108" fontSize="8.5" fill="#94a3b8" textAnchor="end">50</text>
-
-                <line x1="28" y1="125" x2="520" y2="125" stroke="#e2e8f0" />
-                <text x="20" y="128" fontSize="8.5" fill="#94a3b8" textAnchor="end">0</text>
-
-                {/* X labels */}
-                <text x="50" y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">Apr 2026</text>
-                <text x="140" y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">May 2026</text>
-                <text x="235" y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">Jun 2026</text>
-                <text x="330" y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">Jul 2026</text>
-                <text x="425" y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">Aug 2026</text>
-                <text x="500" y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">Sep 2026</text>
-
-                {/* Shaded Area for transfers */}
-                <path
-                  d="M 50 114 C 95 110, 120 108, 140 108 C 190 108, 215 112, 235 112 C 285 112, 310 92, 330 92 C 380 92, 405 82, 425 82 C 465 82, 485 74, 500 74 L 500 125 L 50 125 Z"
-                  fill="url(#transfersAreaGrad)"
-                />
-
-                {/* 1. Transfers line (Green) */}
-                <path
-                  d="M 50 114 C 95 110, 120 108, 140 108 C 190 108, 215 112, 235 112 C 285 112, 310 92, 330 92 C 380 92, 405 82, 425 82 C 465 82, 485 74, 500 74"
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="2.2"
-                />
-                {[[50, 114], [140, 108], [235, 112], [330, 92], [425, 82], [500, 74]].map(([cx, cy], i) => (
-                  <circle key={i} cx={cx} cy={cy} r="3" fill="#10b981" stroke="#ffffff" strokeWidth="1.4" />
-                ))}
-
-                {/* 2. Settlements line (Orange) */}
-                <path
-                  d="M 50 96 C 95 82, 120 76, 140 76 C 190 76, 215 88, 235 88 C 285 88, 310 64, 330 64 C 380 64, 405 48, 425 48 C 465 48, 485 52, 500 52"
-                  fill="none"
-                  stroke="#f97316"
-                  strokeWidth="2.2"
-                />
-                {[[50, 96], [140, 76], [235, 88], [330, 64], [425, 48], [500, 52]].map(([cx, cy], i) => (
-                  <circle key={i} cx={cx} cy={cy} r="3" fill="#f97316" stroke="#ffffff" strokeWidth="1.4" />
-                ))}
-
-                {/* 3. Trades line (Blue) */}
-                <path
-                  d="M 50 76 C 95 54, 120 48, 140 48 C 190 48, 215 70, 235 70 C 285 70, 310 38, 330 38 C 380 38, 405 24, 425 24 C 465 24, 485 20, 500 20"
-                  fill="none"
-                  stroke="#2563eb"
-                  strokeWidth="2.2"
-                />
-                {[[50, 76], [140, 48], [235, 70], [330, 38], [425, 24], [500, 20]].map(([cx, cy], i) => (
-                  <circle key={i} cx={cx} cy={cy} r="3" fill="#2563eb" stroke="#ffffff" strokeWidth="1.4" />
-                ))}
-              </svg>
+                return (
+                  <svg viewBox="0 0 540 140" preserveAspectRatio="none">
+                    {[0, 0.25, 0.5, 0.75, 1].map((f, idx) => {
+                      const val = Math.round(yMax * f);
+                      const y = 125 - f * 110;
+                      return (
+                        <g key={idx}>
+                          <line x1="28" y1={y} x2="520" y2={y} stroke={idx === 0 ? '#e2e8f0' : '#f1f5f9'} strokeDasharray={idx === 0 ? undefined : '3 3'} />
+                          <text x="20" y={y + 3} fontSize="8.5" fill="#94a3b8" textAnchor="end">{val}</text>
+                        </g>
+                      );
+                    })}
+                    {trend.map((d: any, i: number) => (
+                      <text key={i} x={getX(i)} y="137" fontSize="8.5" fill="#64748b" textAnchor="middle">{d.month || d.label || ''}</text>
+                    ))}
+                    <path d={buildPath('transfers')} fill="none" stroke="#10b981" strokeWidth="2.2" />
+                    <path d={buildPath('settlements')} fill="none" stroke="#f97316" strokeWidth="2.2" />
+                    <path d={buildPath('trades')} fill="none" stroke="#2563eb" strokeWidth="2.2" />
+                    {trend.map((d: any, i: number) => (
+                      <g key={i}>
+                        <circle cx={getX(i)} cy={getY(d.transfers)} r="3" fill="#10b981" stroke="#ffffff" strokeWidth="1.4" />
+                        <circle cx={getX(i)} cy={getY(d.settlements)} r="3" fill="#f97316" stroke="#ffffff" strokeWidth="1.4" />
+                        <circle cx={getX(i)} cy={getY(d.trades)} r="3" fill="#2563eb" stroke="#ffffff" strokeWidth="1.4" />
+                      </g>
+                    ))}
+                  </svg>
+                );
+              })()}
             </div>
           </div>
 
@@ -474,95 +450,108 @@ const OperationsDashboard: React.FC = () => {
               <span className="ops-chart-count-badge">{donutTotal.toLocaleString()} Total</span>
             </div>
 
-            <div className="ops-donut-layout">
-              {/* Left: Donut Visual with bold center metrics */}
-              <div className="ops-donut-visual-box">
-                <svg viewBox="0 0 120 120">
-                  <g transform="rotate(-90 60 60)">
-                    <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                    {(() => {
-                      let accumulated = 0;
-                      const circumference = 276.46;
+            <div className="ops-donut-layout" style={{ justifyContent: 'center', alignItems: 'center' }}>
+              {/* Solid Pie Chart */}
+              <div className="ops-donut-visual-box" style={{ position: 'relative', width: '175px', height: '175px', flexShrink: 0 }}>
+                {hoveredPieIdx !== null && donutBreakdown[hoveredPieIdx] && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '-10px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      background: '#0f172a',
+                      color: '#ffffff',
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.25)',
+                      zIndex: 10,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: donutBreakdown[hoveredPieIdx].color || '#2563eb' }} />
+                    <span>{donutBreakdown[hoveredPieIdx].label}</span>
+                    <span style={{ color: '#93c5fd' }}>({donutBreakdown[hoveredPieIdx].pct || `${donutBreakdown[hoveredPieIdx].count}`})</span>
+                  </div>
+                )}
+                <svg viewBox="0 0 120 120" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+                  {donutTotal <= 0 ? (
+                    <circle cx="60" cy="60" r="52" fill="#f1f5f9" />
+                  ) : (
+                    (() => {
+                      let currentAngle = -90;
+                      const cx = 60;
+                      const cy = 60;
+                      const r = 52;
                       return donutBreakdown.map((item: any, idx: number) => {
                         const count = parseInt(String(item.count || item.value || 0).replace(/,/g, ''), 10) || 0;
-                        if (count <= 0 || donutTotal <= 0) return null;
-                        const sliceLength = (count / donutTotal) * circumference;
-                        const offset = -accumulated;
-                        accumulated += sliceLength;
+                        if (count <= 0) return null;
+                        const sliceAngle = (count / donutTotal) * 360;
+                        const pctVal = (count / donutTotal) * 100;
+                        const startRad = (currentAngle * Math.PI) / 180;
+                        const endRad = ((currentAngle + sliceAngle) * Math.PI) / 180;
+                        const midRad = ((currentAngle + sliceAngle / 2) * Math.PI) / 180;
+                        const isHovered = hoveredPieIdx === idx;
+                        const offsetR = isHovered ? 3 : 0;
+                        const dx = Math.cos(midRad) * offsetR;
+                        const dy = Math.sin(midRad) * offsetR;
+
+                        let d = '';
+                        if (sliceAngle >= 359.99) {
+                          d = `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`;
+                        } else {
+                          const x1 = cx + r * Math.cos(startRad);
+                          const y1 = cy + r * Math.sin(startRad);
+                          const x2 = cx + r * Math.cos(endRad);
+                          const y2 = cy + r * Math.sin(endRad);
+                          const largeArc = sliceAngle > 180 ? 1 : 0;
+                          d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                        }
+
+                        const labelX = cx + r * 0.62 * Math.cos(midRad);
+                        const labelY = cy + r * 0.62 * Math.sin(midRad);
+                        currentAngle += sliceAngle;
+
                         return (
-                          <circle
+                          <g
                             key={idx}
-                            cx="60" cy="60" r="44"
-                            fill="none"
-                            stroke={item.color || '#2563eb'}
-                            strokeWidth="11"
-                            strokeDasharray={`${sliceLength} ${circumference}`}
-                            strokeDashoffset={offset}
-                            className="ops-donut-slice"
-                          />
+                            transform={`translate(${dx}, ${dy})`}
+                            style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                            onMouseEnter={() => setHoveredPieIdx(idx)}
+                            onMouseLeave={() => setHoveredPieIdx(null)}
+                          >
+                            <path
+                              d={d}
+                              fill={item.color || '#2563eb'}
+                              stroke="#ffffff"
+                              strokeWidth="1.5"
+                            />
+                            {pctVal >= 8 && (
+                              <text
+                                x={labelX}
+                                y={labelY}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fill="#ffffff"
+                                fontSize="7.5"
+                                fontWeight="700"
+                                pointerEvents="none"
+                              >
+                                {`${pctVal.toFixed(1)}%`}
+                              </text>
+                            )}
+                          </g>
                         );
                       });
-                    })()}
-                  </g>
-
-                  {/* SVG Centered Text */}
-                  <text
-                    x="60"
-                    y="55"
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize="20"
-                    fontWeight="800"
-                    fill="#0f172a"
-                  >
-                    {donutTotal.toLocaleString()}
-                  </text>
-                  <text
-                    x="60"
-                    y="71"
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize="7.5"
-                    fontWeight="700"
-                    fill="#64748b"
-                    letterSpacing="0.06em"
-                  >
-                    TRANSACTIONS
-                  </text>
+                    })()
+                  )}
                 </svg>
-              </div>
-
-              {/* Right: Modern Structured Category Breakdown Rows */}
-              <div className="ops-donut-legend-breakdown">
-                {donutBreakdown.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '24px 0', color: '#94a3b8', fontSize: '13px' }}>
-                    No breakdown data available
-                  </div>
-                ) : (
-                  donutBreakdown.map((item: any, idx: number) => (
-                    <div key={idx} className="ops-breakdown-card-row">
-                      <div className="ops-breakdown-row-top">
-                        <div className="ops-breakdown-lbl">
-                          <span className="ops-breakdown-dot" style={{ backgroundColor: item.color }} />
-                          <span className="ops-breakdown-name">{item.label}</span>
-                        </div>
-                        <div className="ops-breakdown-stat-group">
-                          <span className="ops-breakdown-count-pill" style={{ color: item.color, backgroundColor: item.bg }}>
-                            {item.count}
-                          </span>
-                          <span className="ops-breakdown-pct">{item.pct}</span>
-                        </div>
-                      </div>
-                      {/* Progress Bar beneath row */}
-                      <div className="ops-breakdown-track">
-                        <div
-                          className="ops-breakdown-fill"
-                          style={{ width: item.pct, backgroundColor: item.color }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                )}
               </div>
             </div>
 
@@ -579,7 +568,10 @@ const OperationsDashboard: React.FC = () => {
           {/* Operational Alerts Box */}
           <div className="ops-white-card ops-alerts-left-card">
             <div className="ops-alerts-top">
-              <h3>Operational Alerts</h3>
+              <h3 className="ops-card-title-text">
+                <AlertTriangle size={15} />
+                <span>Operational Alerts</span>
+              </h3>
               <a href="#alerts" className="ops-view-link">
                 <span>View All</span>
                 <ChevronRight size={11} strokeWidth={2.4} />
@@ -599,8 +591,24 @@ const OperationsDashboard: React.FC = () => {
                     ? alert.color
                     : (idx === 0 ? 'red' : idx === 1 ? 'orange' : 'blue');
 
+                  const lowerTitle = title.toLowerCase();
+                  const targetRoute = (typeof alert === 'object' && (alert.route || alert.path || alert.link))
+                    || (lowerTitle.includes('escrow') ? '/operations/escrow-monitoring'
+                      : lowerTitle.includes('settlement') ? '/operations/settlement-monitoring'
+                        : lowerTitle.includes('transfer') ? '/operations/pending-transfers'
+                          : lowerTitle.includes('failed') ? '/operations/failed-transactions'
+                            : lowerTitle.includes('dispute') ? '/operations/dispute-resolution'
+                              : lowerTitle.includes('ticket') || lowerTitle.includes('support') ? '/operations/support-tickets'
+                                : lowerTitle.includes('reconcil') ? '/operations/reconciliation'
+                                  : '/operations/pending-trades');
+
                   return (
-                    <div key={alert?.id || idx} className="ops-alert-entry">
+                    <div
+                      key={alert?.id || idx}
+                      className="ops-alert-entry"
+                      onClick={() => navigate(targetRoute)}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <div className={`alert-bullet-ring ${color}`}>
                         <div className="alert-bullet-core" />
                       </div>
@@ -635,7 +643,6 @@ const OperationsDashboard: React.FC = () => {
               <table className="ops-exact-table">
                 <thead>
                   <tr>
-                    <th>#</th>
                     <th>Trade ID</th>
                     <th>Company</th>
                     <th>Share Class</th>
@@ -655,7 +662,6 @@ const OperationsDashboard: React.FC = () => {
                   ) : (
                     recentTrades.map(item => (
                       <tr key={item.id}>
-                        <td>{item.id}</td>
                         <td className="code-col">{item.tradeId}</td>
                         <td>{item.company}</td>
                         <td>{item.shareClass}</td>
@@ -677,8 +683,8 @@ const OperationsDashboard: React.FC = () => {
           {/* Failed Transactions */}
           <div className="ops-white-card">
             <div className="ops-card-heading-bar">
-              <h3 className="ops-card-title-text h-color-failed">
-                <AlertTriangle size={15} color="#172554" />
+              <h3 className="ops-card-title-text h-color-escrow">
+                <AlertTriangle size={15} color="#1e3a8a" />
                 <span>Failed Transactions</span>
               </h3>
               <Link to="/operations/failed-transactions" className="ops-view-link">
@@ -696,9 +702,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Total Failed</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{failedList.length}</span>
-                    <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -708,9 +711,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Resolution Rate</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{opsData?.resolutionRate || '0%'}</span>
-                    <span className="ops-substat-trend positive">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -720,7 +720,6 @@ const OperationsDashboard: React.FC = () => {
               <table className="ops-exact-table">
                 <thead>
                   <tr>
-                    <th>#</th>
                     <th>Txn ID</th>
                     <th>Type</th>
                     <th>Amount (₹)</th>
@@ -737,7 +736,6 @@ const OperationsDashboard: React.FC = () => {
                   ) : (
                     failedList.map(item => (
                       <tr key={item.id}>
-                        <td>{item.id}</td>
                         <td className="code-col">{item.txnId}</td>
                         <td>{item.type}</td>
                         <td className="strong-col">{item.amount}</td>
@@ -767,7 +765,6 @@ const OperationsDashboard: React.FC = () => {
               <table className="ops-exact-table">
                 <thead>
                   <tr>
-                    <th>#</th>
                     <th>Transfer ID</th>
                     <th>From</th>
                     <th>To</th>
@@ -786,7 +783,6 @@ const OperationsDashboard: React.FC = () => {
                   ) : (
                     recentTransfers.map(item => (
                       <tr key={item.id}>
-                        <td>{item.id}</td>
                         <td className="code-col">{item.transferId}</td>
                         <td>{item.from}</td>
                         <td>{item.to}</td>
@@ -826,9 +822,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Total Escrow Balance</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{opsData?.escrowValue || opsData?.totalEscrowBalance || '₹ 0'}</span>
-                    <span className="ops-substat-trend positive">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -838,9 +831,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">On Hold</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{opsData?.onHoldBalance || '₹ 0'}</span>
-                    <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -850,7 +840,6 @@ const OperationsDashboard: React.FC = () => {
               <table className="ops-exact-table">
                 <thead>
                   <tr>
-                    <th>#</th>
                     <th>Escrow ID</th>
                     <th>Company</th>
                     <th>Balance (₹)</th>
@@ -867,7 +856,6 @@ const OperationsDashboard: React.FC = () => {
                   ) : (
                     escrowList.map(item => (
                       <tr key={item.id}>
-                        <td>{item.id}</td>
                         <td className="code-col">{item.escrowId}</td>
                         <td>{item.company}</td>
                         <td className="strong-col">{item.balance}</td>
@@ -902,9 +890,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Pending Settlements</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{settlementList.filter(s => s.status === 'Pending').length || opsData?.pendingSettlements || 0}</span>
-                    <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -914,9 +899,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Avg. Settlement Time</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{opsData?.avgSettlementTime || '0 Days'}</span>
-                    <span className="ops-substat-trend positive">
-                      <ArrowDownRight size={10} /> -0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -981,9 +963,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Open Disputes</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{disputeList.filter(d => d.status === 'Open' || d.status === 'Under Review').length || opsData?.openDisputes || 0}</span>
-                    <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -996,9 +975,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Resolved This Quarter</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{disputeList.filter(d => (d.status as string) === 'Resolved').length || opsData?.resolvedDisputes || 0}</span>
-                    <span className="ops-substat-trend positive">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -1045,8 +1021,8 @@ const OperationsDashboard: React.FC = () => {
           {/* Support Tickets */}
           <div className="ops-white-card">
             <div className="ops-card-heading-bar">
-              <h3 className="ops-card-title-text h-color-tickets">
-                <FileCheck size={15} color="#0284c7" />
+              <h3 className="ops-card-title-text h-color-escrow">
+                <FileCheck size={15} color="#1e3a8a" />
                 <span>Support Tickets</span>
               </h3>
               <Link to="/operations/support-tickets" className="ops-view-link">
@@ -1064,9 +1040,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Open Tickets</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{ticketList.filter(t => t.status === 'Open' || t.status === 'In Progress').length || opsData?.openTickets || 0}</span>
-                    <span className="ops-substat-trend negative">
-                      <ArrowUpRight size={10} /> +0%
-                    </span>
                   </div>
                 </div>
               </div>
@@ -1079,9 +1052,6 @@ const OperationsDashboard: React.FC = () => {
                   <span className="ops-substat-title">Avg. Resolution Time</span>
                   <div className="ops-substat-value-line">
                     <span className="ops-substat-num">{opsData?.avgResolutionTime || '0 Days'}</span>
-                    <span className="ops-substat-trend positive">
-                      <ArrowDownRight size={10} /> -0%
-                    </span>
                   </div>
                 </div>
               </div>

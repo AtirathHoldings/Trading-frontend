@@ -7,7 +7,7 @@ import {
   XCircle, RotateCcw, Eye
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/Compliancestyle/compliancealert.css';
 
 interface ComplianceAlertItem {
@@ -36,14 +36,34 @@ const ComplianceAlert: React.FC = () => {
   const navigate = useNavigate();
 
   // Controls state
-  const [selectedEntity, setSelectedEntity] = useState('Atirath Holdings');
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+  const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState('All Alerts');
   const [searchQuery, setSearchQuery] = useState('');
   const [entityFilter, setEntityFilter] = useState('All Entities');
   const [alertTypeFilter, setAlertTypeFilter] = useState('All Alert Types');
   const [riskFilter, setRiskFilter] = useState('All Risk Levels');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [datePreset, setDatePreset] = useState('All Dates');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newAlertForm, setNewAlertForm] = useState({
+    entity: '',
+    alertType: '',
+    riskLevel: 'High' as 'High' | 'Medium' | 'Low',
+    description: ''
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      const names = data.subsidiaries.map((s: any) => s.name).filter(Boolean);
+      setEntityOptions(names);
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
 
   const [selectedAlertId, setSelectedAlertId] = useState<number>(1);
   const [activeDetailsTab, setActiveDetailsTab] = useState('Details');
@@ -93,13 +113,34 @@ const ComplianceAlert: React.FC = () => {
     }
 
     // Dropdowns
+    if (selectedEntity !== 'All Subsidiaries' && item.entity !== selectedEntity) return false;
     if (entityFilter !== 'All Entities' && item.entity !== entityFilter) return false;
     if (alertTypeFilter !== 'All Alert Types' && item.alertType !== alertTypeFilter) return false;
     if (riskFilter !== 'All Risk Levels' && item.riskLevel !== riskFilter) return false;
     if (statusFilter !== 'All Status' && item.status !== statusFilter) return false;
 
+    if (datePreset !== 'All Dates' && item.dateTime) {
+      const parsed = new Date(item.dateTime);
+      if (!isNaN(parsed.getTime())) {
+        const now = new Date();
+        if (datePreset === 'Last 7 Days') {
+          const diffDays = (now.getTime() - parsed.getTime()) / (1000 * 60 * 60 * 24);
+          if (diffDays > 7 || diffDays < 0) return false;
+        } else if (datePreset === 'Last 30 Days') {
+          const diffDays = (now.getTime() - parsed.getTime()) / (1000 * 60 * 60 * 24);
+          if (diffDays > 30 || diffDays < 0) return false;
+        } else if (datePreset === 'This Month') {
+          if (parsed.getMonth() !== now.getMonth() || parsed.getFullYear() !== now.getFullYear()) return false;
+        }
+      }
+    }
+
     return true;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedData = filteredData.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const selectedAlert = alertsList.find(item => item.id === selectedAlertId) || alertsList[0];
 
@@ -109,6 +150,7 @@ const ComplianceAlert: React.FC = () => {
     setAlertTypeFilter('All Alert Types');
     setRiskFilter('All Risk Levels');
     setStatusFilter('All Status');
+    setDatePreset('All Dates');
     setActiveTab('All Alerts');
     setShowDatePicker(false);
   };
@@ -128,18 +170,23 @@ const ComplianceAlert: React.FC = () => {
 
           <div className="alerts-header-controls">
             <div className="alerts-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={13} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => { setSelectedEntity(e.target.value); setCurrentPage(1); }}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="alerts-date-btn">
-              <Calendar size={13} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </div>
-
-            <button className="alerts-create-btn">
-              <Plus size={15} color="#ffffff" strokeWidth={2.5} />
+            <button className="alerts-create-btn" onClick={() => setShowCreateModal(true)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
               <span>Create Alert</span>
             </button>
           </div>
@@ -154,9 +201,9 @@ const ComplianceAlert: React.FC = () => {
             </div>
             <div className="alerts-kpi-details">
               <span className="alerts-kpi-label">Total Alerts</span>
-              <span className="alerts-kpi-value">36</span>
+              <span className="alerts-kpi-value">{alertsList.length}</span>
               <div className="alerts-kpi-trend negative-red">
-                <span>↑ +28%</span>
+                <span>↑ +0%</span>
                 <span className="alerts-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -169,9 +216,9 @@ const ComplianceAlert: React.FC = () => {
             </div>
             <div className="alerts-kpi-details">
               <span className="alerts-kpi-label">High Risk Alerts</span>
-              <span className="alerts-kpi-value">8</span>
+              <span className="alerts-kpi-value">{alertsList.filter(a => a.riskLevel === 'High').length}</span>
               <div className="alerts-kpi-trend negative-red">
-                <span>↑ +60%</span>
+                <span>↑ +0%</span>
                 <span className="alerts-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -184,9 +231,9 @@ const ComplianceAlert: React.FC = () => {
             </div>
             <div className="alerts-kpi-details">
               <span className="alerts-kpi-label">Medium Risk Alerts</span>
-              <span className="alerts-kpi-value">14</span>
+              <span className="alerts-kpi-value">{alertsList.filter(a => a.riskLevel === 'Medium').length}</span>
               <div className="alerts-kpi-trend positive-green">
-                <span>↓ -12%</span>
+                <span>↓ 0%</span>
                 <span className="alerts-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -196,7 +243,7 @@ const ComplianceAlert: React.FC = () => {
         {/* Box 1: Category Tabs (Separate Box - 100% Full Width) */}
         <div className="alerts-tabs-box">
           <div className="alerts-category-tabs">
-            <button 
+            <button
               className={`alerts-tab-btn ${activeTab === 'All Alerts' ? 'active' : ''}`}
               onClick={() => setActiveTab('All Alerts')}
             >
@@ -204,7 +251,7 @@ const ComplianceAlert: React.FC = () => {
               <span>All Alerts ({alertsList.length})</span>
             </button>
 
-            <button 
+            <button
               className={`alerts-tab-btn ${activeTab === 'Open Alerts' ? 'active' : ''}`}
               onClick={() => setActiveTab('Open Alerts')}
             >
@@ -212,7 +259,7 @@ const ComplianceAlert: React.FC = () => {
               <span>Open Alerts ({alertsList.filter(a => a.status === 'Open').length})</span>
             </button>
 
-            <button 
+            <button
               className={`alerts-tab-btn ${activeTab === 'In Progress' ? 'active' : ''}`}
               onClick={() => setActiveTab('In Progress')}
             >
@@ -220,7 +267,7 @@ const ComplianceAlert: React.FC = () => {
               <span>In Progress ({alertsList.filter(a => a.status === 'In Progress' || a.status === 'Investigating').length})</span>
             </button>
 
-            <button 
+            <button
               className={`alerts-tab-btn ${activeTab === 'Resolved' ? 'active' : ''}`}
               onClick={() => setActiveTab('Resolved')}
             >
@@ -228,7 +275,7 @@ const ComplianceAlert: React.FC = () => {
               <span>Resolved ({alertsList.filter(a => a.status === 'Resolved').length})</span>
             </button>
 
-            <button 
+            <button
               className={`alerts-tab-btn ${activeTab === 'Dismissed' ? 'active' : ''}`}
               onClick={() => setActiveTab('Dismissed')}
             >
@@ -239,21 +286,25 @@ const ComplianceAlert: React.FC = () => {
         </div>
 
         {/* Box 2: Filter Toolbar (Separate Box - Strictly One Straight Line) */}
-        <div 
+        <div
           className="alerts-filters-box"
           style={{
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
             gap: '8px',
-            flexWrap: 'nowrap',
+            flexWrap: 'wrap',
             width: '100%',
-            overflowX: 'auto',
-            whiteSpace: 'nowrap',
+            overflow: 'visible',
+            overflowX: 'visible',
+            overflowY: 'visible',
+            position: 'relative',
+            zIndex: 20,
+            overflow: 'visible',
             boxSizing: 'border-box'
           }}
         >
-          <div 
+          <div
             className="alerts-search-box"
             style={{ flex: '1 1 200px', minWidth: '180px', maxWidth: '320px', flexShrink: 0 }}
           >
@@ -266,42 +317,31 @@ const ComplianceAlert: React.FC = () => {
             />
           </div>
 
-          <select 
+          <select
             className="alerts-filter-select"
             style={{ flexShrink: 0 }}
             value={entityFilter}
-            onChange={(e) => setEntityFilter(e.target.value)}
+            onChange={(e) => { setEntityFilter(e.target.value); setCurrentPage(1); }}
           >
             <option value="All Entities">All Entities</option>
-            <option value="Atirath Traders">Atirath Traders</option>
-            <option value="Farm Vantara">Farm Vantara</option>
-            <option value="Atirath Holdings">Atirath Holdings</option>
-            <option value="Atirath Technologies">Atirath Technologies</option>
-            <option value="Sunrise Ventures">Sunrise Ventures</option>
-            <option value="Green Future Fund">Green Future Fund</option>
-            <option value="Others">Others</option>
+            {Array.from(new Set([...entityOptions, ...alertsList.map(a => a.entity).filter(Boolean)])).map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
           </select>
 
-          <select 
+          <select
             className="alerts-filter-select"
             style={{ flexShrink: 0 }}
             value={alertTypeFilter}
             onChange={(e) => setAlertTypeFilter(e.target.value)}
           >
             <option value="All Alert Types">All Alert Types</option>
-            <option value="Large Share Transfer">Large Share Transfer</option>
-            <option value="Investor KYC Expiry">Investor KYC Expiry</option>
-            <option value="Restricted User Activity">Restricted User Activity</option>
-            <option value="Suspicious Transaction">Suspicious Transaction</option>
-            <option value="Document Missing">Document Missing</option>
-            <option value="PEP Match Found">PEP Match Found</option>
-            <option value="Repeated Failed Login">Repeated Failed Login</option>
-            <option value="Sanctions Screening">Sanctions Screening</option>
-            <option value="Unusual Dividend Activity">Unusual Dividend Activity</option>
-            <option value="Beneficial Owner Change">Beneficial Owner Change</option>
+            {Array.from(new Set(alertsList.map((a: any) => a.alertType || a.type).filter(Boolean))).map((t: any) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
           </select>
 
-          <select 
+          <select
             className="alerts-filter-select"
             style={{ flexShrink: 0 }}
             value={riskFilter}
@@ -313,7 +353,7 @@ const ComplianceAlert: React.FC = () => {
             <option value="Low">Low</option>
           </select>
 
-          <select 
+          <select
             className="alerts-filter-select"
             style={{ flexShrink: 0 }}
             value={statusFilter}
@@ -326,26 +366,6 @@ const ComplianceAlert: React.FC = () => {
             <option value="Resolved">Resolved</option>
             <option value="Dismissed">Dismissed</option>
           </select>
-
-          <div className="alerts-filter-date-wrapper" style={{ flexShrink: 0, position: 'relative' }}>
-            <button 
-              className={`alerts-filter-btn ${showDatePicker ? 'active' : ''}`}
-              onClick={() => setShowDatePicker(prev => !prev)}
-              title="Select Date Range"
-            >
-              <Calendar size={13} color="#64748b" />
-              <span>Date Range</span>
-            </button>
-
-            {showDatePicker && (
-              <div className="alerts-date-popup">
-                <div className="alerts-date-preset" onClick={() => setShowDatePicker(false)}>Last 7 Days</div>
-                <div className="alerts-date-preset" onClick={() => setShowDatePicker(false)}>Last 30 Days</div>
-                <div className="alerts-date-preset" onClick={() => setShowDatePicker(false)}>This Month</div>
-                <div className="alerts-date-preset" onClick={() => setShowDatePicker(false)}>Default (Apr - Sep 2026)</div>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Main Split: Left Column (Table) & Right Column (Details) */}
@@ -357,7 +377,6 @@ const ComplianceAlert: React.FC = () => {
                 <table className="alerts-table">
                   <thead>
                     <tr>
-                      <th className="alerts-index-col">#</th>
                       <th>Alert ID</th>
                       <th>Date & Time</th>
                       <th>Entity</th>
@@ -369,100 +388,116 @@ const ComplianceAlert: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredData.length === 0 ? (
+                    {paginatedData.length === 0 ? (
                       <tr>
                         <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
                           No alerts found
                         </td>
                       </tr>
                     ) : (
-                      filteredData.map((row) => {
-                      const isSelected = row.id === selectedAlertId;
+                      paginatedData.map((row) => {
+                        const isSelected = row.id === selectedAlertId;
 
-                      let riskClass = 'risk-low';
-                      if (row.riskLevel === 'High') riskClass = 'risk-high';
-                      else if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
+                        let riskClass = 'risk-low';
+                        if (row.riskLevel === 'High') riskClass = 'risk-high';
+                        else if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
 
-                      let statusClass = 'status-open';
-                      if (row.status === 'In Progress') statusClass = 'status-progress';
-                      else if (row.status === 'Investigating') statusClass = 'status-investigating';
-                      else if (row.status === 'Resolved') statusClass = 'status-resolved';
-                      else if (row.status === 'Dismissed') statusClass = 'status-dismissed';
+                        let statusClass = 'status-open';
+                        if (row.status === 'In Progress') statusClass = 'status-progress';
+                        else if (row.status === 'Investigating') statusClass = 'status-investigating';
+                        else if (row.status === 'Resolved') statusClass = 'status-resolved';
+                        else if (row.status === 'Dismissed') statusClass = 'status-dismissed';
 
-                      return (
-                        <tr 
-                          key={row.id}
-                          className={`alerts-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedAlertId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td className="alerts-index-col">{row.id}</td>
-                          <td 
-                            className="alerts-id-cell clickable"
-                            title="Click Alert ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`alerts-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedAlertId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.alertId}
-                          </td>
-                          <td className="alerts-datetime-cell">{row.dateTime}</td>
-                          <td className="alerts-entity-cell">{row.entity}</td>
-                          <td className="alerts-type-cell">{row.alertType}</td>
-                          <td>
-                            <span className={`alert-badge ${riskClass}`}>
-                              {row.riskLevel}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`alert-badge ${statusClass}`}>
-                              {row.status}
-                            </span>
-                          </td>
-                          <td className="alerts-desc-cell" title={row.description}>
-                            {row.description}
-                          </td>
-                          <td>
-                            <button 
-                              className="alerts-action-eye-btn" 
-                              title="View Details"
+                            <td
+                              className="alerts-id-cell clickable"
+                              title="Click Alert ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedAlertId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.alertId}
+                            </td>
+                            <td className="alerts-datetime-cell">{row.dateTime}</td>
+                            <td className="alerts-entity-cell">{row.entity}</td>
+                            <td className="alerts-type-cell">{row.alertType}</td>
+                            <td>
+                              <span className={`alert-badge ${riskClass}`}>
+                                {row.riskLevel}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`alert-badge ${statusClass}`}>
+                                {row.status}
+                              </span>
+                            </td>
+                            <td className="alerts-desc-cell" title={row.description}>
+                              {row.description}
+                            </td>
+                            <td>
+                              <button
+                                className="alerts-action-eye-btn"
+                                title="View Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedAlertId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="alerts-pagination-footer">
-                <span className="alerts-pagination-info">Showing {filteredData.length === 0 ? 0 : 1} to {filteredData.length} of {alertsList.length} alerts</span>
+                <span className="alerts-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (safePage - 1) * pageSize + 1} to {Math.min(safePage * pageSize, filteredData.length)} of {filteredData.length} alerts
+                </span>
                 <div className="alerts-pagination-controls">
                   <div className="alerts-page-numbers">
-                    <button className="alerts-page-btn disabled">&lt;</button>
-                    <button className="alerts-page-btn active">1</button>
-                    <button className="alerts-page-btn">2</button>
-                    <button className="alerts-page-btn">3</button>
-                    <button className="alerts-page-btn">4</button>
-                    <button className="alerts-page-btn">&gt;</button>
+                    <button
+                      className={`alerts-page-btn ${safePage <= 1 ? 'disabled' : ''}`}
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`alerts-page-btn ${safePage === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`alerts-page-btn ${safePage >= totalPages ? 'disabled' : ''}`}
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="alerts-page-size-select" defaultValue="10 / page">
-                    <option value="10 / page">10 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="alerts-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
@@ -475,8 +510,8 @@ const ComplianceAlert: React.FC = () => {
               {/* Header */}
               <div className="alert-details-header">
                 <h2>Alert Details</h2>
-                <button 
-                  className="alert-close-btn" 
+                <button
+                  className="alert-close-btn"
                   onClick={() => setShowRightPanel(false)}
                   title="Close"
                 >
@@ -496,12 +531,11 @@ const ComplianceAlert: React.FC = () => {
                       <div className="alert-profile-type">{selectedAlert.alertType}</div>
                       <div className="alert-profile-date">{selectedAlert.dateTime}</div>
                     </div>
-                    <span className={`alert-badge ${
-                      selectedAlert.status === 'Open' ? 'status-open' :
-                      selectedAlert.status === 'In Progress' ? 'status-progress' :
-                      selectedAlert.status === 'Investigating' ? 'status-investigating' :
-                      selectedAlert.status === 'Resolved' ? 'status-resolved' : 'status-dismissed'
-                    }`}>
+                    <span className={`alert-badge ${selectedAlert.status === 'Open' ? 'status-open' :
+                        selectedAlert.status === 'In Progress' ? 'status-progress' :
+                          selectedAlert.status === 'Investigating' ? 'status-investigating' :
+                            selectedAlert.status === 'Resolved' ? 'status-resolved' : 'status-dismissed'
+                      }`}>
                       {selectedAlert.status}
                     </span>
                   </div>
@@ -542,10 +576,9 @@ const ComplianceAlert: React.FC = () => {
                       <div className="alert-info-row">
                         <span className="alert-info-label">Risk Level</span>
                         <span className="alert-info-val">
-                          <span className={`alert-badge ${
-                            selectedAlert.riskLevel === 'High' ? 'risk-high' :
-                            selectedAlert.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
-                          }`}>
+                          <span className={`alert-badge ${selectedAlert.riskLevel === 'High' ? 'risk-high' :
+                              selectedAlert.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
+                            }`}>
                             {selectedAlert.riskLevel}
                           </span>
                         </span>
@@ -553,12 +586,11 @@ const ComplianceAlert: React.FC = () => {
                       <div className="alert-info-row">
                         <span className="alert-info-label">Status</span>
                         <span className="alert-info-val">
-                          <span className={`alert-badge ${
-                            selectedAlert.status === 'Open' ? 'status-open' :
-                            selectedAlert.status === 'In Progress' ? 'status-progress' :
-                            selectedAlert.status === 'Investigating' ? 'status-investigating' :
-                            selectedAlert.status === 'Resolved' ? 'status-resolved' : 'status-dismissed'
-                          }`}>
+                          <span className={`alert-badge ${selectedAlert.status === 'Open' ? 'status-open' :
+                              selectedAlert.status === 'In Progress' ? 'status-progress' :
+                                selectedAlert.status === 'Investigating' ? 'status-investigating' :
+                                  selectedAlert.status === 'Resolved' ? 'status-resolved' : 'status-dismissed'
+                            }`}>
                             {selectedAlert.status}
                           </span>
                         </span>
@@ -651,7 +683,7 @@ const ComplianceAlert: React.FC = () => {
                   <Search size={12} />
                   <span>Investigate</span>
                 </button>
-                <button 
+                <button
                   className="alert-btn-note"
                   onClick={() => navigate('/transaction-monitoring')}
                 >
@@ -669,6 +701,162 @@ const ComplianceAlert: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Create Alert Modal */}
+      {showCreateModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '460px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Create Compliance Alert</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Flag a risk event, policy breach, or suspicious activity</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCreateModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newAlertForm.entity || !newAlertForm.alertType.trim() || !newAlertForm.description.trim()) {
+                  return;
+                }
+                const created: ComplianceAlertItem = {
+                  id: alertsList.length + 1,
+                  alertId: `ALT-2026-${String(alertsList.length + 1).padStart(4, '0')}`,
+                  dateTime: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                  entity: newAlertForm.entity,
+                  alertType: newAlertForm.alertType.trim(),
+                  riskLevel: newAlertForm.riskLevel,
+                  status: 'Open',
+                  description: newAlertForm.description.trim()
+                };
+                setAlertsList(prev => [created, ...prev]);
+                setActiveTab('All Alerts');
+                setNewAlertForm({ entity: '', alertType: '', riskLevel: 'High', description: '' });
+                setShowCreateModal(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity *</label>
+                <select
+                  required
+                  value={newAlertForm.entity}
+                  onChange={(e) => setNewAlertForm({ ...newAlertForm, entity: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="">Select Subsidiary</option>
+                  {entityOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Alert Type *</label>
+                <input
+                  type="text"
+                  required
+                  value={newAlertForm.alertType}
+                  onChange={(e) => setNewAlertForm({ ...newAlertForm, alertType: e.target.value })}
+                  placeholder="e.g. Suspicious Transaction"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Risk Level *</label>
+                <select
+                  required
+                  value={newAlertForm.riskLevel}
+                  onChange={(e) => setNewAlertForm({ ...newAlertForm, riskLevel: e.target.value as 'High' | 'Medium' | 'Low' })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Description *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newAlertForm.description}
+                  onChange={(e) => setNewAlertForm({ ...newAlertForm, description: e.target.value })}
+                  placeholder="Enter alert description..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Create Alert
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

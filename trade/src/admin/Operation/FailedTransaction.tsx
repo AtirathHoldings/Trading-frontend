@@ -5,18 +5,23 @@ import {
   ChevronLeft,
   ChevronRight,
   Calendar,
+  Filter,
   MoreVertical,
   AlertTriangle,
   TrendingUp,
+  TrendingDown,
   RotateCw,
   X,
   Layers,
   Landmark,
   ArrowLeftRight,
   CreditCard,
+  FileText,
+  Clock,
   AlertCircle,
   RefreshCw,
   Ban,
+  ShieldAlert,
   ArrowRightLeft,
   ArrowUpRight,
   PieChart
@@ -26,60 +31,16 @@ import { adminOperationsApi } from '../adminApi';
 import '../../adminstyle/operationstyle/FailedTransaction.css';
 
 interface FailedTxItem {
-  id: number | string;
+  id: number;
   transactionId: string;
-  type: 'Trade' | 'Transfer' | 'Settlement' | 'Payment' | '';
+  type: 'Trade' | 'Transfer' | 'Settlement' | 'Payment';
   company: string;
   investor: string;
   amount: string;
-  amountNum: number;
   failureReason: string;
   failedOn: string;
-  retryStatus: string; // 'Not Retried' | 'In Progress' | 'Retrying' | 'Failed' | 'Resolved' ...
-  resolved: boolean;
-  resolutionHours: number | null;
-  shareClass: string;
-  shares: string;
-  pricePerShare: string;
-  orderDate: string;
-  executionDate: string;
-  errorCode: string;
-  errorMessage: string;
-  failedAt: string;
-  autoRetry: string;
-  nextRetryOn: string;
-  retryCount: string;
+  retryStatus: 'Not Retried' | 'In Progress' | 'Retrying' | 'Failed';
 }
-
-// ---------- helpers ----------
-const toNum = (v: any): number => {
-  if (typeof v === 'number') return v;
-  const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, ''));
-  return isNaN(n) ? 0 : n;
-};
-
-const fmt = (v: any): string => {
-  if (v === undefined || v === null || v === '') return '-';
-  if (typeof v === 'number') return v.toLocaleString('en-IN');
-  return String(v);
-};
-
-const smoothPath = (pts: { x: number; y: number }[]): string =>
-  pts
-    .map((p, i) =>
-      i === 0
-        ? `M ${p.x} ${p.y}`
-        : `C ${(pts[i - 1].x + p.x) / 2} ${pts[i - 1].y}, ${(pts[i - 1].x + p.x) / 2} ${p.y}, ${p.x} ${p.y}`
-    )
-    .join(' ');
-
-const formatValue = (v: number): string => {
-  if (v >= 1e7) return `₹ ${(v / 1e7).toFixed(2)} Cr`;
-  if (v >= 1e5) return `₹ ${(v / 1e5).toFixed(1)} L`;
-  return `₹ ${v.toLocaleString('en-IN')}`;
-};
-
-const RESOLVED_WORDS = ['resolved', 'recovered', 'success', 'completed'];
 
 const FailedTransaction: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'trades' | 'transfers' | 'settlements' | 'payments'>('all');
@@ -90,40 +51,127 @@ const FailedTransaction: React.FC = () => {
   const [activeHoverPoint, setActiveHoverPoint] = useState<number | null>(null);
   const [showFailedLine, setShowFailedLine] = useState<boolean>(true);
   const [showResolvedLine, setShowResolvedLine] = useState<boolean>(true);
-  const [dateRange] = useState('');
 
+  // 6-Month Trend Data with calculated metrics
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [selectedCompany, setSelectedCompany] = useState<string>('All Companies');
+  const [detailTab, setDetailTab] = useState<'details' | 'logs' | 'documents' | 'related'>('details');
+  const [showCompanyMenu, setShowCompanyMenu] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filterCompany, setFilterCompany] = useState<string>('All Companies');
+  const [filterType, setFilterType] = useState<string>('All Transaction Types');
+  const [filterReason, setFilterReason] = useState<string>('All Failure Reasons');
+  const [filterDate, setFilterDate] = useState<string>('');
   // Main failed transactions state
   const [failedListState, setFailedListState] = useState<FailedTxItem[]>([]);
+
+  const monthlyTrendData = useMemo(() => {
+    const now = new Date();
+    const monthCount = trendTimeframe === '1y' ? 12 : trendTimeframe === 'ytd' ? now.getMonth() + 1 : 6;
+    const buckets = Array.from({ length: monthCount }, (_, idx) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (monthCount - 1 - idx), 1);
+      const x = monthCount === 1 ? 410 : Math.round(75 + (idx / (monthCount - 1)) * 670);
+      return {
+        key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+        month: d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        failed: 0,
+        resolved: 0,
+        totalVal: 0,
+        reasons: {} as Record<string, number>,
+        x,
+      };
+    });
+
+    failedListState.forEach((f: any) => {
+      const rawDate = f.dateTime || f.createdAt || f.date;
+      const d = rawDate ? new Date(rawDate) : now;
+      const key = !Number.isNaN(d.getTime())
+        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+        : buckets[5].key;
+      const b = buckets.find((m) => m.key === key) || buckets[5];
+      b.failed += 1;
+      const st = String(f.status || '').toLowerCase();
+      if (st.includes('resolv') || st.includes('recover') || st.includes('retried')) b.resolved += 1;
+      const amt = parseFloat(String(f.amount || 0).replace(/[^0-9.]/g, '')) || 0;
+      b.totalVal += amt;
+      const r = f.reason || 'Other';
+      b.reasons[r] = (b.reasons[r] || 0) + 1;
+    });
+
+    const maxCount = Math.max(5, ...buckets.map((b) => Math.max(b.failed, b.resolved)));
+    return buckets.map((b) => {
+      const topReason = Object.entries(b.reasons).sort((a, c) => c[1] - a[1])[0]?.[0] || '-';
+      const rate = b.failed > 0 ? `${((b.resolved / b.failed) * 100).toFixed(1)}%` : '0.0%';
+      const valStr = b.totalVal >= 10000000
+        ? `₹ ${(b.totalVal / 10000000).toFixed(2)} Cr`
+        : `₹ ${(b.totalVal / 100000).toFixed(1)} L`;
+      return {
+        month: b.month,
+        failed: b.failed,
+        resolved: b.resolved,
+        value: valStr,
+        rate,
+        topReason,
+        x: b.x,
+        yFailed: Math.round(160 - (b.failed / maxCount) * 100),
+        yResolved: Math.round(160 - (b.resolved / maxCount) * 100),
+      };
+    });
+  }, [failedListState, trendTimeframe]);
+
+  const normalizeFailType = (raw?: string): 'Trade' | 'Settlement' | 'Transfer' | 'Payment' => {
+    const s = String(raw || '').toUpperCase();
+    if (s.includes('SETTLE')) return 'Settlement';
+    if (s.includes('TRANSFER')) return 'Transfer';
+    if (s.includes('PAY') || s.includes('ESCROW')) return 'Payment';
+    return 'Trade';
+  };
 
   // Top 5 KPI Metrics dynamically derived from failedListState
   const kpiMetrics = useMemo(() => [
     {
       title: 'Total Failed Transactions',
       val: failedListState.length.toString(),
+      trend: '+0%',
+      isPositive: false,
+      compare: 'vs last quarter',
       icon: <X size={18} strokeWidth={2.4} />,
       colorClass: 'red'
     },
     {
       title: 'Failed Trades',
-      val: failedListState.filter(f => f.type === 'Trade').length.toString(),
+      val: failedListState.filter(f => normalizeFailType(f.type) === 'Trade').length.toString(),
+      trend: '+0%',
+      isPositive: false,
+      compare: 'vs last quarter',
       icon: <AlertTriangle size={18} strokeWidth={2.4} />,
       colorClass: 'amber'
     },
     {
       title: 'Failed Transfers',
-      val: failedListState.filter(f => f.type === 'Transfer').length.toString(),
+      val: failedListState.filter(f => normalizeFailType(f.type) === 'Transfer').length.toString(),
+      trend: '+0%',
+      isPositive: false,
+      compare: 'vs last quarter',
       icon: <ArrowRightLeft size={18} strokeWidth={2.4} />,
       colorClass: 'orange'
     },
     {
       title: 'Failed Settlements',
-      val: failedListState.filter(f => f.type === 'Settlement').length.toString(),
+      val: failedListState.filter(f => normalizeFailType(f.type) === 'Settlement').length.toString(),
+      trend: '+0%',
+      isPositive: false,
+      compare: 'vs last quarter',
       icon: <Landmark size={18} strokeWidth={2.4} />,
       colorClass: 'green'
     },
     {
       title: 'Failed Payments',
-      val: failedListState.filter(f => f.type === 'Payment').length.toString(),
+      val: failedListState.filter(f => normalizeFailType(f.type) === 'Payment').length.toString(),
+      trend: '+0%',
+      isPositive: false,
+      compare: 'vs last quarter',
       icon: <CreditCard size={18} strokeWidth={2.4} />,
       colorClass: 'rose'
     }
@@ -145,14 +193,7 @@ const FailedTransaction: React.FC = () => {
       const pct = ((count / total) * 100).toFixed(1) + '%';
       return { label: t, count, pct, color: colors[t].color, bg: colors[t].bg };
     });
-  }, [failedListState]);
-
-  const tradeSettlementPct = useMemo(() => {
-    const total = failedListState.length;
-    if (!total) return null;
-    const n = failedListState.filter(i => i.type === 'Trade' || i.type === 'Settlement').length;
-    return ((n / total) * 100).toFixed(1);
-  }, [failedListState]);
+  }, [failedListState, trendTimeframe]);
 
   // Root cause breakdown dynamically derived
   const failureReasons = useMemo(() => {
@@ -168,92 +209,10 @@ const FailedTransaction: React.FC = () => {
         reason,
         count,
         pct: pctVal.toFixed(1) + '%',
-        pctVal,
         widthPct: Math.round(pctVal)
       };
     }).sort((a, b) => b.count - a.count);
-  }, [failedListState]);
-
-  // Monthly trend computed from live data
-  const allMonths = useMemo(() => {
-    const map = new Map<string, {
-      key: string; label: string; ts: number; year: number;
-      failed: number; resolved: number; valueNum: number; savedNum: number; reasons: Record<string, number>;
-    }>();
-    failedListState.forEach(item => {
-      const d = new Date(item.failedOn);
-      if (isNaN(d.getTime())) return;
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          label: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
-          ts: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
-          year: d.getFullYear(),
-          failed: 0, resolved: 0, valueNum: 0, savedNum: 0, reasons: {}
-        });
-      }
-      const m = map.get(key)!;
-      m.failed += 1;
-      m.valueNum += item.amountNum;
-      m.reasons[item.failureReason] = (m.reasons[item.failureReason] || 0) + 1;
-      if (item.resolved) {
-        m.resolved += 1;
-        m.savedNum += item.amountNum;
-      }
-    });
-    return Array.from(map.values()).sort((a, b) => a.ts - b.ts);
-  }, [failedListState]);
-
-  const visibleMonths = useMemo(() => {
-    if (trendTimeframe === '6m') return allMonths.slice(-6);
-    if (trendTimeframe === '1y') return allMonths.slice(-12);
-    if (allMonths.length === 0) return [];
-    const lastYear = allMonths[allMonths.length - 1].year;
-    return allMonths.filter(m => m.year === lastYear);
-  }, [allMonths, trendTimeframe]);
-
-  const nMonths = visibleMonths.length;
-  const maxFailed = visibleMonths.reduce((mx, m) => Math.max(mx, m.failed, m.resolved), 0);
-  const axisMax = Math.max(4, Math.ceil(maxFailed / 4) * 4);
-
-  const monthlyTrendData = visibleMonths.map((m, i) => {
-    const topReason = Object.entries(m.reasons).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
-    return {
-      month: m.label,
-      failed: m.failed,
-      resolved: m.resolved,
-      value: formatValue(m.valueNum),
-      rate: m.failed ? `${((m.resolved / m.failed) * 100).toFixed(1)}%` : '0%',
-      topReason,
-      x: nMonths > 1 ? 75 + i * (670 / (nMonths - 1)) : 410,
-      yFailed: 165 - (m.failed / axisMax) * 140,
-      yResolved: 165 - (m.resolved / axisMax) * 140
-    };
-  });
-
-  const failedPts = monthlyTrendData.map(d => ({ x: d.x, y: d.yFailed }));
-  const resolvedPts = monthlyTrendData.map(d => ({ x: d.x, y: d.yResolved }));
-
-  // Period summary
-  const periodFailed = visibleMonths.reduce((s, m) => s + m.failed, 0);
-  const periodResolved = visibleMonths.reduce((s, m) => s + m.resolved, 0);
-  const periodValue = visibleMonths.reduce((s, m) => s + m.valueNum, 0);
-  const periodSaved = visibleMonths.reduce((s, m) => s + m.savedNum, 0);
-  const periodReasonCount = new Set(visibleMonths.flatMap(m => Object.keys(m.reasons))).size;
-  const recoveryRate = periodFailed ? ((periodResolved / periodFailed) * 100).toFixed(1) : null;
-  const companyCount = new Set(failedListState.map(i => i.company).filter(c => c && c !== '-')).size;
-  const monthChange =
-    nMonths >= 2 && visibleMonths[nMonths - 2].failed > 0
-      ? ((visibleMonths[nMonths - 1].failed - visibleMonths[nMonths - 2].failed) / visibleMonths[nMonths - 2].failed) * 100
-      : null;
-  const hoursList = failedListState.map(i => i.resolutionHours).filter((h): h is number => h !== null);
-  const avgResolution = hoursList.length ? (hoursList.reduce((s, h) => s + h, 0) / hoursList.length).toFixed(1) : null;
-  const avgPerMonth = nMonths ? periodFailed / nMonths : 0;
-  const peakMonth = monthlyTrendData.reduce<(typeof monthlyTrendData)[number] | null>(
-    (b, d) => (!b || d.failed > b.failed ? d : b),
-    null
-  );
+  }, [failedListState, trendTimeframe]);
 
   useEffect(() => {
     let isMounted = true;
@@ -265,37 +224,17 @@ const FailedTransaction: React.FC = () => {
           : (Array.isArray(data) ? data : []));
       if (isMounted) {
         if (items.length > 0) {
-          const mapped = items.map((t: any, idx: number) => {
-            const id = t.id ?? t.number ?? idx + 1;
-            const retry = String(t.retryStatus || '');
-            return {
-              id,
-              transactionId: t.transactionId || String(id),
-              type: t.type || '',
-              company: t.company || '',
-              investor: t.investor || '',
-              amount: typeof t.amount === 'number' ? t.amount.toLocaleString('en-IN') : (t.amount || '-'),
-              amountNum: toNum(t.amount),
-              failureReason: t.failureReason || '-',
-              failedOn: t.failedOn || '',
-              retryStatus: retry,
-              resolved: t.resolved === true || RESOLVED_WORDS.includes(retry.toLowerCase()),
-              resolutionHours: typeof t.resolutionHours === 'number' ? t.resolutionHours : null,
-              shareClass: t.shareClass || '-',
-              shares: fmt(t.shares ?? t.noOfShares),
-              pricePerShare: fmt(t.pricePerShare),
-              orderDate: t.orderDate || '-',
-              executionDate: t.executionDate || '-',
-              errorCode: t.errorCode || '-',
-              errorMessage: t.errorMessage || '-',
-              failedAt: t.failedAt || t.failedOn || '-',
-              autoRetry: t.autoRetry === true ? 'Enabled' : t.autoRetry === false ? 'Disabled' : (t.autoRetry || '-'),
-              nextRetryOn: t.nextRetryOn || '-',
-              retryCount: t.retryCount !== undefined && t.retryCount !== null
-                ? `${t.retryCount}${t.maxRetries !== undefined ? ` / ${t.maxRetries}` : ''}`
-                : '-'
-            } as FailedTxItem;
-          });
+          const mapped = items.map((t: any, idx: number) => ({
+            id: t.id || t.number || idx + 1,
+            transactionId: t.transactionId || `FT-2026-${String(idx + 1).padStart(3, '0')}`,
+            type: t.type || 'Trade',
+            company: t.company || '',
+            investor: t.investor || '',
+            amount: typeof t.amount === 'number' ? t.amount.toLocaleString('en-IN') : (t.amount || '0'),
+            failureReason: t.failureReason || 'Processing error',
+            failedOn: t.failedOn || '',
+            retryStatus: t.retryStatus || 'Not Retried'
+          }));
           setFailedListState(mapped);
         } else {
           setFailedListState([]);
@@ -327,7 +266,7 @@ const FailedTransaction: React.FC = () => {
     setSelectedTxId('');
   };
 
-  const renderRetryBadge = (status: string) => {
+  const renderRetryBadge = (status: FailedTxItem['retryStatus']) => {
     switch (status) {
       case 'Not Retried':
         return <span className="ft-retry-pill not-retried">Not Retried</span>;
@@ -337,26 +276,17 @@ const FailedTransaction: React.FC = () => {
         return <span className="ft-retry-pill retrying">Retrying</span>;
       case 'Failed':
         return <span className="ft-retry-pill failed">Failed</span>;
-      case '':
-        return <>-</>;
-      default:
-        return <span className="ft-retry-pill">{status}</span>;
     }
   };
 
   const renderTypeColor = (type: FailedTxItem['type']) => {
     switch (type) {
       case 'Trade': return '#ef4444';
-      default: return '#2563eb';
+      case 'Transfer': return '#2563eb';
+      case 'Settlement': return '#2563eb';
+      case 'Payment': return '#2563eb';
     }
   };
-
-  const topReasonsInsight = (() => {
-    if (failureReasons.length === 0) return null;
-    const [a, b] = failureReasons;
-    const sum = (a?.pctVal || 0) + (b?.pctVal || 0);
-    return { a, b, sum };
-  })();
 
   return (
     <div className="failed-transactions-screen-wrapper">
@@ -371,16 +301,24 @@ const FailedTransaction: React.FC = () => {
             <p>View and manage failed trades, transfers, settlements and payment transactions.</p>
           </div>
 
-          <div className="ft-title-controls">
-            <button className="ft-company-picker-btn">
-              <span>All Companies</span>
+          <div className="ft-title-controls" style={{ position: 'relative' }}>
+            <button className="ft-company-picker-btn" onClick={() => setShowCompanyMenu(!showCompanyMenu)}>
+              <span>{selectedCompany}</span>
               <ChevronDown size={12} color="#64748b" />
             </button>
-            <div className="ft-date-range-badge">
-              <Calendar size={13} color="#2563eb" />
-              <span>{dateRange || 'Select Date Range'}</span>
-              <ChevronDown size={12} color="#64748b" />
-            </div>
+            {showCompanyMenu && (
+              <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: '6px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', minWidth: '180px', zIndex: 50, overflow: 'hidden' }}>
+                {['All Companies', ...Array.from(new Set(failedListState.map((s) => s.company).filter(Boolean)))].map((c) => (
+                  <div
+                    key={c}
+                    onClick={() => { setSelectedCompany(c); setShowCompanyMenu(false); setCurrentPage(1); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', fontWeight: selectedCompany === c ? 700 : 500, color: selectedCompany === c ? '#2563eb' : '#334155', backgroundColor: selectedCompany === c ? '#eff6ff' : '#ffffff', cursor: 'pointer' }}
+                  >
+                    {c}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -397,314 +335,15 @@ const FailedTransaction: React.FC = () => {
                   <span className="ft-metric-val">{kpi.val}</span>
                 </div>
               </div>
+
+              <div className="ft-metric-bottom-trend negative">
+                <TrendingUp size={11} strokeWidth={2.5} />
+                <span>{kpi.trend}</span>
+                <span className="comp-txt">{kpi.compare}</span>
+              </div>
             </div>
           ))}
         </div>
-
-        {/* 4. SPLIT LAYOUT: Main Table + Right Details Drawer */}
-        <div className="ft-split-layout">
-          {/* LEFT CONTENT */}
-          <div className="ft-left-container">
-            {/* Horizontal Tabs Bar */}
-            <div className="ft-tabs-bar">
-              <button
-                className={`ft-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-                onClick={() => setActiveTab('all')}
-              >
-                <Layers size={13} />
-                <span>All Failed Transactions</span>
-              </button>
-              <button
-                className={`ft-tab-btn ${activeTab === 'trades' ? 'active' : ''}`}
-                onClick={() => setActiveTab('trades')}
-              >
-                <ArrowLeftRight size={13} />
-                <span>Trades</span>
-              </button>
-              <button
-                className={`ft-tab-btn ${activeTab === 'transfers' ? 'active' : ''}`}
-                onClick={() => setActiveTab('transfers')}
-              >
-                <ArrowRightLeft size={13} />
-                <span>Transfers</span>
-              </button>
-              <button
-                className={`ft-tab-btn ${activeTab === 'settlements' ? 'active' : ''}`}
-                onClick={() => setActiveTab('settlements')}
-              >
-                <Landmark size={13} />
-                <span>Settlements</span>
-              </button>
-              <button
-                className={`ft-tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
-                onClick={() => setActiveTab('payments')}
-              >
-                <CreditCard size={13} />
-                <span>Payments</span>
-              </button>
-            </div>
-
-            {/* Filter Toolbar */}
-            <div className="ft-filter-toolbar">
-              <div className="ft-search-input-box">
-                <Search size={12} color="#94a3b8" />
-                <input type="text" placeholder="Search by transaction ID, company, investor, reason..." />
-              </div>
-
-              <button className="ft-filter-dropdown-btn">
-                <span>All Companies</span>
-                <ChevronDown size={11} color="#64748b" />
-              </button>
-
-              <button className="ft-filter-dropdown-btn">
-                <span>All Transaction Types</span>
-                <ChevronDown size={11} color="#64748b" />
-              </button>
-
-              <button className="ft-filter-dropdown-btn">
-                <span>All Failure Reasons</span>
-                <ChevronDown size={11} color="#64748b" />
-              </button>
-
-              <button className="ft-filter-dropdown-btn">
-                <Calendar size={11} color="#2563eb" />
-                <span>Transaction Date</span>
-                <ChevronDown size={11} color="#64748b" />
-              </button>
-            </div>
-
-            {/* Main Data Table */}
-            <div className="ft-table-card">
-              <div className="ft-table-responsive-wrapper">
-                <table className="ft-exact-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Transaction ID</th>
-                      <th>Type</th>
-                      <th>Company</th>
-                      <th>Investor</th>
-                      <th>Amount (₹)</th>
-                      <th>Failure Reason</th>
-                      <th>Failed On</th>
-                      <th>Retry Status</th>
-                      <th style={{ textAlign: 'center' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {failedListState.length === 0 ? (
-                      <tr>
-                        <td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
-                          No failed transactions found
-                        </td>
-                      </tr>
-                    ) : (
-                      failedListState.map(item => (
-                        <tr
-                          key={item.id}
-                          className={isDetailsOpen && selectedTxId === item.transactionId ? 'selected-row' : ''}
-                          onClick={() => handleSelectRow(item.transactionId)}
-                        >
-                          <td>{item.id}</td>
-                          <td
-                            className="ft-code-col"
-                            style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSelectRow(item.transactionId);
-                            }}
-                          >
-                            {item.transactionId}
-                          </td>
-                          <td style={{ color: renderTypeColor(item.type), fontWeight: 500 }}>{item.type}</td>
-                          <td>{item.company}</td>
-                          <td>{item.investor}</td>
-                          <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
-                          <td>
-                            <span className="ft-reason-pill">{item.failureReason}</span>
-                          </td>
-                          <td>{item.failedOn}</td>
-                          <td>{renderRetryBadge(item.retryStatus)}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button
-                              className="ft-action-dots-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSelectRow(item.transactionId);
-                              }}
-                            >
-                              <MoreVertical size={13} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              <div className="ft-pagination-bar">
-                <span>Showing {failedListState.length === 0 ? 0 : 1} to {failedListState.length} of {failedListState.length} failed transactions</span>
-                <div className="ft-page-controls">
-                  <button className="ft-page-btn"><ChevronLeft size={11} /></button>
-                  <button className="ft-page-btn active">1</button>
-                  <button className="ft-page-btn"><ChevronRight size={11} /></button>
-                  <select className="ft-page-size-select">
-                    <option>10 / page</option>
-                    <option>20 / page</option>
-                    <option>50 / page</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom 2 Cards Row */}
-            <div className="ft-bottom-charts-row">
-              {/* Bottom Card 1: Failed Transactions by Type */}
-              <div className="ft-bottom-chart-card">
-                <div className="ft-chart-card-header">
-                  <div className="ft-chart-card-title-wrap">
-                    <div className="ft-chart-card-icon-badge" style={{ background: '#eff6ff', color: '#2563eb' }}>
-                      <PieChart size={14} />
-                    </div>
-                    <div>
-                      <h4 className="ft-chart-card-title">Failed Transactions by Type</h4>
-                      <p className="ft-chart-card-subtitle">Distribution across transaction categories</p>
-                    </div>
-                  </div>
-                  <span className="ft-chart-count-badge">{failedListState.length} Total</span>
-                </div>
-
-                <div className="ft-donut-layout">
-                  <div className="ft-donut-visual-box">
-                    <svg viewBox="0 0 120 120">
-                      <g transform="rotate(-90 60 60)">
-                        <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {failedListState.length === 0 ? (
-                          <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="11" />
-                        ) : (
-                          (() => {
-                            let offset = 0;
-                            const circumference = 276.5;
-                            return donutBreakdown.map((item, idx) => {
-                              const dash = (item.count / failedListState.length) * circumference;
-                              const currentOffset = offset;
-                              offset -= dash;
-                              return (
-                                <circle
-                                  key={idx}
-                                  cx="60" cy="60" r="44"
-                                  fill="none"
-                                  stroke={item.color}
-                                  strokeWidth="11"
-                                  strokeDasharray={`${dash} ${circumference}`}
-                                  strokeDashoffset={currentOffset}
-                                  className="ft-donut-slice"
-                                />
-                              );
-                            });
-                          })()
-                        )}
-                      </g>
-
-                      <text
-                        x="60"
-                        y="55"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize="21"
-                        fontWeight="800"
-                        fill="#0f172a"
-                      >
-                        {failedListState.length}
-                      </text>
-                      <text
-                        x="60"
-                        y="71"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize="8"
-                        fontWeight="700"
-                        fill="#64748b"
-                        letterSpacing="0.06em"
-                      >
-                        FAILED
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="ft-donut-legend-breakdown">
-                    {donutBreakdown.map((item, idx) => (
-                      <div key={idx} className="ft-breakdown-card-row">
-                        <div className="ft-breakdown-row-top">
-                          <div className="ft-breakdown-lbl">
-                            <span className="ft-breakdown-dot" style={{ backgroundColor: item.color }} />
-                            <span className="ft-breakdown-name">{item.label}</span>
-                          </div>
-                          <div className="ft-breakdown-stat-group">
-                            <span className="ft-breakdown-count-pill" style={{ color: item.color, backgroundColor: item.bg }}>
-                              {item.count}
-                            </span>
-                            <span className="ft-breakdown-pct">{item.pct}</span>
-                          </div>
-                        </div>
-                        <div className="ft-breakdown-track">
-                          <div
-                            className="ft-breakdown-fill"
-                            style={{ width: item.pct, backgroundColor: item.color }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Footer Insight Pill */}
-                <div className="ft-donut-footer-insight">
-                  <span className="ft-donut-insight-dot" />
-                  {tradeSettlementPct === null ? (
-                    <span>No failed transactions to analyse yet.</span>
-                  ) : (
-                    <span><strong>Trade & Settlement</strong> account for <strong>{tradeSettlementPct}%</strong> of all transaction failures.</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Bottom Card 2: Failure Reasons */}
-              <div className="ft-bottom-chart-card">
-                <div className="ft-chart-card-header">
-                  <div className="ft-chart-card-title-wrap">
-                    <div className="ft-chart-card-icon-badge" style={{ background: '#fef2f2', color: '#ef4444' }}>
-                      <AlertCircle size={14} />
-                    </div>
-                    <div>
-                      <h4 className="ft-chart-card-title">Failure Reasons</h4>
-                      <p className="ft-chart-card-subtitle">Root cause breakdown across {failedListState.length} failures</p>
-                    </div>
-                  </div>
-                  <span className="ft-chart-count-badge">{failureReasons.length} {failureReasons.length === 1 ? 'Reason' : 'Reasons'}</span>
-                </div>
-
-                <div className="ft-reasons-list">
-                  {failureReasons.map((item, idx) => (
-                    <div key={idx} className="ft-reason-bar-item">
-                      <span className="ft-reason-name" title={item.reason}>{item.reason}</span>
-                      <div className="ft-bar-track-wrap">
-                        <div
-                          className="ft-bar-fill"
-                          style={{ width: `${item.widthPct}%` }}
-                        />
-                      </div>
-                      <span className="ft-reason-stat">
-                        {item.count} ({item.pct})
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
 
           {/* RIGHT COLUMN: FAILED TRANSACTION DETAILS PANEL */}
           {isDetailsOpen && selectedItem && selectedItem.transactionId && (
@@ -730,7 +369,7 @@ const FailedTransaction: React.FC = () => {
                   <div>
                     <div className="ft-tx-id-title">{selectedItem.transactionId}</div>
                     <div className="ft-tx-type-subtitle">{selectedItem.type} Transaction</div>
-                    <div className="ft-created-time-text">Created on {selectedItem.failedOn}</div>
+                    <div className="ft-created-time-text">Created on {selectedItem.failedOn}, 11:20 AM</div>
                   </div>
                 </div>
                 <span className="ft-reason-pill" style={{ padding: '2px 8px', borderRadius: '4px' }}>Failed</span>
@@ -766,6 +405,8 @@ const FailedTransaction: React.FC = () => {
 
               {/* Scrollable / Flexible details content body */}
               <div className="ft-details-content-body">
+                {activeDetailsTab === 'details' && (
+                  <>
                 {/* Section 1: Transaction Information */}
                 <div className="ft-section-title-wrap">
                   <Layers size={12} color="#2563eb" />
@@ -792,15 +433,15 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Share Class</td>
-                      <td className="value-td">{selectedItem.shareClass}</td>
+                      <td className="value-td">Equity - A</td>
                     </tr>
                     <tr>
                       <td className="label-td">No. of Shares</td>
-                      <td className="value-td">{selectedItem.shares}</td>
+                      <td className="value-td">10,000</td>
                     </tr>
                     <tr>
                       <td className="label-td">Price per Share (₹)</td>
-                      <td className="value-td">{selectedItem.pricePerShare}</td>
+                      <td className="value-td">150</td>
                     </tr>
                     <tr>
                       <td className="label-td">Total Value (₹)</td>
@@ -808,11 +449,11 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Order Date</td>
-                      <td className="value-td">{selectedItem.orderDate !== '-' ? selectedItem.orderDate : selectedItem.failedOn}</td>
+                      <td className="value-td">{selectedItem.failedOn}, 11:20 AM</td>
                     </tr>
                     <tr>
                       <td className="label-td">Execution Date</td>
-                      <td className="value-td">{selectedItem.executionDate}</td>
+                      <td className="value-td">-</td>
                     </tr>
                     <tr>
                       <td className="label-td">Status</td>
@@ -837,15 +478,15 @@ const FailedTransaction: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Error Code</td>
-                      <td className="value-td">{selectedItem.errorCode}</td>
+                      <td className="value-td">ERR_001</td>
                     </tr>
                     <tr>
                       <td className="label-td">Error Message</td>
-                      <td className="value-td" style={{ color: '#64748b', fontSize: '11px' }}>{selectedItem.errorMessage}</td>
+                      <td className="value-td" style={{ color: '#64748b', fontSize: '11px' }}>Available balance is less than required amount.</td>
                     </tr>
                     <tr>
                       <td className="label-td">Failed On</td>
-                      <td className="value-td">{selectedItem.failedAt}</td>
+                      <td className="value-td">{selectedItem.failedOn}, 11:22 AM</td>
                     </tr>
                   </tbody>
                 </table>
@@ -867,34 +508,59 @@ const FailedTransaction: React.FC = () => {
                     <tr>
                       <td className="label-td">Auto Retry</td>
                       <td className="value-td">
-                        {selectedItem.autoRetry === '-' ? (
-                          '-'
-                        ) : (
-                          <span
-                            style={{
-                              color: selectedItem.autoRetry === 'Enabled' ? '#16a34a' : '#64748b',
-                              backgroundColor: selectedItem.autoRetry === 'Enabled' ? '#f0fdf4' : '#f1f5f9',
-                              padding: '2px 7px',
-                              borderRadius: '4px',
-                              fontSize: '10px',
-                              fontWeight: 600
-                            }}
-                          >
-                            {selectedItem.autoRetry}
-                          </span>
-                        )}
+                        <span style={{ color: '#16a34a', backgroundColor: '#f0fdf4', padding: '2px 7px', borderRadius: '4px', fontSize: '10px', fontWeight: 600 }}>Enabled</span>
                       </td>
                     </tr>
                     <tr>
                       <td className="label-td">Next Retry On</td>
-                      <td className="value-td">{selectedItem.nextRetryOn}</td>
+                      <td className="value-td">{selectedItem.failedOn}, 01:22 PM</td>
                     </tr>
                     <tr>
                       <td className="label-td">Retry Count</td>
-                      <td className="value-td">{selectedItem.retryCount}</td>
+                      <td className="value-td">0 / 3</td>
                     </tr>
                   </tbody>
                 </table>
+                  </>
+                )}
+
+                {activeDetailsTab === 'logs' && (
+                  <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ft-section-title-wrap">
+                      <Clock size={12} color="#2563eb" />
+                      <span>Failure Logs</span>
+                    </div>
+                    <div style={{ padding: '10px 12px', background: '#fef2f2', borderRadius: '8px', border: '1px solid #fecaca', fontSize: '12px' }}>
+                      <div style={{ fontWeight: 600, color: '#991b1b' }}>{selectedItem.transactionId} — {selectedItem.failureReason}</div>
+                      <div style={{ color: '#64748b', marginTop: '2px' }}>Failed On: {selectedItem.failedOn}</div>
+                    </div>
+                  </div>
+                )}
+
+                {activeDetailsTab === 'documents' && (
+                  <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ft-section-title-wrap">
+                      <FileText size={12} color="#2563eb" />
+                      <span>Supporting Documents</span>
+                    </div>
+                    <div style={{ padding: '16px', textAlign: 'center', color: '#64748b', fontSize: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
+                      No documents attached for {selectedItem.transactionId}
+                    </div>
+                  </div>
+                )}
+
+                {activeDetailsTab === 'related' && (
+                  <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ft-section-title-wrap">
+                      <Layers size={12} color="#2563eb" />
+                      <span>Related Transactions</span>
+                    </div>
+                    <div style={{ padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }}>
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{selectedItem.company} ({selectedItem.type})</div>
+                      <div style={{ color: '#64748b', marginTop: '2px' }}>Investor: {selectedItem.investor} • Amount: {selectedItem.amount}</div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Bottom Actions Footer */}
@@ -913,11 +579,166 @@ const FailedTransaction: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
 
-        {/* FAILED TRANSACTIONS TREND CARD */}
+        {/* ENHANCED FAILED TRANSACTIONS TREND CARD */}
         <div className="ft-bottom-full-trend-card">
           {/* 1. Header with Title, Legend, and Timeframe controls */}
+            {/* Bottom 3 Cards Row */}
+            <div className="ft-bottom-charts-row">
+              {/* Bottom Card 1: Failed Transactions by Type */}
+              <div className="ft-bottom-chart-card">
+                <div className="ft-chart-card-header">
+                  <div className="ft-chart-card-title-wrap">
+                    <div className="ft-chart-card-icon-badge" style={{ background: '#eff6ff', color: '#2563eb' }}>
+                      <PieChart size={14} />
+                    </div>
+                    <div>
+                      <h4 className="ft-chart-card-title">Failed Transactions by Type</h4>
+                      <p className="ft-chart-card-subtitle">Distribution across transaction categories</p>
+                    </div>
+                  </div>
+                  <span className="ft-chart-count-badge">{failedListState.length} Total</span>
+                </div>
+
+                <div className="ft-donut-layout">
+                  {/* Left: Donut Visual with bold center metrics */}
+                  <div className="ft-donut-visual-box">
+                    <svg viewBox="0 0 120 120">
+                      <g transform="rotate(-90 60 60)">
+                        <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
+                        {failedListState.length === 0 ? (
+                          <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" strokeWidth="11" />
+                        ) : (
+                          (() => {
+                            let offset = 0;
+                            const circumference = 276.5;
+                            return donutBreakdown.map((item, idx) => {
+                              const dash = (item.count / failedListState.length) * circumference;
+                              const currentOffset = offset;
+                              offset -= dash;
+                              return (
+                                <circle
+                                  key={idx}
+                                  cx="60" cy="60" r="44"
+                                  fill="none"
+                                  stroke={item.color}
+                                  strokeWidth="11"
+                                  strokeDasharray={`${dash} ${circumference}`}
+                                  strokeDashoffset={currentOffset}
+                                  className="ft-donut-slice"
+                                />
+                              );
+                            });
+                          })()
+                        )}
+                      </g>
+
+                      {/* SVG Centered Text */}
+                      <text
+                        x="60"
+                        y="55"
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize="21"
+                        fontWeight="800"
+                        fill="#0f172a"
+                      >
+                        {failedListState.length}
+                      </text>
+                      <text
+                        x="60"
+                        y="71"
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize="8"
+                        fontWeight="700"
+                        fill="#64748b"
+                        letterSpacing="0.06em"
+                      >
+                        FAILED
+                      </text>
+                    </svg>
+                  </div>
+
+                  {/* Right: Modern Structured Category Breakdown Rows */}
+                  <div className="ft-donut-legend-breakdown">
+                    {donutBreakdown.map((item, idx) => (
+                      <div key={idx} className="ft-breakdown-card-row">
+                        <div className="ft-breakdown-row-top">
+                          <div className="ft-breakdown-lbl">
+                            <span className="ft-breakdown-dot" style={{ backgroundColor: item.color }} />
+                            <span className="ft-breakdown-name">{item.label}</span>
+                          </div>
+                          <div className="ft-breakdown-stat-group">
+                            <span className="ft-breakdown-count-pill" style={{ color: item.color, backgroundColor: item.bg }}>
+                              {item.count}
+                            </span>
+                            <span className="ft-breakdown-pct">{item.pct}</span>
+                          </div>
+                        </div>
+                        {/* Visual Progress Bar beneath row */}
+                        <div className="ft-breakdown-track">
+                          <div
+                            className="ft-breakdown-fill"
+                            style={{ width: item.pct, backgroundColor: item.color }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Footer Insight Pill */}
+                <div className="ft-donut-footer-insight">
+                  <span className="ft-donut-insight-dot" />
+                  <span>
+                    <strong>Trade & Settlement</strong> account for{' '}
+                    <strong>
+                      {failedListState.length > 0
+                        ? `${((failedListState.filter(f => {
+                            const t = normalizeFailType(f.type);
+                            return t === 'Trade' || t === 'Settlement';
+                          }).length / failedListState.length) * 100).toFixed(1)}%`
+                        : '0.0%'}
+                    </strong>{' '}
+                    of all transaction failures.
+                  </span>
+                </div>
+              </div>
+
+              {/* Bottom Card 2: Failure Reasons */}
+              <div className="ft-bottom-chart-card">
+                <div className="ft-chart-card-header">
+                  <div className="ft-chart-card-title-wrap">
+                    <div className="ft-chart-card-icon-badge" style={{ background: '#fef2f2', color: '#ef4444' }}>
+                      <AlertCircle size={14} />
+                    </div>
+                    <div>
+                      <h4 className="ft-chart-card-title">Failure Reasons</h4>
+                      <p className="ft-chart-card-subtitle">Root cause breakdown across 28 failures</p>
+                    </div>
+                  </div>
+                  <span className="ft-chart-count-badge">7 Reasons</span>
+                </div>
+
+                <div className="ft-reasons-list">
+                  {failureReasons.map((item, idx) => (
+                    <div key={idx} className="ft-reason-bar-item">
+                      <span className="ft-reason-name" title={item.reason}>{item.reason}</span>
+                      <div className="ft-bar-track-wrap">
+                        <div
+                          className="ft-bar-fill"
+                          style={{ width: `${item.widthPct}%` }}
+                        />
+                      </div>
+                      <span className="ft-reason-stat">
+                        {item.count} ({item.pct})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           <div className="ft-trend-card-top-header">
             <div className="ft-trend-title-group">
               <div className="ft-trend-icon-circle">
@@ -925,10 +746,7 @@ const FailedTransaction: React.FC = () => {
               </div>
               <div className="ft-trend-title-text">
                 <h3>Failed Transactions Trend Analysis</h3>
-                <p>
-                  Monthly trajectory of failed orders vs. automated resolutions
-                  {nMonths > 0 && ` (${visibleMonths[0].label}${nMonths > 1 ? ` – ${visibleMonths[nMonths - 1].label}` : ''})`}
-                </p>
+                <p>Monthly trajectory of failed orders vs. automated resolutions (Apr 2026 – Sep 2026)</p>
               </div>
             </div>
 
@@ -942,7 +760,7 @@ const FailedTransaction: React.FC = () => {
                   title="Toggle Failed Transactions line"
                 >
                   <span className="ft-legend-dot red" />
-                  <span>Failed Orders ({periodFailed})</span>
+                  <span>Failed Orders (57)</span>
                 </button>
                 <button
                   type="button"
@@ -951,7 +769,7 @@ const FailedTransaction: React.FC = () => {
                   title="Toggle Recovered / Retried line"
                 >
                   <span className="ft-legend-dot green" />
-                  <span>Auto-Recovered ({periodResolved})</span>
+                  <span>Auto-Recovered (46)</span>
                 </button>
               </div>
 
@@ -960,21 +778,21 @@ const FailedTransaction: React.FC = () => {
                 <button
                   type="button"
                   className={trendTimeframe === '6m' ? 'active' : ''}
-                  onClick={() => { setTrendTimeframe('6m'); setActiveHoverPoint(null); }}
+                  onClick={() => setTrendTimeframe('6m')}
                 >
                   6 Months
                 </button>
                 <button
                   type="button"
                   className={trendTimeframe === 'ytd' ? 'active' : ''}
-                  onClick={() => { setTrendTimeframe('ytd'); setActiveHoverPoint(null); }}
+                  onClick={() => setTrendTimeframe('ytd')}
                 >
                   YTD
                 </button>
                 <button
                   type="button"
                   className={trendTimeframe === '1y' ? 'active' : ''}
-                  onClick={() => { setTrendTimeframe('1y'); setActiveHoverPoint(null); }}
+                  onClick={() => setTrendTimeframe('1y')}
                 >
                   1 Year
                 </button>
@@ -987,40 +805,43 @@ const FailedTransaction: React.FC = () => {
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Total Period Failures</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val red">{periodFailed}</span>
-                {monthChange !== null && (
-                  <span className={`ft-trend-kpi-chip ${monthChange > 0 ? 'negative' : 'positive'}`}>
-                    <ArrowUpRight size={10} /> {monthChange >= 0 ? '+' : ''}{monthChange.toFixed(1)}%
-                  </span>
-                )}
+                <span className="ft-trend-kpi-val red">{failedListState.length}</span>
+                <span className="ft-trend-kpi-chip negative">0%</span>
               </div>
-              <span className="ft-trend-kpi-sub">Across {companyCount} {companyCount === 1 ? 'company' : 'companies'}</span>
+              <span className="ft-trend-kpi-sub">Across {new Set(failedListState.map((f: any) => f.company).filter(Boolean)).size} subsidiaries</span>
             </div>
 
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Auto-Recovered</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val green">{periodResolved}</span>
-                {recoveryRate !== null && <span className="ft-trend-kpi-chip positive">{recoveryRate}% Rate</span>}
+                <span className="ft-trend-kpi-val green">{failedListState.filter((f: any) => String(f.status || '').toLowerCase().includes('resolv') || String(f.status || '').toLowerCase().includes('recover')).length}</span>
+                <span className="ft-trend-kpi-chip positive">
+                  {failedListState.length > 0
+                    ? `${((failedListState.filter((f: any) => String(f.status || '').toLowerCase().includes('resolv') || String(f.status || '').toLowerCase().includes('recover')).length / failedListState.length) * 100).toFixed(1)}% Rate`
+                    : '0.0% Rate'}
+                </span>
               </div>
-              <span className="ft-trend-kpi-sub">Resolved via retries</span>
+              <span className="ft-trend-kpi-sub">Resolved via escrow retries</span>
             </div>
 
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Value at Risk</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val">{formatValue(periodValue)}</span>
-                {periodSaved > 0 && <span className="ft-trend-kpi-chip blue">{formatValue(periodSaved)} saved</span>}
+                <span className="ft-trend-kpi-val">
+                  ₹ {(failedListState.reduce((sum: number, f: any) => sum + (parseFloat(String(f.amount || 0).replace(/[^0-9.]/g, '')) || 0), 0) / 10000000).toFixed(2)} Cr
+                </span>
+                <span className="ft-trend-kpi-chip blue">Live API</span>
               </div>
-              <span className="ft-trend-kpi-sub">{periodReasonCount} active failure {periodReasonCount === 1 ? 'reason' : 'reasons'}</span>
+              <span className="ft-trend-kpi-sub">{new Set(failedListState.map((f: any) => f.reason).filter(Boolean)).size} active failure reasons</span>
             </div>
 
             <div className="ft-trend-kpi-box">
               <div className="ft-trend-kpi-lbl">Avg. Resolution Speed</div>
               <div className="ft-trend-kpi-val-row">
-                <span className="ft-trend-kpi-val purple">{avgResolution !== null ? `${avgResolution} hrs` : '-'}</span>
+                <span className="ft-trend-kpi-val purple">0 hrs</span>
+                <span className="ft-trend-kpi-chip positive">0%</span>
               </div>
-              <span className="ft-trend-kpi-sub">{avgResolution !== null ? 'Average across resolved transactions' : 'No resolution data available'}</span>
+              <span className="ft-trend-kpi-sub">Based on resolved failures</span>
             </div>
           </div>
 
@@ -1028,18 +849,21 @@ const FailedTransaction: React.FC = () => {
           <div className="ft-trend-chart-wrap" onClick={() => setActiveHoverPoint(null)}>
             <svg viewBox="0 0 800 190" className="ft-trend-svg" preserveAspectRatio="none">
               <defs>
+                {/* Gradient for Failed area */}
                 <linearGradient id="ftTrendGradFailed" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#ef4444" stopOpacity="0.25" />
                   <stop offset="70%" stopColor="#ef4444" stopOpacity="0.05" />
                   <stop offset="100%" stopColor="#ef4444" stopOpacity="0.0" />
                 </linearGradient>
 
+                {/* Gradient for Resolved area */}
                 <linearGradient id="ftTrendGradResolved" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
                   <stop offset="70%" stopColor="#10b981" stopOpacity="0.03" />
                   <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                 </linearGradient>
 
+                {/* Shadow filters for lines */}
                 <filter id="ftGlowFailed" x="-20%" y="-20%" width="140%" height="140%">
                   <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#ef4444" floodOpacity="0.28" />
                 </filter>
@@ -1048,51 +872,34 @@ const FailedTransaction: React.FC = () => {
                 </filter>
               </defs>
 
-              {/* Horizontal Grid lines (scaled from live data) */}
-              {[4, 3, 2, 1, 0].map(step => {
-                const y = 165 - (step / 4) * 140;
-                return (
-                  <g key={step}>
-                    <line
-                      x1="50" y1={y} x2="770" y2={y}
-                      stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
-                      strokeWidth={step === 0 ? 1.2 : undefined}
-                      strokeDasharray={step === 0 ? undefined : '3 3'}
-                    />
-                    <text x="42" y={y + 3} fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">
-                      {Math.round((axisMax * step) / 4)}
-                    </text>
-                  </g>
-                );
-              })}
+              {/* Horizontal Grid lines */}
+              <line x1="50" y1="25" x2="770" y2="25" stroke="#f1f5f9" strokeDasharray="3 3" />
+              <text x="42" y="28" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">20</text>
+
+              <line x1="50" y1="60" x2="770" y2="60" stroke="#f1f5f9" strokeDasharray="3 3" />
+              <text x="42" y="63" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">15</text>
+
+              <line x1="50" y1="95" x2="770" y2="95" stroke="#f1f5f9" strokeDasharray="3 3" />
+              <text x="42" y="98" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">10</text>
+
+              <line x1="50" y1="130" x2="770" y2="130" stroke="#f1f5f9" strokeDasharray="3 3" />
+              <text x="42" y="133" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">5</text>
+
+              {/* Baseline */}
+              <line x1="50" y1="165" x2="770" y2="165" stroke="#e2e8f0" strokeWidth="1.2" />
+              <text x="42" y="168" fontSize="8" fill="#94a3b8" textAnchor="end" fontWeight="600">0</text>
 
               {/* Average reference line */}
-              {nMonths > 0 && (
-                <>
-                  <line
-                    x1="50" y1={165 - (avgPerMonth / axisMax) * 140}
-                    x2="770" y2={165 - (avgPerMonth / axisMax) * 140}
-                    stroke="#cbd5e1" strokeDasharray="4 4" strokeWidth="1"
-                  />
-                  <text x="765" y={165 - (avgPerMonth / axisMax) * 140 - 4} fontSize="7" fill="#64748b" textAnchor="end" fontWeight="600">
-                    Avg {avgPerMonth.toFixed(1)} / mo
-                  </text>
-                </>
-              )}
+              <line x1="50" y1="98.5" x2="770" y2="98.5" stroke="#cbd5e1" strokeDasharray="4 4" strokeWidth="1" />
+              <text x="765" y="94" fontSize="7" fill="#64748b" textAnchor="end" fontWeight="600">Avg 9.5 / mo</text>
 
               {/* Y-axis vertical title */}
               <text x="14" y="95" fontSize="7.5" fill="#64748b" fontWeight="600" transform="rotate(-90 14,95)" textAnchor="middle">
                 Number of Transactions
               </text>
 
-              {nMonths === 0 && (
-                <text x="410" y="95" fontSize="10" fill="#94a3b8" textAnchor="middle" fontWeight="500">
-                  No trend data available
-                </text>
-              )}
-
               {/* Active Hover Column Guideline */}
-              {activeHoverPoint !== null && monthlyTrendData[activeHoverPoint] && (
+              {activeHoverPoint !== null && (
                 <line
                   x1={monthlyTrendData[activeHoverPoint].x}
                   y1="25"
@@ -1106,14 +913,14 @@ const FailedTransaction: React.FC = () => {
               )}
 
               {/* 1. Resolved Curve Area Fill & Stroke */}
-              {showResolvedLine && nMonths >= 2 && (
+              {showResolvedLine && (
                 <>
                   <path
-                    d={`${smoothPath(resolvedPts)} L ${resolvedPts[nMonths - 1].x} 165 L ${resolvedPts[0].x} 165 Z`}
+                    d="M 75 144 C 142 144, 143 130, 210 130 C 277 130, 278 102, 345 102 C 412 102, 413 109, 480 109 C 547 109, 548 95, 615 95 C 680 95, 680 88, 745 88 L 745 165 L 75 165 Z"
                     fill="url(#ftTrendGradResolved)"
                   />
                   <path
-                    d={smoothPath(resolvedPts)}
+                    d="M 75 144 C 142 144, 143 130, 210 130 C 277 130, 278 102, 345 102 C 412 102, 413 109, 480 109 C 547 109, 548 95, 615 95 C 680 95, 680 88, 745 88"
                     fill="none"
                     stroke="#10b981"
                     strokeWidth="2.2"
@@ -1123,14 +930,14 @@ const FailedTransaction: React.FC = () => {
               )}
 
               {/* 2. Failed Curve Area Fill & Stroke */}
-              {showFailedLine && nMonths >= 2 && (
+              {showFailedLine && (
                 <>
                   <path
-                    d={`${smoothPath(failedPts)} L ${failedPts[nMonths - 1].x} 165 L ${failedPts[0].x} 165 Z`}
+                    d="M 75 137 C 142 137, 143 116, 210 116 C 277 116, 278 88, 345 88 C 412 88, 413 102, 480 102 C 547 102, 548 81, 615 81 C 680 81, 680 67, 745 67 L 745 165 L 75 165 Z"
                     fill="url(#ftTrendGradFailed)"
                   />
                   <path
-                    d={smoothPath(failedPts)}
+                    d="M 75 137 C 142 137, 143 116, 210 116 C 277 116, 278 88, 345 88 C 412 88, 413 102, 480 102 C 547 102, 548 81, 615 81 C 680 81, 680 67, 745 67"
                     fill="none"
                     stroke="#ef4444"
                     strokeWidth="2.8"
@@ -1144,6 +951,7 @@ const FailedTransaction: React.FC = () => {
                 const isActive = activeHoverPoint === idx;
                 return (
                   <g key={idx}>
+                    {/* Resolved point circle node (clickable) */}
                     {showResolvedLine && (
                       <g
                         className="ft-clickable-node"
@@ -1152,7 +960,13 @@ const FailedTransaction: React.FC = () => {
                           setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
                         }}
                       >
-                        <circle cx={d.x} cy={d.yResolved} r="14" fill="transparent" />
+                        {/* Generous circular hit area centered on circle */}
+                        <circle
+                          cx={d.x}
+                          cy={d.yResolved}
+                          r="14"
+                          fill="transparent"
+                        />
                         <circle
                           cx={d.x}
                           cy={d.yResolved}
@@ -1173,6 +987,7 @@ const FailedTransaction: React.FC = () => {
                       </g>
                     )}
 
+                    {/* Failed point circle node & badge (clickable) */}
                     {showFailedLine && (
                       <g
                         className="ft-clickable-node"
@@ -1181,8 +996,15 @@ const FailedTransaction: React.FC = () => {
                           setActiveHoverPoint(activeHoverPoint === idx ? null : idx);
                         }}
                       >
-                        <circle cx={d.x} cy={d.yFailed} r="16" fill="transparent" />
+                        {/* Generous circular hit area centered right on circle */}
+                        <circle
+                          cx={d.x}
+                          cy={d.yFailed}
+                          r="16"
+                          fill="transparent"
+                        />
 
+                        {/* Active / hover pulse halo */}
                         <circle
                           cx={d.x}
                           cy={d.yFailed}
@@ -1202,6 +1024,7 @@ const FailedTransaction: React.FC = () => {
                           className="ft-node-circle"
                         />
 
+                        {/* Value Badge above node */}
                         <g transform={`translate(${d.x}, ${d.yFailed - 13})`}>
                           <rect
                             x="-11"
@@ -1228,6 +1051,7 @@ const FailedTransaction: React.FC = () => {
                       </g>
                     )}
 
+                    {/* X-axis Month Label (also clickable) */}
                     <text
                       x={d.x}
                       y="180"
@@ -1249,7 +1073,7 @@ const FailedTransaction: React.FC = () => {
             </svg>
 
             {/* Interactive Floating HTML Tooltip */}
-            {activeHoverPoint !== null && monthlyTrendData[activeHoverPoint] && (
+            {activeHoverPoint !== null && (
               <div
                 className="ft-chart-interactive-tooltip"
                 onClick={(e) => e.stopPropagation()}
@@ -1303,18 +1127,21 @@ const FailedTransaction: React.FC = () => {
             )}
           </div>
 
-          {/* 4. Bottom Analytical Key Insights Strip (computed from live data) */}
+          {/* 4. Bottom Analytical Key Insights Strip */}
           <div className="ft-trend-insights-footer">
             <div className="ft-trend-insight-item">
               <div className="ft-insight-icon-box amber">
                 <AlertTriangle size={15} />
               </div>
               <div className="ft-insight-text">
-                <span className="ft-insight-title">{peakMonth ? `${peakMonth.month} Failure Peak` : 'Failure Peak'}</span>
+                <span className="ft-insight-title">Peak Failure Period</span>
                 <p>
-                  {peakMonth
-                    ? `${peakMonth.failed} failed transactions recorded in ${peakMonth.month}${peakMonth.topReason !== '-' ? `, mostly due to ${peakMonth.topReason}` : ''}.`
-                    : 'Not enough data yet.'}
+                  {(() => {
+                    const peak = [...monthlyTrendData].sort((a, b) => b.failed - a.failed)[0];
+                    return peak && peak.failed > 0
+                      ? `${peak.failed} failed transactions recorded in ${peak.month}.`
+                      : 'No failed transactions recorded in this period.';
+                  })()}
                 </p>
               </div>
             </div>
@@ -1324,11 +1151,18 @@ const FailedTransaction: React.FC = () => {
                 <RotateCw size={15} />
               </div>
               <div className="ft-insight-text">
-                <span className="ft-insight-title">{recoveryRate !== null ? `${recoveryRate}% Automated Recovery` : 'Automated Recovery'}</span>
+                <span className="ft-insight-title">
+                  {(() => {
+                    const resCount = failedListState.filter((f: any) => String(f.status || '').toLowerCase().includes('resolv') || String(f.status || '').toLowerCase().includes('recover')).length;
+                    const pct = failedListState.length > 0 ? ((resCount / failedListState.length) * 100).toFixed(1) : '0.0';
+                    return `${pct}% Automated Recovery`;
+                  })()}
+                </span>
                 <p>
-                  {periodFailed > 0
-                    ? `${periodResolved} of ${periodFailed} failed transactions were resolved through retry cycles.`
-                    : 'Not enough data yet.'}
+                  {(() => {
+                    const resCount = failedListState.filter((f: any) => String(f.status || '').toLowerCase().includes('resolv') || String(f.status || '').toLowerCase().includes('recover')).length;
+                    return `${resCount} of ${failedListState.length} failed transactions resolved.`;
+                  })()}
                 </p>
               </div>
             </div>
@@ -1340,19 +1174,469 @@ const FailedTransaction: React.FC = () => {
               <div className="ft-insight-text">
                 <span className="ft-insight-title">Primary Rejection Drivers</span>
                 <p>
-                  {topReasonsInsight
-                    ? topReasonsInsight.b
-                      ? `${topReasonsInsight.a.reason} (${topReasonsInsight.a.pct}) & ${topReasonsInsight.b.reason} (${topReasonsInsight.b.pct}) represent ${topReasonsInsight.sum.toFixed(1)}% of total rejections.`
-                      : `${topReasonsInsight.a.reason} (${topReasonsInsight.a.pct}) represents all rejections.`
-                    : 'Not enough data yet.'}
+                  {(() => {
+                    const counts: Record<string, number> = {};
+                    failedListState.forEach((f: any) => {
+                      const r = f.reason || 'Other';
+                      counts[r] = (counts[r] || 0) + 1;
+                    });
+                    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2);
+                    if (top.length === 0) return 'No rejection drivers recorded.';
+                    return top.map(([r, c]) => `${r} (${failedListState.length > 0 ? ((c / failedListState.length) * 100).toFixed(1) : '0.0'}%)`).join(' & ');
+                  })()}
                 </p>
               </div>
             </div>
           </div>
         </div>
+
+        <div className="ft-split-layout">
+          {/* LEFT CONTENT */}
+          <div className="ft-left-container">
+            {/* Horizontal Tabs Bar */}
+            <div className="ft-tabs-bar">
+              <button
+                className={`ft-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
+                onClick={() => setActiveTab('all')}
+              >
+                <Layers size={13} />
+                <span>All Failed Transactions</span>
+              </button>
+              <button
+                className={`ft-tab-btn ${activeTab === 'trades' ? 'active' : ''}`}
+                onClick={() => setActiveTab('trades')}
+              >
+                <ArrowLeftRight size={13} />
+                <span>Trades</span>
+              </button>
+              <button
+                className={`ft-tab-btn ${activeTab === 'transfers' ? 'active' : ''}`}
+                onClick={() => setActiveTab('transfers')}
+              >
+                <ArrowRightLeft size={13} />
+                <span>Transfers</span>
+              </button>
+              <button
+                className={`ft-tab-btn ${activeTab === 'settlements' ? 'active' : ''}`}
+                onClick={() => setActiveTab('settlements')}
+              >
+                <Landmark size={13} />
+                <span>Settlements</span>
+              </button>
+              <button
+                className={`ft-tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
+                onClick={() => setActiveTab('payments')}
+              >
+                <CreditCard size={13} />
+                <span>Payments</span>
+              </button>
+            </div>
+
+            {/* Filter Toolbar */}
+            <div className="ft-filter-toolbar" style={{ flexWrap: 'wrap', gap: '8px' }}>
+              <div className="ft-search-input-box" style={{ flex: '1 1 220px' }}>
+                <Search size={12} color="#94a3b8" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                  placeholder="Search by transaction ID, company, investor, reason..."
+                />
+              </div>
+
+              <select className="ft-filter-dropdown-btn" value={filterCompany} onChange={(e) => { setFilterCompany(e.target.value); setCurrentPage(1); }}>
+                <option value="All Companies">All Companies</option>
+                {Array.from(new Set(failedListState.map((s) => s.company).filter(Boolean))).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <select className="ft-filter-dropdown-btn" value={filterType} onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}>
+                <option value="All Transaction Types">All Transaction Types</option>
+                {Array.from(new Set(failedListState.map((s) => s.type).filter(Boolean))).map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+
+              <select className="ft-filter-dropdown-btn" value={filterReason} onChange={(e) => { setFilterReason(e.target.value); setCurrentPage(1); }}>
+                <option value="All Failure Reasons">All Failure Reasons</option>
+                {Array.from(new Set(failedListState.map((s) => s.failureReason).filter(Boolean))).map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+
+              <input
+                type="date"
+                className="ft-filter-dropdown-btn"
+                value={filterDate}
+                onChange={(e) => { setFilterDate(e.target.value); setCurrentPage(1); }}
+                title="Filter by Transaction Date"
+              />
+            </div>
+
+            {/* Main Data Table */}
+            <div className="ft-table-card">
+              <div className="ft-table-responsive-wrapper">
+                <table className="ft-exact-table">
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Type</th>
+                      <th>Company</th>
+                      <th>Investor</th>
+                      <th>Amount (₹)</th>
+                      <th>Failure Reason</th>
+                      <th>Failed On</th>
+                      <th>Retry Status</th>
+                      <th style={{ textAlign: 'center' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {failedListState.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          No failed transactions found
+                        </td>
+                      </tr>
+                    ) : (
+                      failedListState.filter(item => {
+                        if (selectedCompany !== 'All Companies' && item.company !== selectedCompany) return false;
+                        if (filterCompany !== 'All Companies' && item.company !== filterCompany) return false;
+                        if (filterType !== 'All Transaction Types' && item.type !== filterType) return false;
+                        if (filterReason !== 'All Failure Reasons' && item.failureReason !== filterReason) return false;
+                        if (activeTab !== 'all') {
+                          const tp = (item.type || '').toLowerCase();
+                          if (activeTab === 'trades' && !tp.includes('trade')) return false;
+                          if (activeTab === 'transfers' && !tp.includes('transfer')) return false;
+                          if (activeTab === 'settlements' && !tp.includes('settlement')) return false;
+                          if (activeTab === 'payments' && !tp.includes('payment') && !tp.includes('escrow')) return false;
+                        }
+                        if (searchQuery.trim()) {
+                          const q = searchQuery.toLowerCase();
+                          if (![item.transactionId, item.company, item.investor, item.failureReason, item.type].some(v => (v || '').toLowerCase().includes(q))) return false;
+                        }
+                        return true;
+                      }).slice((currentPage - 1) * pageSize, currentPage * pageSize).map(item => (
+                        <tr
+                          key={item.id}
+                          className={isDetailsOpen && selectedTxId === item.transactionId ? 'selected-row' : ''}
+                          onClick={() => handleSelectRow(item.transactionId)}
+                        >
+                          <td
+                            className="ft-code-col"
+                            style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectRow(item.transactionId);
+                            }}
+                          >
+                            {item.transactionId}
+                          </td>
+                          <td style={{ color: renderTypeColor(item.type), fontWeight: 500 }}>{item.type}</td>
+                          <td>{item.company}</td>
+                          <td>{item.investor}</td>
+                          <td style={{ fontWeight: 700, color: '#0f172a' }}>{item.amount}</td>
+                          <td>
+                            <span className="ft-reason-pill">{item.failureReason}</span>
+                          </td>
+                          <td>{item.failedOn}</td>
+                          <td>{renderRetryBadge(item.retryStatus)}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button
+                              className="ft-action-dots-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectRow(item.transactionId);
+                              }}
+                            >
+                              <MoreVertical size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination */}
+              {(() => {
+                const totalItems = failedListState.length;
+                const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+                const safePage = Math.min(currentPage, totalPages);
+                const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+                const endIdx = Math.min(safePage * pageSize, totalItems);
+                const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+                return (
+                  <div className="ft-pagination-bar">
+                    <span>Showing {startIdx} to {endIdx} of {totalItems} failed transactions</span>
+                    <div className="ft-page-controls">
+                      <button className="ft-page-btn" disabled={safePage <= 1} onClick={() => setCurrentPage(Math.max(1, safePage - 1))}><ChevronLeft size={11} /></button>
+                      {pageNumbers.map((p) => (
+                        <button key={p} className={`ft-page-btn ${safePage === p ? 'active' : ''}`} onClick={() => setCurrentPage(p)}>{p}</button>
+                      ))}
+                      <button className="ft-page-btn" disabled={safePage >= totalPages} onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}><ChevronRight size={11} /></button>
+                      <select className="ft-page-size-select" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}>
+                        <option value={10}>10 / page</option>
+                        <option value={20}>20 / page</option>
+                        <option value={50}>50 / page</option>
+                      </select>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+          </div>
+
+          {/* RIGHT COLUMN: FAILED TRANSACTION DETAILS PANEL */}
+          {isDetailsOpen && selectedItem && selectedItem.transactionId && (
+            <div className="ft-details-panel">
+              {/* Header */}
+              <div className="ft-details-header">
+                <h3>Failed Transaction Details</h3>
+                <button
+                  type="button"
+                  className="ft-close-details-btn"
+                  onClick={handleCloseDetails}
+                  title="Close Details"
+                  aria-label="Close Failed Transaction Details"
+                >
+                  <X size={16} strokeWidth={2.4} />
+                </button>
+              </div>
+
+              {/* Profile summary */}
+              <div className="ft-details-summary-card">
+                <div className="ft-avatar-badge">
+                  <div className="ft-avatar-large">FT</div>
+                  <div>
+                    <div className="ft-tx-id-title">{selectedItem.transactionId}</div>
+                    <div className="ft-tx-type-subtitle">{selectedItem.type} Transaction</div>
+                    <div className="ft-created-time-text">Created on {selectedItem.failedOn}, 11:20 AM</div>
+                  </div>
+                </div>
+                <span className="ft-reason-pill" style={{ padding: '2px 8px', borderRadius: '4px' }}>Failed</span>
+              </div>
+
+              {/* Details tabs */}
+              <div className="ft-details-tabs-bar">
+                <button
+                  className={`ft-details-tab-btn ${activeDetailsTab === 'details' ? 'active' : ''}`}
+                  onClick={() => setActiveDetailsTab('details')}
+                >
+                  Details
+                </button>
+                <button
+                  className={`ft-details-tab-btn ${activeDetailsTab === 'logs' ? 'active' : ''}`}
+                  onClick={() => setActiveDetailsTab('logs')}
+                >
+                  Logs
+                </button>
+                <button
+                  className={`ft-details-tab-btn ${activeDetailsTab === 'documents' ? 'active' : ''}`}
+                  onClick={() => setActiveDetailsTab('documents')}
+                >
+                  Documents
+                </button>
+                <button
+                  className={`ft-details-tab-btn ${activeDetailsTab === 'related' ? 'active' : ''}`}
+                  onClick={() => setActiveDetailsTab('related')}
+                >
+                  Related Transactions
+                </button>
+              </div>
+
+              {/* Scrollable / Flexible details content body */}
+              <div className="ft-details-content-body">
+                {activeDetailsTab === 'details' && (
+                  <>
+                {/* Section 1: Transaction Information */}
+                <div className="ft-section-title-wrap">
+                  <Layers size={12} color="#2563eb" />
+                  <span>Transaction Information</span>
+                </div>
+
+                <table className="ft-info-table">
+                  <tbody>
+                    <tr>
+                      <td className="label-td">Transaction ID</td>
+                      <td className="value-td">{selectedItem.transactionId}</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Type</td>
+                      <td className="value-td">{selectedItem.type}</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Company</td>
+                      <td className="value-td">{selectedItem.company}</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Investor</td>
+                      <td className="value-td">{selectedItem.investor}</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Share Class</td>
+                      <td className="value-td">Equity - A</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">No. of Shares</td>
+                      <td className="value-td">10,000</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Price per Share (₹)</td>
+                      <td className="value-td">150</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Total Value (₹)</td>
+                      <td className="value-td">{selectedItem.amount}</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Order Date</td>
+                      <td className="value-td">{selectedItem.failedOn}, 11:20 AM</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Execution Date</td>
+                      <td className="value-td">-</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Status</td>
+                      <td className="value-td">
+                        <span className="ft-reason-pill" style={{ padding: '2px 7px', fontSize: '10px' }}>Failed</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                {/* Section 2: Failure Information */}
+                <div className="ft-section-title-wrap red" style={{ marginTop: '10px' }}>
+                  <AlertCircle size={12} color="#dc2626" />
+                  <span>Failure Information</span>
+                </div>
+
+                <table className="ft-info-table">
+                  <tbody>
+                    <tr>
+                      <td className="label-td">Failure Reason</td>
+                      <td className="value-td" style={{ color: '#dc2626', fontWeight: 600 }}>{selectedItem.failureReason}</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Error Code</td>
+                      <td className="value-td">ERR_001</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Error Message</td>
+                      <td className="value-td" style={{ color: '#64748b', fontSize: '11px' }}>Available balance is less than required amount.</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Failed On</td>
+                      <td className="value-td">{selectedItem.failedOn}, 11:22 AM</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                {/* Section 3: Retry Information */}
+                <div className="ft-section-title-wrap" style={{ marginTop: '10px' }}>
+                  <RefreshCw size={12} color="#2563eb" />
+                  <span>Retry Information</span>
+                </div>
+
+                <table className="ft-info-table">
+                  <tbody>
+                    <tr>
+                      <td className="label-td">Retry Status</td>
+                      <td className="value-td">
+                        {renderRetryBadge(selectedItem.retryStatus)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Auto Retry</td>
+                      <td className="value-td">
+                        <span style={{ color: '#16a34a', backgroundColor: '#f0fdf4', padding: '2px 7px', borderRadius: '4px', fontSize: '10px', fontWeight: 600 }}>Enabled</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Next Retry On</td>
+                      <td className="value-td">{selectedItem.failedOn}, 01:22 PM</td>
+                    </tr>
+                    <tr>
+                      <td className="label-td">Retry Count</td>
+                      <td className="value-td">0 / 3</td>
+                    </tr>
+                  </tbody>
+                </table>
+                  </>
+                )}
+
+                {activeDetailsTab === 'logs' && (
+                  <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ft-section-title-wrap">
+                      <Clock size={12} color="#2563eb" />
+                      <span>Failure Logs</span>
+                    </div>
+                    <div style={{ padding: '10px 12px', background: '#fef2f2', borderRadius: '8px', border: '1px solid #fecaca', fontSize: '12px' }}>
+                      <div style={{ fontWeight: 600, color: '#991b1b' }}>{selectedItem.transactionId} — {selectedItem.failureReason}</div>
+                      <div style={{ color: '#64748b', marginTop: '2px' }}>Failed On: {selectedItem.failedOn}</div>
+                    </div>
+                  </div>
+                )}
+
+                {activeDetailsTab === 'documents' && (
+                  <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ft-section-title-wrap">
+                      <FileText size={12} color="#2563eb" />
+                      <span>Supporting Documents</span>
+                    </div>
+                    <div style={{ padding: '16px', textAlign: 'center', color: '#64748b', fontSize: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
+                      No documents attached for {selectedItem.transactionId}
+                    </div>
+                  </div>
+                )}
+
+                {activeDetailsTab === 'related' && (
+                  <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ft-section-title-wrap">
+                      <Layers size={12} color="#2563eb" />
+                      <span>Related Transactions</span>
+                    </div>
+                    <div style={{ padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }}>
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{selectedItem.company} ({selectedItem.type})</div>
+                      <div style={{ color: '#64748b', marginTop: '2px' }}>Investor: {selectedItem.investor} • Amount: {selectedItem.amount}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom Actions Footer */}
+              <div className="ft-action-buttons-footer">
+                <button className="ft-btn-retry">
+                  <RotateCw size={12} />
+                  <span>Retry Transaction</span>
+                </button>
+                <button className="ft-btn-cancel" onClick={handleCloseDetails}>
+                  <Ban size={12} />
+                  <span>Cancel</span>
+                </button>
+                <button className="ft-btn-more-dots">
+                  <MoreVertical size={13} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
       </main>
     </div>
   );
 };
+
+// Helper icon component
+const BarChart2Icon: React.FC<{ size: number; color: string }> = ({ size, color }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="18" y1="20" x2="18" y2="10"></line>
+    <line x1="12" y1="20" x2="12" y2="4"></line>
+    <line x1="6" y1="20" x2="6" y2="14"></line>
+  </svg>
+);
 
 export default FailedTransaction;

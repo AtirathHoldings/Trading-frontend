@@ -462,16 +462,29 @@
 .ops-card-title-text {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13px;
+  gap: 9px;
+  font-size: 13.5px;
   font-weight: 700;
+  color: #0f172a !important;
   margin: 0;
   line-height: 1.2;
 }
 
+.ops-card-title-text svg {
+  background: #eff6ff;
+  color: #2563eb !important;
+  padding: 5px;
+  border-radius: 7px;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
 .ops-card-title-text span {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  color: #0f172a !important;
 }
 
 .ops-view-link {
@@ -606,7 +619,7 @@
 /* CHARTS SECTION (2 Columns: Volume Trend + Transaction Status) */
 .ops-charts-row-2 {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -667,6 +680,8 @@
   background-color: #f1f5f9;
   padding: 2px 7px;
   border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ops-chart-legend-row {
@@ -839,7 +854,7 @@
 /* ROW 3: Operational Alerts (Left) + Recent Trades (Right) */
 .ops-grid-alerts-trades {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 10px;
   margin-bottom: 12px;
   align-items: stretch;
@@ -866,7 +881,7 @@
 /* TWO & THREE COLUMN GRIDS */
 .ops-grid-2-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 10px;
   margin-bottom: 10px;
   width: 100%;
@@ -875,7 +890,7 @@
 
 .ops-grid-3-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 12px;
   margin-bottom: 12px;
   width: 100%;
@@ -1120,36 +1135,44 @@
   .operations-screen-wrapper {
     padding: 0 !important;
   }
+
   .ops-inner-dashboard {
     padding: 10px 10px 20px 10px !important;
   }
+
   .ops-title-row {
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 10px !important;
   }
+
   .ops-controls-cluster {
     display: flex !important;
     flex-wrap: wrap !important;
     width: 100% !important;
     gap: 8px !important;
   }
+
   .ops-select-box {
     flex: 1 1 130px !important;
     min-width: 130px !important;
     justify-content: center !important;
   }
+
   .ops-kpi-strip-full {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
+
   .ops-metric-card {
     padding: 8px 10px !important;
     min-height: auto !important;
   }
+
   .ops-metric-val {
     font-size: 16px !important;
   }
+
   .ops-charts-row-2,
   .ops-grid-alerts-trades,
   .ops-grid-2-cols,
@@ -1157,6 +1180,7 @@
     grid-template-columns: 1fr !important;
     gap: 12px !important;
   }
+
   .ops-table-responsive-wrap,
   .ops-table-box {
     overflow-x: auto !important;
@@ -1164,9 +1188,11 @@
     width: 100% !important;
     display: block !important;
   }
+
   .ops-mini-table {
     min-width: 540px !important;
   }
+
   .ops-donut-layout {
     display: flex !important;
     flex-direction: column !important;
@@ -1174,15 +1200,18 @@
     gap: 16px !important;
     width: 100% !important;
   }
+
   .ops-donut-visual-box {
     margin: 0 auto !important;
   }
+
   .ops-donut-legend-breakdown {
     width: 100% !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 6px !important;
   }
+
   .ops-donut-footer-insight {
     width: 100% !important;
     margin-top: 10px !important;
@@ -1194,26 +1223,33 @@
   .ops-inner-dashboard {
     padding: 8px 6px 16px 6px !important;
   }
+
   .ops-title-text h1 {
     font-size: 18px !important;
   }
+
   .ops-kpi-strip-full {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
   }
+
   .ops-metric-card {
     padding: 6px 8px !important;
   }
+
   .ops-metric-lbl {
     font-size: 10px !important;
   }
+
   .ops-metric-val {
     font-size: 15px !important;
   }
+
   .ops-donut-visual-box {
     width: 120px !important;
     height: 120px !important;
   }
+
   .ops-donut-legend-breakdown {
     gap: 5px !important;
   }

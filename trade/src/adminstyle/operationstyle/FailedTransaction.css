@@ -110,7 +110,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
 }
 
 .ft-user-info-text {
@@ -270,8 +270,8 @@
 }
 
 .ft-circle-avatar.amber {
-  background-color: #fffbeb;
-  color: #d97706;
+  background-color: #fef9c3;
+  color: #ca8a04;
 }
 
 .ft-circle-avatar.orange {
@@ -437,7 +437,7 @@
   align-items: center;
   gap: 4px;
   background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
   color: #1d4ed8;
   border-radius: 5px;
   padding: 4px 10px;
@@ -639,6 +639,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   width: 100%;
+  margin-bottom: 16px;
 }
 
 .ft-bottom-chart-card {
@@ -689,7 +690,7 @@
   height: 38px;
   border-radius: 10px;
   background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1102,8 +1103,8 @@
 }
 
 .ft-insight-icon-box.amber {
-  background: #fef3c7;
-  color: #d97706;
+  background: #fef08a;
+  color: #ca8a04;
 }
 
 .ft-insight-icon-box.green {
@@ -1637,7 +1638,7 @@
   flex: 1;
   background-color: #ffffff;
   color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 11.5px;
@@ -1900,3 +1901,39 @@
     word-break: break-word !important;
   }
 }
+
+/* Interactive Tab Color Coding */
+.ft-tabs-bar { gap: 8px !important; padding-bottom: 10px !important; margin-bottom: 12px !important; flex-wrap: wrap; }
+.ft-tab-btn { border-radius: 9999px !important; padding: 6px 14px !important; transition: all 0.15s ease; }
+.ft-tab-btn:nth-child(1) { color: #0052cc !important; background-color: #eff6ff !important; border: 1px solid #dbeafe !important; }
+.ft-tab-btn:nth-child(1).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.ft-tab-btn:nth-child(2) { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; }
+.ft-tab-btn:nth-child(2).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.ft-tab-btn:nth-child(3) { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; }
+.ft-tab-btn:nth-child(3).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.ft-tab-btn:nth-child(4) { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; }
+.ft-tab-btn:nth-child(4).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.ft-tab-btn:nth-child(5) { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; }
+.ft-tab-btn:nth-child(5).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.ft-tab-btn:nth-child(6) { color: #0891b2 !important; background-color: #ecfeff !important; border: 1px solid #cffafe !important; }
+.ft-tab-btn:nth-child(6).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.ft-tab-btn:nth-child(7) { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; }
+.ft-tab-btn:nth-child(7).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+
+/* Unified Semantic Status Pills */
+.ft-status-pill.active { color: #0052cc !important; background-color: #eff6ff !important; border: 1px solid #dbeafe !important; border-radius: 9999px !important; }
+.ft-status-pill.pending { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; border-radius: 9999px !important; }
+.ft-status-pill.approval { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; border-radius: 9999px !important; }
+.ft-status-pill.open { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; border-radius: 9999px !important; }
+.ft-status-pill.in-progress { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; border-radius: 9999px !important; }
+.ft-status-pill.verification { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; border-radius: 9999px !important; }
+.ft-status-pill.under-review { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; border-radius: 9999px !important; }
+.ft-status-pill.completed { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.ft-status-pill.settlement { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.ft-status-pill.settled { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.ft-status-pill.resolved { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.ft-status-pill.overdue { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.ft-status-pill.failed { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.ft-status-pill.escalated { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.ft-status-pill.rejected { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.ft-status-pill.on-hold { color: #0891b2 !important; background-color: #ecfeff !important; border: 1px solid #cffafe !important; border-radius: 9999px !important; }

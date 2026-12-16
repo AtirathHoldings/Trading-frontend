@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Users,
   Clock,
@@ -14,7 +14,8 @@ import {
   X,
   Check,
   BarChart2,
-  Briefcase
+  Briefcase,
+  FileText
 } from 'lucide-react';
 import Header from '../../components/Header';
 import { adminParentApi } from '../adminApi';
@@ -44,8 +45,23 @@ interface InvestorRequestItem {
 
 export default function InvestorRequests() {
   const [requests, setRequests] = useState<InvestorRequestItem[]>([]);
+  const [selectedInvComp, setSelectedInvComp] = useState('All');
+  const [invCompDropdownOpen, setInvCompDropdownOpen] = useState(false);
+  const [invCompSearch, setInvCompSearch] = useState('');
+  const [hoveredInvComp, setHoveredInvComp] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
+  const invCompDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (invCompDropdownRef.current && !invCompDropdownRef.current.contains(e.target as Node)) {
+        setInvCompDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [selectedRequestId, setSelectedRequestId] = useState<string>('');
-  const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(true);
+  const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('All');
   const [activeDetailsTab, setActiveDetailsTab] = useState<string>('Details');
 
@@ -54,6 +70,12 @@ export default function InvestorRequests() {
   const [sectorFilter, setSectorFilter] = useState<string>('All Sectors');
   const [investmentTypeFilter, setInvestmentTypeFilter] = useState<string>('All Investment Types');
   const [statusFilter, setStatusFilter] = useState<string>('All Status');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchTerm, sectorFilter, investmentTypeFilter, statusFilter, pageSize]);
 
   useEffect(() => {
     let isMounted = true;
@@ -209,20 +231,10 @@ export default function InvestorRequests() {
           <div className="inv-header-actions">
             <button
               type="button"
-              className="inv-date-picker-btn"
-              onClick={() => showToast('Date range selected: 01 Sep 2026 - 16 Sep 2026')}
-            >
-              <Calendar size={13} color="#475569" />
-              <span>01 Sep 2026 - 16 Sep 2026</span>
-              <ChevronDown size={13} />
-            </button>
-
-            <button
-              type="button"
               className="inv-primary-btn"
               onClick={() => showToast('New Investor Request modal opened')}
             >
-              <Plus size={15} />
+              <FileText size={15} />
               <span>New Investor Request</span>
             </button>
           </div>
@@ -239,8 +251,8 @@ export default function InvestorRequests() {
               <span className="inv-kpi-title">Total Requests</span>
               <span className="inv-kpi-value">{totalRequests}</span>
               <div className="inv-kpi-trend">
-                <span className="inv-trend-val up">{totalRequests > 0 ? '↑ +20%' : '-'}</span>
-                <span className="inv-trend-sub">{totalRequests > 0 ? 'vs last quarter' : 'no requests'}</span>
+                <span className="inv-trend-val up">↑ 0%</span>
+                <span className="inv-trend-sub">vs last quarter</span>
               </div>
             </div>
           </div>
@@ -254,8 +266,8 @@ export default function InvestorRequests() {
               <span className="inv-kpi-title">Pending Review</span>
               <span className="inv-kpi-value">{pendingRequests}</span>
               <div className="inv-kpi-trend">
-                <span className="inv-trend-val down">{pendingRequests > 0 ? '↑ +33%' : '-'}</span>
-                <span className="inv-trend-sub">{pendingRequests > 0 ? 'vs last quarter' : 'no pending'}</span>
+                <span className="inv-trend-val down">↑ 0%</span>
+                <span className="inv-trend-sub">vs last quarter</span>
               </div>
             </div>
           </div>
@@ -269,8 +281,8 @@ export default function InvestorRequests() {
               <span className="inv-kpi-title">Approved</span>
               <span className="inv-kpi-value">{approvedRequests}</span>
               <div className="inv-kpi-trend">
-                <span className="inv-trend-val up">{approvedRequests > 0 ? '↑ +25%' : '-'}</span>
-                <span className="inv-trend-sub">{approvedRequests > 0 ? 'vs last quarter' : 'no approved'}</span>
+                <span className="inv-trend-val up">↑ 0%</span>
+                <span className="inv-trend-sub">vs last quarter</span>
               </div>
             </div>
           </div>
@@ -284,8 +296,8 @@ export default function InvestorRequests() {
               <span className="inv-kpi-title">Rejected</span>
               <span className="inv-kpi-value">{rejectedRequests}</span>
               <div className="inv-kpi-trend">
-                <span className="inv-trend-val down">{rejectedRequests > 0 ? '↓ -17%' : '-'}</span>
-                <span className="inv-trend-sub">{rejectedRequests > 0 ? 'vs last quarter' : 'no rejected'}</span>
+                <span className="inv-trend-val down">↓ 0%</span>
+                <span className="inv-trend-sub">vs last quarter</span>
               </div>
             </div>
           </div>
@@ -301,8 +313,8 @@ export default function InvestorRequests() {
                 {totalRequests > 0 ? (totalInvestmentValue >= 10000000 ? `₹ ${(totalInvestmentValue / 10000000).toFixed(1)} Cr` : `₹ ${(totalInvestmentValue / 100000).toFixed(1)} L`) : '₹ 0.0 Cr'}
               </span>
               <div className="inv-kpi-trend">
-                <span className="inv-trend-val up">{totalRequests > 0 ? '↑ +42%' : '-'}</span>
-                <span className="inv-trend-sub">{totalRequests > 0 ? 'vs last quarter' : 'no investment'}</span>
+                <span className="inv-trend-val up">↑ 0%</span>
+                <span className="inv-trend-sub">vs last quarter</span>
               </div>
             </div>
           </div>
@@ -347,15 +359,9 @@ export default function InvestorRequests() {
             onChange={(e) => setSectorFilter(e.target.value)}
           >
             <option value="All Sectors">All Sectors</option>
-            <option value="Agriculture">Agriculture</option>
-            <option value="Renewable Energy">Renewable Energy</option>
-            <option value="FMCG / Retail">FMCG / Retail</option>
-            <option value="Technology">Technology</option>
-            <option value="Import-Export">Import-Export</option>
-            <option value="Energy Storage">Energy Storage</option>
-            <option value="Hospitality">Hospitality</option>
-            <option value="Real Estate">Real Estate</option>
-            <option value="Manufacturing">Manufacturing</option>
+            {Array.from(new Set(requests.map((r: any) => r.sector).filter(Boolean))).map((sec: any) => (
+              <option key={sec} value={sec}>{sec}</option>
+            ))}
           </select>
 
           <select
@@ -382,15 +388,6 @@ export default function InvestorRequests() {
             <option value="Rejected">Rejected</option>
           </select>
 
-          <button
-            type="button"
-            className="inv-reset-btn"
-            onClick={handleResetFilters}
-            title="Reset filters"
-          >
-            <RotateCcw size={12} />
-            <span>Reset</span>
-          </button>
         </div>
 
         {/* Middle Section: Table + Details Split Grid */}
@@ -419,19 +416,23 @@ export default function InvestorRequests() {
                         No investor requests found matching the criteria.
                       </td>
                     </tr>
-                  ) : filteredRequests.map((item, idx) => {
-                    const isSelected = selectedRequestId === item.requestId;
+                  ) : (() => {
+                    const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
+                    const safePage = Math.min(currentPage, totalPages);
+                    const startIdx = (safePage - 1) * pageSize;
+                    return filteredRequests.slice(startIdx, startIdx + pageSize).map((item, idx) => {
+                      const isSelected = selectedRequestId === item.requestId;
 
-                    return (
-                      <tr
-                        key={item.requestId}
-                        className={isSelected ? 'selected-row' : ''}
-                        onClick={() => {
-                          setSelectedRequestId(item.requestId);
-                          setIsDetailsOpen(true);
-                        }}
-                      >
-                        <td style={{ color: '#64748b', textAlign: 'center', width: '22px' }}>{idx + 1}</td>
+                      return (
+                        <tr
+                          key={item.requestId}
+                          className={isSelected ? 'selected-row' : ''}
+                          onClick={() => {
+                            setSelectedRequestId(item.requestId);
+                            setIsDetailsOpen(true);
+                          }}
+                        >
+                          <td style={{ color: '#64748b', textAlign: 'center', width: '22px' }}>{startIdx + idx + 1}</td>
                         <td className="inv-req-id">{item.requestId}</td>
                         <td className="inv-datetime-cell">
                           <div>{item.dateTime.split(',')[0]}</div>
@@ -460,34 +461,66 @@ export default function InvestorRequests() {
                           </button>
                         </td>
                       </tr>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>
 
             {/* Table Footer */}
-            <div className="inv-table-footer">
-              <div>
-                Showing {filteredRequests.length === 0 ? 0 : 1} to {filteredRequests.length} of {requests.length} requests
-              </div>
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              const endIdx = Math.min(startIdx + pageSize, filteredRequests.length);
+              return (
+                <div className="inv-table-footer">
+                  <div>
+                    Showing {filteredRequests.length === 0 ? 0 : startIdx + 1} to {endIdx} of {filteredRequests.length} requests
+                  </div>
 
-              <div className="inv-pagination-controls">
-                <button className="inv-page-btn" disabled>&lt;</button>
-                <button className="inv-page-btn active">1</button>
-                <button className="inv-page-btn" onClick={() => showToast('Page 2')}>2</button>
-                <button className="inv-page-btn" onClick={() => showToast('Page 3')}>3</button>
-                <button className="inv-page-btn" onClick={() => showToast('Page 4')}>4</button>
-                <span style={{ fontSize: '10px', color: '#94a3b8' }}>...</span>
-                <button className="inv-page-btn" onClick={() => showToast('Next Page')}>&gt;</button>
+                  <div className="inv-pagination-controls">
+                    <button
+                      type="button"
+                      className="inv-page-btn"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    >
+                      &lt;
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        type="button"
+                        key={page}
+                        className={`inv-page-btn ${safePage === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="inv-page-btn"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    >
+                      &gt;
+                    </button>
 
-                <select className="inv-page-size-select" defaultValue="10 / page">
-                  <option value="10 / page">10 / page</option>
-                  <option value="25 / page">25 / page</option>
-                  <option value="50 / page">50 / page</option>
-                </select>
-              </div>
-            </div>
+                    <select
+                      className="inv-page-size-select"
+                      value={pageSize}
+                      onChange={(e) => setPageSize(Number(e.target.value))}
+                    >
+                      <option value={10}>10 / page</option>
+                      <option value={25}>25 / page</option>
+                      <option value={50}>50 / page</option>
+                    </select>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Right Side: Investor Request Details Card */}
@@ -715,34 +748,218 @@ export default function InvestorRequests() {
         <div className="inv-charts-grid">
           {/* Chart 1: Investment Requests by Company */}
           <div className="inv-chart-card">
-            <div className="inv-chart-header">
-              <div className="inv-chart-title">
-                <BarChart2 size={15} color="#2563eb" />
-                <span>Investment Requests by Company</span>
+            <div className="inv-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
+              <div className="inv-chart-title" style={{ minWidth: 0, flex: 1 }}>
+                <BarChart2 size={15} color="#2563eb" style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Investment Requests by Company</span>
               </div>
             </div>
 
-            {requests.length > 0 ? (
-              <div className="inv-donut-wrapper" style={{ padding: '16px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                  {Object.entries(
-                    requests.reduce((acc: Record<string, number>, curr: any) => {
-                      const comp = curr.company || curr.subsidiary || 'Other';
-                      acc[comp] = (acc[comp] || 0) + 1;
-                      return acc;
-                    }, {})
-                  ).map(([comp, count]: [string, number], idx: number) => {
-                    const pct = Math.round((count / requests.length) * 100);
-                    return (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
-                        <span style={{ color: '#334155' }}>{comp}</span>
-                        <span style={{ fontWeight: 600, color: '#0f172a' }}>{count} ({pct}%)</span>
+            {requests.length > 0 ? (() => {
+              const palette = [
+                '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
+                '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#84cc16',
+                '#e11d48', '#0ea5e9', '#a855f7', '#22c55e', '#eab308'
+              ];
+              const compMap: Record<string, number> = {};
+              requests.forEach((curr: any) => {
+                const comp = curr.company || curr.subsidiary || 'Other';
+                compMap[comp] = (compMap[comp] || 0) + 1;
+              });
+              const entries = Object.entries(compMap).sort((a, b) => b[1] - a[1]);
+              const totalCount = requests.length;
+
+              const cx = 90;
+              const cy = 90;
+              const radius = 74;
+              let currentAngle = -Math.PI / 2;
+
+              const slices = entries.map(([comp, count], idx) => {
+                const pctNum = (count / totalCount) * 100;
+                const sliceAngle = (pctNum / 100) * 2 * Math.PI;
+                const startAngle = currentAngle;
+                const endAngle = currentAngle + sliceAngle;
+                const midAngle = startAngle + sliceAngle / 2;
+                currentAngle = endAngle;
+
+                const x1 = cx + radius * Math.cos(startAngle);
+                const y1 = cy + radius * Math.sin(startAngle);
+                const x2 = cx + radius * Math.cos(endAngle);
+                const y2 = cy + radius * Math.sin(endAngle);
+                const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+                const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                  ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                  : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+                const labelRadius = sliceAngle >= 2 * Math.PI - 0.001 ? 0 : radius * 0.62;
+                return {
+                  name: comp,
+                  count,
+                  pct: pctNum.toFixed(1),
+                  pctNum,
+                  color: palette[idx % palette.length],
+                  pathData,
+                  sliceAngle,
+                  labelX: cx + labelRadius * Math.cos(midAngle),
+                  labelY: cy + labelRadius * Math.sin(midAngle),
+                  popX: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 3 * Math.cos(midAngle),
+                  popY: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 3 * Math.sin(midAngle),
+                };
+              });
+
+              const top3 = slices.slice(0, 3);
+              const othersPct = slices.slice(3).reduce((s, c) => s + c.pctNum, 0);
+
+              return (
+                <div className="inv-donut-wrapper" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '16px', padding: '26px 12px 16px', flexWrap: 'wrap' }}>
+                  {/* Solid Pie Chart */}
+                  <div style={{ position: 'relative', width: '175px', height: '175px', flexShrink: 0, margin: '0 auto' }}>
+                    {hoveredInvComp && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '-24px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: '#0f172a',
+                          color: '#ffffff',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          fontSize: '11px',
+                          fontWeight: 500,
+                          whiteSpace: 'nowrap',
+                          zIndex: 20,
+                          pointerEvents: 'none',
+                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                        }}
+                      >
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: hoveredInvComp.color, flexShrink: 0 }} />
+                        <span>{hoveredInvComp.name}</span>
+                        <span style={{ color: '#93c5fd', fontWeight: 600 }}>({hoveredInvComp.count} • {hoveredInvComp.pct}%)</span>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '-5px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            width: 0,
+                            height: 0,
+                            borderLeft: '5px solid transparent',
+                            borderRight: '5px solid transparent',
+                            borderTop: '5px solid #0f172a',
+                          }}
+                        />
                       </div>
-                    );
-                  })}
+                    )}
+                    <svg width="175" height="175" viewBox="0 0 180 180">
+                      {slices.map((slice) => {
+                        const isHovered = hoveredInvComp?.name === slice.name;
+                        const isDimmed = hoveredInvComp !== null && !isHovered;
+                        return (
+                          <g
+                            key={slice.name}
+                            style={{
+                              cursor: 'pointer',
+                              transition: 'transform 0.18s ease, opacity 0.18s ease',
+                              transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                            }}
+                            opacity={isDimmed ? 0.55 : 1}
+                            onMouseEnter={() => setHoveredInvComp({ name: slice.name, count: slice.count, pct: slice.pct, color: slice.color })}
+                            onMouseLeave={() => setHoveredInvComp(null)}
+                          >
+                            <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1.2" />
+                            {slice.sliceAngle > 0.35 && slice.pctNum > 0 && (
+                              <text
+                                x={slice.labelX}
+                                y={slice.labelY}
+                                fill="#ffffff"
+                                fontSize="8.5"
+                                fontWeight="600"
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                style={{ pointerEvents: 'none' }}
+                              >
+                                {slice.pct}%
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  {/* Side Legend: Top 3 Companies + Others */}
+                  <div style={{ flex: 1, minWidth: '155px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {top3.map((item) => {
+                      const isHovered = hoveredInvComp?.name === item.name;
+                      return (
+                        <div
+                          key={item.name}
+                          onMouseEnter={() => setHoveredInvComp({ name: item.name, count: item.count, pct: item.pct, color: item.color })}
+                          onMouseLeave={() => setHoveredInvComp(null)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                            <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
+                            <span
+                              title={item.name}
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: isHovered ? 600 : 500,
+                                color: '#1e293b',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {item.name}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', flexShrink: 0 }}>
+                            {item.pct}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {slices.length > 3 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '5px 8px',
+                          borderTop: '1px solid #f1f5f9',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#94a3b8', flexShrink: 0 }} />
+                          <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>
+                            Others ({slices.length - 3})
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', flexShrink: 0 }}>
+                          {othersPct.toFixed(1)}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ) : (
+              );
+            })() : (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
                 No investment requests data available
               </div>
@@ -750,7 +967,7 @@ export default function InvestorRequests() {
           </div>
 
           {/* Chart 2: Request Status Trend */}
-          <div className="inv-chart-card">
+          <div className="inv-chart-card" style={{ display: 'flex', flexDirection: 'column' }}>
             <div className="inv-chart-header">
               <div className="inv-chart-title">
                 <BarChart2 size={15} color="#2563eb" />
@@ -758,9 +975,78 @@ export default function InvestorRequests() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
-              No request status trend available
-            </div>
+            {requests.length > 0 ? (() => {
+              const dateMap: Record<string, { pending: number; approved: number; rejected: number }> = {};
+              requests.forEach((r: any) => {
+                const rawDate = String(r.dateTime || '').split(',')[0].trim() || 'Recent';
+                if (!dateMap[rawDate]) dateMap[rawDate] = { pending: 0, approved: 0, rejected: 0 };
+                const st = String(r.status || '').toLowerCase();
+                if (st.includes('approv')) dateMap[rawDate].approved += 1;
+                else if (st.includes('reject')) dateMap[rawDate].rejected += 1;
+                else dateMap[rawDate].pending += 1;
+              });
+
+              const entries = Object.entries(dateMap).slice(0, 6).reverse();
+              const maxVal = Math.max(4, ...entries.flatMap(([, d]) => [d.pending, d.approved, d.rejected]));
+              const step = Math.ceil(maxVal / 4);
+              const topY = step * 4;
+              const yTicks = [topY, step * 3, step * 2, step, 0];
+
+              return (
+                <div style={{ padding: '10px 16px 6px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', fontSize: '11.5px', color: '#475569', marginBottom: '12px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#facc15' }}></span>
+                      Pending
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#22c55e' }}></span>
+                      Approved
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ef4444' }}></span>
+                      Rejected
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flex: 1, minHeight: '185px', alignItems: 'stretch', gap: '8px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontSize: '10.5px', color: '#64748b', marginBottom: '24px' }}>
+                      {yTicks.map((t) => (
+                        <span key={t}>{t}</span>
+                      ))}
+                    </div>
+
+                    <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: '10px', borderBottom: '1px solid #e2e8f0', borderLeft: '1px solid #e2e8f0', marginBottom: '24px', position: 'relative' }}>
+                      {entries.map(([label, d]) => (
+                        <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', position: 'relative', flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '100%' }}>
+                            <div
+                              title={`Pending: ${d.pending}`}
+                              style={{ width: '9px', height: `${Math.max(d.pending > 0 ? 6 : 0, (d.pending / topY) * 100)}%`, backgroundColor: '#facc15', borderRadius: '3px 3px 0 0' }}
+                            />
+                            <div
+                              title={`Approved: ${d.approved}`}
+                              style={{ width: '9px', height: `${Math.max(d.approved > 0 ? 6 : 0, (d.approved / topY) * 100)}%`, backgroundColor: '#22c55e', borderRadius: '3px 3px 0 0' }}
+                            />
+                            <div
+                              title={`Rejected: ${d.rejected}`}
+                              style={{ width: '9px', height: `${Math.max(d.rejected > 0 ? 6 : 0, (d.rejected / topY) * 100)}%`, backgroundColor: '#ef4444', borderRadius: '3px 3px 0 0' }}
+                            />
+                          </div>
+                          <span style={{ position: 'absolute', bottom: '-20px', fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                            {label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
+                No request status trend available
+              </div>
+            )}
           </div>
 
           {/* Chart 3: Top Investor Types */}

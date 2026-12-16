@@ -530,33 +530,41 @@
 .si-search-filter-wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .si-search-box {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: #f8fafc;
+  gap: 8px;
+  background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 4px 8px;
-  width: 260px;
+  border-radius: 7px;
+  padding: 6px 10px;
+  width: 100%;
+  max-width: 260px;
+  min-width: 170px;
+  box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
 
 .si-search-box:focus-within {
-  border-color: #2563eb;
-  background: #ffffff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
 }
 
 .si-search-box input {
   border: none;
   background: transparent;
   outline: none;
-  font-size: 11px;
-  color: #0f172a;
+  font-size: 11.5px;
+  color: #1e293b;
   width: 100%;
+  min-width: 0;
+  flex: 1;
 }
 
 .si-search-box input::placeholder {
@@ -719,6 +727,41 @@
   background: #ecfdf5;
   color: #059669;
   border: 1px solid #a7f3d0;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-status-active {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-status-rejected,
+.badge-status-cancelled,
+.badge-status-inactive {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-status-pending {
+  background: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fde68a;
   padding: 1.5px 6px;
   border-radius: 4px;
   font-size: 9.5px;

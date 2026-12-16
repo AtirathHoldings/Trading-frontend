@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Lock, Clock, MinusCircle, PieChart as PieIcon, Search, Filter,
-  Calendar, Plus, MoreVertical, X, FileText, ChevronDown, 
+  Calendar, Plus, MoreVertical, X, FileText, ChevronDown,
   Edit3, Shield, User, RotateCcw, Eye, BarChart2
 } from 'lucide-react';
 import {
@@ -10,7 +10,7 @@ import {
   PieChart, Pie, Cell
 } from 'recharts';
 import Header from '../../components/Header';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/Compliancestyle/restrictedshares.css';
 
 interface RestrictedShareItem {
@@ -44,30 +44,34 @@ const parseShares = (s: RestrictedShareItem): number => {
 };
 
 
-// Donut Chart: Restricted Shares by Type
-const typeDistributionData = [
-  { name: 'Lock-in', value: 400000, percent: '33.3%', count: '4,00,000', color: '#f87171' },
-  { name: 'Regulatory Hold', value: 300000, percent: '25.0%', count: '3,00,000', color: '#f59e0b' },
-  { name: 'Promoter Lock-in', value: 200000, percent: '16.7%', count: '2,00,000', color: '#ea580c' },
-  { name: 'Employee ESOP', value: 150000, percent: '12.5%', count: '1,50,000', color: '#3b82f6' },
-  { name: 'Litigation Hold', value: 100000, percent: '8.3%', count: '1,00,000', color: '#8b5cf6' },
-  { name: 'Others', value: 50000, percent: '4.2%', count: '50,000', color: '#10b981' }
-];
-
-// Stacked Bar Chart: Restriction Expiry Timeline
-const expiryTimelineData = [
-  { month: 'Oct 2026', temp: 80, perm: 20 },
-  { month: 'Nov 2026', temp: 50, perm: 0 },
-  { month: 'Dec 2026', temp: 110, perm: 25 },
-  { month: 'Jan 2027', temp: 45, perm: 15 },
-  { month: 'Feb 2027', temp: 110, perm: 30 },
-  { month: 'Mar 2027', temp: 40, perm: 15 }
-];
+const RS_TYPE_COLORS = ['#f87171', '#f59e0b', '#ea580c', '#3b82f6', '#8b5cf6', '#10b981'];
 
 const RestrictedShares: React.FC = () => {
   const navigate = useNavigate();
   // Control states
-  const [selectedEntity] = useState('Atirath Holdings');
+  const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [showRestrictModal, setShowRestrictModal] = useState(false);
+  const [newShareForm, setNewShareForm] = useState({
+    shareholder: '',
+    entity: '',
+    shareClass: '',
+    noOfShares: '',
+    restrictionType: 'Lock-in',
+    fromDate: '',
+    toDate: ''
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
   const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
   const [activeTab, setActiveTab] = useState('All Restricted Shares');
   const [searchQuery, setSearchQuery] = useState('');
@@ -81,6 +85,42 @@ const RestrictedShares: React.FC = () => {
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
   const [sharesList, setSharesList] = useState<RestrictedShareItem[]>([]);
+
+  const typeDistributionData = React.useMemo(() => {
+    if (sharesList.length === 0) return [];
+    const totalShares = sharesList.reduce((acc, s) => acc + parseShares(s), 0) || 1;
+    const counts: Record<string, number> = {};
+    sharesList.forEach((s) => {
+      const key = s.restrictionType || 'Others';
+      counts[key] = (counts[key] || 0) + parseShares(s);
+    });
+    return Object.entries(counts).map(([name, value], idx) => ({
+      name,
+      value,
+      percent: `${((value / totalShares) * 100).toFixed(1)}%`,
+      count: value.toLocaleString('en-IN'),
+      color: RS_TYPE_COLORS[idx % RS_TYPE_COLORS.length]
+    }));
+  }, [sharesList]);
+
+  const expiryTimelineData = React.useMemo(() => {
+    if (sharesList.length === 0) return [];
+    const byMonth: Record<string, { month: string; temp: number; perm: number }> = {};
+    sharesList.forEach((s) => {
+      const parsed = s.toDate && s.toDate !== 'Permanent' ? new Date(s.toDate) : null;
+      const month = parsed && !isNaN(parsed.getTime())
+        ? parsed.toLocaleString('en-US', { month: 'short', year: 'numeric' })
+        : 'Ongoing';
+      if (!byMonth[month]) byMonth[month] = { month, temp: 0, perm: 0 };
+      const k = Math.round(parseShares(s) / 1000);
+      if ((s.restrictionType || '').toLowerCase().includes('permanent') || s.toDate === 'Permanent') {
+        byMonth[month].perm += k;
+      } else {
+        byMonth[month].temp += k;
+      }
+    });
+    return Object.values(byMonth);
+  }, [sharesList]);
 
   useEffect(() => {
     let isMounted = true;
@@ -197,18 +237,26 @@ const RestrictedShares: React.FC = () => {
 
           <div className="rs-header-controls">
             <div className="rs-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={13} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => setSelectedEntity(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="rs-date-btn">
-              <Calendar size={13} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </div>
-
-            <button className="rs-restrict-btn">
-              <Plus size={15} color="#ffffff" strokeWidth={2.5} />
+            <button
+              className="rs-restrict-btn"
+              onClick={() => setShowRestrictModal(true)}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
               <span>Restrict Shares</span>
             </button>
           </div>
@@ -227,7 +275,7 @@ const RestrictedShares: React.FC = () => {
                 {sharesList.reduce((acc, s) => acc + parseShares(s), 0).toLocaleString('en-IN')}
               </div>
               <div className="rs-kpi-trend positive-green">
-                <span>↑ +20%</span>
+                <span>↑ +0%</span>
                 <span className="rs-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -261,7 +309,7 @@ const RestrictedShares: React.FC = () => {
                 {sharesList.filter(s => s.restrictionType === 'Permanent Restriction' || s.restrictionType === 'Court Order' || s.restrictionType === 'Litigation Hold').reduce((acc, s) => acc + parseShares(s), 0).toLocaleString('en-IN')}
               </div>
               <div className="rs-kpi-trend negative-red">
-                <span>↑ +50%</span>
+                <span>↑ +0%</span>
                 <span className="rs-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -278,7 +326,7 @@ const RestrictedShares: React.FC = () => {
                 {sharesList.filter(s => s.restrictionType === 'Regulatory Hold' || s.status === 'Under Review').reduce((acc, s) => acc + parseShares(s), 0).toLocaleString('en-IN')}
               </div>
               <div className="rs-kpi-trend positive-green">
-                <span>↓ -25%</span>
+                <span>↓ 0%</span>
                 <span className="rs-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -288,7 +336,7 @@ const RestrictedShares: React.FC = () => {
         {/* Box 1: Category Tabs (Separate Box - 100% Full Width) */}
         <div className="rs-tabs-box">
           <div className="rs-category-tabs">
-            <button 
+            <button
               className={`rs-tab-btn ${activeTab === 'All Restricted Shares' ? 'active' : ''}`}
               onClick={() => setActiveTab('All Restricted Shares')}
             >
@@ -296,7 +344,7 @@ const RestrictedShares: React.FC = () => {
               <span>All Restricted Shares</span>
             </button>
 
-            <button 
+            <button
               className={`rs-tab-btn ${activeTab === 'Temporary Restrictions' ? 'active' : ''}`}
               onClick={() => setActiveTab('Temporary Restrictions')}
             >
@@ -304,7 +352,7 @@ const RestrictedShares: React.FC = () => {
               <span>Temporary Restrictions ({sharesList.filter(s => s.restrictionType !== 'Promoter Lock-in' && s.restrictionType !== 'Permanent Restriction').length})</span>
             </button>
 
-            <button 
+            <button
               className={`rs-tab-btn ${activeTab === 'Permanent Restrictions' ? 'active' : ''}`}
               onClick={() => setActiveTab('Permanent Restrictions')}
             >
@@ -312,7 +360,7 @@ const RestrictedShares: React.FC = () => {
               <span>Permanent Restrictions ({sharesList.filter(s => s.restrictionType === 'Promoter Lock-in' || s.restrictionType === 'Lock-in').length})</span>
             </button>
 
-            <button 
+            <button
               className={`rs-tab-btn ${activeTab === 'Expiring Soon' ? 'active' : ''}`}
               onClick={() => setActiveTab('Expiring Soon')}
             >
@@ -335,7 +383,7 @@ const RestrictedShares: React.FC = () => {
           </div>
 
           <div className="rs-filter-controls-group">
-            <select 
+            <select
               className="rs-filter-select"
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
@@ -349,7 +397,7 @@ const RestrictedShares: React.FC = () => {
               <option value="Others">Others</option>
             </select>
 
-            <select 
+            <select
               className="rs-filter-select"
               value={shareClassFilter}
               onChange={(e) => setShareClassFilter(e.target.value)}
@@ -361,7 +409,7 @@ const RestrictedShares: React.FC = () => {
               <option value="Preference">Preference</option>
             </select>
 
-            <select 
+            <select
               className="rs-filter-select"
               value={restrictionTypeFilter}
               onChange={(e) => setRestrictionTypeFilter(e.target.value)}
@@ -375,7 +423,7 @@ const RestrictedShares: React.FC = () => {
               <option value="Court Order">Court Order</option>
             </select>
 
-            <select 
+            <select
               className="rs-filter-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -385,26 +433,6 @@ const RestrictedShares: React.FC = () => {
               <option value="Under Review">Under Review</option>
               <option value="Pending">Pending</option>
             </select>
-
-            <div className="rs-filter-date-wrapper">
-              <button 
-                className={`rs-filter-btn ${showDatePicker ? 'active' : ''}`}
-                onClick={() => setShowDatePicker(prev => !prev)}
-                title="Select Restriction Date"
-              >
-                <Calendar size={13} color="#64748b" />
-                <span>Restriction Date</span>
-              </button>
-
-              {showDatePicker && (
-                <div className="rs-date-popup">
-                  <div className="rs-date-preset" onClick={() => setShowDatePicker(false)}>Last 7 Days</div>
-                  <div className="rs-date-preset" onClick={() => setShowDatePicker(false)}>Last 30 Days</div>
-                  <div className="rs-date-preset" onClick={() => setShowDatePicker(false)}>This Month</div>
-                  <div className="rs-date-preset" onClick={() => setShowDatePicker(false)}>Default (Apr - Sep 2026)</div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -417,7 +445,6 @@ const RestrictedShares: React.FC = () => {
                 <table className="rs-table">
                   <thead>
                     <tr>
-                      <th>#</th>
                       <th>Share ID</th>
                       <th>Shareholder</th>
                       <th>Entity</th>
@@ -439,83 +466,100 @@ const RestrictedShares: React.FC = () => {
                       </tr>
                     ) : (
                       filteredData.map((row) => {
-                      const isSelected = row.id === selectedShareId;
+                        const isSelected = row.id === selectedShareId;
 
-                      let statusClass = 'status-active';
-                      if (row.status === 'Under Review') statusClass = 'status-review';
-                      else if (row.status === 'Pending') statusClass = 'status-pending';
+                        let statusClass = 'status-active';
+                        if (row.status === 'Under Review') statusClass = 'status-review';
+                        else if (row.status === 'Pending') statusClass = 'status-pending';
 
-                      return (
-                        <tr 
-                          key={row.id}
-                          className={`rs-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedShareId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td>{row.id}</td>
-                          <td 
-                            className="rs-id-cell clickable"
-                            title="Click Share ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`rs-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedShareId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.shareId}
-                          </td>
-                          <td className="rs-name-cell">{row.shareholder}</td>
-                          <td>{row.entity}</td>
-                          <td>{row.shareClass}</td>
-                          <td style={{ fontWeight: 600 }}>{row.shares}</td>
-                          <td>
-                            <span className={`rs-badge ${getRestrictionTypeClass(row.restrictionType)}`}>
-                              {row.restrictionType}
-                            </span>
-                          </td>
-                          <td>{row.fromDate}</td>
-                          <td>{row.toDate}</td>
-                          <td>
-                            <span className={`rs-badge ${statusClass}`}>{row.status}</span>
-                          </td>
-                          <td>
-                            <button 
-                              className="rs-action-eye-btn" 
-                              title="View Details"
+                            <td
+                              className="rs-id-cell clickable"
+                              title="Click Share ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedShareId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.shareId}
+                            </td>
+                            <td className="rs-name-cell">{row.shareholder}</td>
+                            <td>{row.entity}</td>
+                            <td>{row.shareClass}</td>
+                            <td style={{ fontWeight: 600 }}>{row.shares}</td>
+                            <td>
+                              <span className={`rs-badge ${getRestrictionTypeClass(row.restrictionType)}`}>
+                                {row.restrictionType}
+                              </span>
+                            </td>
+                            <td>{row.fromDate}</td>
+                            <td>{row.toDate}</td>
+                            <td>
+                              <span className={`rs-badge ${statusClass}`}>{row.status}</span>
+                            </td>
+                            <td>
+                              <button
+                                className="rs-action-eye-btn"
+                                title="View Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedShareId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="rs-pagination-footer">
-                <span className="rs-pagination-info">Showing {filteredData.length > 0 ? 1 : 0} to {Math.min(filteredData.length, 10)} of {sharesList.length} restricted shares</span>
+                <span className="rs-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize + 1} to {Math.min(Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize, filteredData.length)} of {filteredData.length} restricted shares
+                </span>
                 <div className="rs-pagination-controls">
                   <div className="rs-page-numbers">
-                    <button className="rs-page-btn">&lt;</button>
-                    <button className="rs-page-btn active">1</button>
-                    <button className="rs-page-btn">2</button>
-                    <button className="rs-page-btn">3</button>
-                    <button className="rs-page-btn">&gt;</button>
+                    <button
+                      className={`rs-page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: Math.max(1, Math.ceil(filteredData.length / pageSize)) }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`rs-page-btn ${Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`rs-page-btn ${currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize)) ? 'disabled' : ''}`}
+                      disabled={currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize))}
+                      onClick={() => setCurrentPage(p => Math.min(Math.max(1, Math.ceil(filteredData.length / pageSize)), p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="rs-page-size-select" defaultValue="10 / page">
-                    <option value="10 / page">10 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="rs-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
@@ -541,26 +585,17 @@ const RestrictedShares: React.FC = () => {
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          innerRadius={42}
+                          innerRadius={0}
                           outerRadius={65}
-                          paddingAngle={2}
+                          paddingAngle={1}
                         >
                           {typeDistributionData.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={entry.color} />
                           ))}
                         </Pie>
+                        <Tooltip contentStyle={{ fontSize: 11, borderRadius: 6, borderColor: '#e2e8f0' }} />
                       </PieChart>
                     </ResponsiveContainer>
-                    <div style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      textAlign: 'center'
-                    }}>
-                      <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a' }}>12,00,000</div>
-                      <div style={{ fontSize: 8.5, color: '#64748b', whiteSpace: 'nowrap' }}>Restricted Shares</div>
-                    </div>
                   </div>
 
                   <div className="rs-donut-legend">
@@ -590,7 +625,7 @@ const RestrictedShares: React.FC = () => {
                     <BarChart data={expiryTimelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <XAxis dataKey="month" tick={{ fontSize: 9.5, fill: '#64748b' }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 9.5, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val}k`} domain={[0, 250]} />
-                      <Tooltip 
+                      <Tooltip
                         contentStyle={{ fontSize: 11, borderRadius: 6, borderColor: '#e2e8f0' }}
                         formatter={(val: any, name: any) => [`${val}k Shares`, name === 'temp' ? 'Temporary Restrictions' : 'Permanent Restrictions']}
                       />
@@ -619,8 +654,8 @@ const RestrictedShares: React.FC = () => {
               {/* Header */}
               <div className="rs-details-header">
                 <h2>Restricted Share Details</h2>
-                <button 
-                  className="rs-close-btn" 
+                <button
+                  className="rs-close-btn"
                   onClick={() => setShowRightPanel(false)}
                   title="Close"
                 >
@@ -640,10 +675,9 @@ const RestrictedShares: React.FC = () => {
                       <div className="rs-banner-role">{selectedShare.restrictionType}</div>
                       <div className="rs-banner-ids">Created on {selectedShare.createdOn}</div>
                     </div>
-                    <span className={`rs-badge ${
-                      selectedShare.status === 'Active' ? 'status-active' :
+                    <span className={`rs-badge ${selectedShare.status === 'Active' ? 'status-active' :
                       selectedShare.status === 'Under Review' ? 'status-review' : 'status-pending'
-                    }`}>
+                      }`}>
                       {selectedShare.status}
                     </span>
                   </div>
@@ -717,10 +751,9 @@ const RestrictedShares: React.FC = () => {
                       <div className="rs-info-row">
                         <span className="rs-info-label">Status</span>
                         <span className="rs-info-val">
-                          <span className={`rs-badge ${
-                            selectedShare.status === 'Active' ? 'status-active' :
+                          <span className={`rs-badge ${selectedShare.status === 'Active' ? 'status-active' :
                             selectedShare.status === 'Under Review' ? 'status-review' : 'status-pending'
-                          }`}>{selectedShare.status}</span>
+                            }`}>{selectedShare.status}</span>
                         </span>
                       </div>
                       <div className="rs-info-row">
@@ -788,7 +821,7 @@ const RestrictedShares: React.FC = () => {
                   <Edit3 size={12} />
                   <span>Edit Restriction</span>
                 </button>
-                <button 
+                <button
                   className="rs-btn-lift"
                   onClick={() => navigate('/compliance-cases')}
                 >
@@ -800,6 +833,182 @@ const RestrictedShares: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Restrict Shares Modal */}
+      {showRestrictModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowRestrictModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '460px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Restrict Shares</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Place a trading lock or restriction on specific shares</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowRestrictModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newShareForm.shareholder.trim() || !newShareForm.entity || !newShareForm.shareClass.trim() || !newShareForm.noOfShares) return;
+                const created: any = {
+                  id: Date.now(),
+                  shareId: `RS-${String(sharesList.length + 1).padStart(4, '0')}`,
+                  shareholder: newShareForm.shareholder.trim(),
+                  initials: newShareForm.shareholder.trim().slice(0, 2).toUpperCase(),
+                  entity: newShareForm.entity,
+                  shareClass: newShareForm.shareClass.trim(),
+                  noOfShares: Number(newShareForm.noOfShares) || 0,
+                  shares: String(Number(newShareForm.noOfShares) || 0),
+                  restrictionType: newShareForm.restrictionType as any,
+                  fromDate: newShareForm.fromDate || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  toDate: newShareForm.toDate || 'Permanent',
+                  status: 'Active',
+                  reason: 'Compliance Restriction',
+                  authority: 'Compliance Team',
+                  notes: 'Restricted via Compliance.'
+                };
+                setSharesList(prev => [created, ...prev]);
+                setNewShareForm({ shareholder: '', entity: '', shareClass: 'Class A Equity', noOfShares: '', restrictionType: 'Lock-in', fromDate: '', toDate: '' });
+                setShowRestrictModal(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Shareholder *</label>
+                <input
+                  type="text"
+                  required
+                  value={newShareForm.shareholder}
+                  onChange={(e) => setNewShareForm({ ...newShareForm, shareholder: e.target.value })}
+                  placeholder="Enter shareholder name..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity *</label>
+                <select
+                  required
+                  value={newShareForm.entity}
+                  onChange={(e) => setNewShareForm({ ...newShareForm, entity: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="">Select Subsidiary</option>
+                  {entityOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Share Class *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newShareForm.shareClass}
+                    onChange={(e) => setNewShareForm({ ...newShareForm, shareClass: e.target.value })}
+                    placeholder="Enter share class..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>No. of Shares *</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={newShareForm.noOfShares}
+                    onChange={(e) => setNewShareForm({ ...newShareForm, noOfShares: e.target.value })}
+                    placeholder="e.g. 10000"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Restriction Type *</label>
+                <select
+                  required
+                  value={newShareForm.restrictionType}
+                  onChange={(e) => setNewShareForm({ ...newShareForm, restrictionType: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="Lock-in">Lock-in</option>
+                  <option value="Regulatory Hold">Regulatory Hold</option>
+                  <option value="Promoter Lock-in">Promoter Lock-in</option>
+                  <option value="Employee ESOP">Employee ESOP</option>
+                  <option value="Litigation Hold">Litigation Hold</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowRestrictModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Restrict Shares
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

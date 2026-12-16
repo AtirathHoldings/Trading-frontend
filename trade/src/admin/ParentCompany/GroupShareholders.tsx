@@ -13,6 +13,13 @@ const GroupShareholders = () => {
 
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [shareholdersList, setShareholdersList] = useState<any[]>([]);
+  const [hoveredCategory, setHoveredCategory] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, categoryFilter]);
 
   useEffect(() => {
     let isMounted = true;
@@ -113,13 +120,8 @@ const GroupShareholders = () => {
             <p>View and manage all shareholders across the group companies.</p>
           </div>
           <div className="sh-header-right">
-            <div className="sh-date-filter">
-              <Calendar size={16} />
-              <span>Today, 16 Sep 2026</span>
-              <MoreVertical size={16} />
-            </div>
             <button className="sh-add-btn">
-              <Plus size={16} /> Add Shareholder
+              <User size={16} /> Add Shareholder
             </button>
           </div>
         </div>
@@ -181,29 +183,168 @@ const GroupShareholders = () => {
               <Users size={18} className="icon-blue" />
               Shareholder Category Distribution
             </div>
-            <div className="sh-donut-content">
+            <div
+              className="sh-donut-content"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '24px',
+                padding: '16px 8px',
+              }}
+            >
               {totalShareholders === 0 ? (
                 <div style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b', fontSize: '13px' }}>
                   No shareholder distribution data available
                 </div>
-              ) : (
-                <>
-                  <div className="sh-donut-wrapper">
-                    <div className="sh-donut" style={{ background: donutBg }}>
-                      <div className="sh-donut-inner">
-                        <span className="sh-donut-val">{totalShareholders}</span>
-                        <span className="sh-donut-label">Total Shareholders</span>
-                      </div>
+              ) : (() => {
+                const categories = [
+                  { name: 'Individual', count: indCount, pctNum: indPct, color: '#3b82f6' },
+                  { name: 'Institutional', count: instCount, pctNum: instPct, color: '#a855f7' },
+                  { name: 'Promoter', count: promCount, pctNum: promPct, color: '#22c55e' },
+                  { name: 'Foreign', count: forCount, pctNum: forPct, color: '#facc15' },
+                ];
+                const nonZero = categories.filter(c => c.count > 0);
+                const cx = 90;
+                const cy = 90;
+                const radius = 82;
+                let currentAngle = -Math.PI / 2;
+
+                const slices = nonZero.map((cat) => {
+                  const sliceAngle = (cat.count / totalShareholders) * 2 * Math.PI;
+                  const startAngle = currentAngle;
+                  const endAngle = currentAngle + sliceAngle;
+                  const midAngle = startAngle + sliceAngle / 2;
+                  currentAngle = endAngle;
+
+                  const x1 = cx + radius * Math.cos(startAngle);
+                  const y1 = cy + radius * Math.sin(startAngle);
+                  const x2 = cx + radius * Math.cos(endAngle);
+                  const y2 = cy + radius * Math.sin(endAngle);
+                  const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+                  const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                    ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                    : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+                  const labelRadius = sliceAngle >= 2 * Math.PI - 0.001 ? 0 : radius * 0.6;
+                  return {
+                    ...cat,
+                    pct: cat.pctNum.toFixed(1),
+                    pathData,
+                    sliceAngle,
+                    labelX: cx + labelRadius * Math.cos(midAngle),
+                    labelY: cy + labelRadius * Math.sin(midAngle),
+                    popX: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 5 * Math.cos(midAngle),
+                    popY: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 5 * Math.sin(midAngle),
+                  };
+                });
+
+                return (
+                  <>
+                    <div style={{ position: 'relative', width: '185px', height: '185px', flexShrink: 0 }}>
+                      {hoveredCategory && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '-36px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            backgroundColor: '#0f172a',
+                            color: '#ffffff',
+                            padding: '5px 10px',
+                            borderRadius: '6px',
+                            fontSize: '11px',
+                            fontWeight: 500,
+                            whiteSpace: 'nowrap',
+                            zIndex: 20,
+                            pointerEvents: 'none',
+                            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: hoveredCategory.color, flexShrink: 0 }} />
+                          <span>{hoveredCategory.name}</span>
+                          <span style={{ color: '#93c5fd', fontWeight: 600 }}>{hoveredCategory.count} ({hoveredCategory.pct}%)</span>
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: '-5px',
+                              left: '50%',
+                              transform: 'translateX(-50%)',
+                              width: 0,
+                              height: 0,
+                              borderLeft: '5px solid transparent',
+                              borderRight: '5px solid transparent',
+                              borderTop: '5px solid #0f172a',
+                            }}
+                          />
+                        </div>
+                      )}
+                      <svg width="185" height="185" viewBox="0 0 180 180" style={{ overflow: 'visible' }}>
+                        {slices.map((slice) => {
+                          const isHovered = hoveredCategory?.name === slice.name;
+                          const isDimmed = hoveredCategory !== null && !isHovered;
+                          return (
+                            <g
+                              key={slice.name}
+                              style={{
+                                cursor: 'pointer',
+                                transition: 'transform 0.18s ease, opacity 0.18s ease',
+                                transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                              }}
+                              opacity={isDimmed ? 0.55 : 1}
+                              onMouseEnter={() => setHoveredCategory({ name: slice.name, count: slice.count, pct: slice.pct, color: slice.color })}
+                              onMouseLeave={() => setHoveredCategory(null)}
+                            >
+                              <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1.2" />
+                              {slice.sliceAngle > 0.35 && (
+                                <text
+                                  x={slice.labelX}
+                                  y={slice.labelY}
+                                  fill="#ffffff"
+                                  fontSize="10"
+                                  fontWeight="600"
+                                  textAnchor="middle"
+                                  dominantBaseline="central"
+                                  style={{ pointerEvents: 'none' }}
+                                >
+                                  {slice.pct}%
+                                </text>
+                              )}
+                              
+                            </g>
+                          );
+                        })}
+                      </svg>
                     </div>
-                  </div>
-                  <div className="sh-donut-legend">
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#3b82f6' }}></span> Individual <span className="val">{indCount} ({indPct.toFixed(1)}%)</span></div>
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#a855f7' }}></span> Institutional <span className="val">{instCount} ({instPct.toFixed(1)}%)</span></div>
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#22c55e' }}></span> Promoter <span className="val">{promCount} ({promPct.toFixed(1)}%)</span></div>
-                    <div className="sh-legend-item"><span className="dot" style={{ background: '#facc15' }}></span> Foreign <span className="val">{forCount} ({forPct.toFixed(1)}%)</span></div>
-                  </div>
-                </>
-              )}
+                    <div className="sh-donut-legend" style={{ flex: '1 1 200px', minWidth: 0 }}>
+                      {categories.map((cat) => {
+                        const isHovered = hoveredCategory?.name === cat.name;
+                        return (
+                          <div
+                            key={cat.name}
+                            className="sh-legend-item"
+                            style={{
+                              cursor: 'pointer',
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                            }}
+                            onMouseEnter={() => setHoveredCategory({ name: cat.name, count: cat.count, pct: cat.pctNum.toFixed(1), color: cat.color })}
+                            onMouseLeave={() => setHoveredCategory(null)}
+                          >
+                            <span className="dot" style={{ background: cat.color }}></span> {cat.name} <span className="val">{cat.count} ({cat.pctNum.toFixed(1)}%)</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -277,7 +418,6 @@ const GroupShareholders = () => {
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
                   <th>Shareholder Name</th>
                   <th>Type</th>
                   <th>Category</th>
@@ -297,9 +437,8 @@ const GroupShareholders = () => {
                       No shareholders found
                     </td>
                   </tr>
-                ) : filteredData.map((row, idx) => (
+                ) : filteredData.slice((Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize, Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize).map((row, idx) => (
                   <tr key={row.id}>
-                    <td>{idx + 1}</td>
                     <td>
                       <div className="sh-name-cell">
                         <div className="sh-avatar" style={{ backgroundColor: row.avatarColor, color: row.textColor }}>
@@ -346,20 +485,47 @@ const GroupShareholders = () => {
               </tbody>
             </table>
           </div>
-          <div className="sh-pagination-info">
-            <span>Showing {filteredData.length === 0 ? 0 : 1} to {filteredData.length} of {shareholdersList.length} shareholders</span>
-            <div className="sh-pagination-controls">
-              <button className="page-btn disabled">&lt;</button>
-              <button className="page-btn active">1</button>
-              <button className="page-btn">2</button>
-              <button className="page-btn">3</button>
-              <button className="page-btn">4</button>
-              <button className="page-btn">5</button>
-              <span>...</span>
-              <button className="page-btn">125</button>
-              <button className="page-btn">&gt;</button>
-            </div>
-          </div>
+          {(() => {
+            const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+            const safePage = Math.min(currentPage, totalPages);
+            const startIdx = (safePage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, filteredData.length);
+            return (
+              <div className="sh-pagination-info">
+                <span>
+                  Showing {filteredData.length === 0 ? 0 : startIdx + 1} to {endIdx} of {filteredData.length} shareholders
+                </span>
+                <div className="sh-pagination-controls">
+                  <button
+                    type="button"
+                    className={`page-btn ${safePage <= 1 ? 'disabled' : ''}`}
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                  >
+                    &lt;
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      type="button"
+                      key={page}
+                      className={`page-btn ${safePage === page ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={`page-btn ${safePage >= totalPages ? 'disabled' : ''}`}
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                  >
+                    &gt;
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
       </div>

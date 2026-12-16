@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Landmark,
   IndianRupee,
@@ -41,7 +41,8 @@ interface EscrowTransaction {
 }
 
 const GroupEscrowSettlement: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('Escrow Transactions');
+  const [activeTab, setActiveTab] = useState('Pending Settlements');
+  const [trendRange, setTrendRange] = useState<'Last 30 Days' | 'Last 3 Months' | 'Last 6 Months' | 'This Year'>('Last 6 Months');
   const [searchQuery, setSearchQuery] = useState('');
   const [companyFilter, setCompanyFilter] = useState('All Companies');
   const [tradeTypeFilter, setTradeTypeFilter] = useState('All Trade Types');
@@ -59,6 +60,23 @@ const GroupEscrowSettlement: React.FC = () => {
   });
 
   const [transactionsList, setTransactionsList] = useState<EscrowTransaction[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+  const [selectedSettlementStatus, setSelectedSettlementStatus] = useState('All');
+  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+  const [statusSearch, setStatusSearch] = useState('');
+  const [hoveredSettlementStatus, setHoveredSettlementStatus] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
+  const statusDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+        setStatusDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -95,6 +113,14 @@ const GroupEscrowSettlement: React.FC = () => {
   const totalDisputeVal = transactionsList.filter(t => t.status === 'Disputed').reduce((acc, t) => acc + (parseFloat(String(t.tradeValue || '').replace(/,/g, '')) || 0), 0);
 
   const filteredTransactions = (transactionsList || []).filter((item) => {
+    const st = (item.status || '').toLowerCase();
+    const matchesTab =
+      activeTab === 'Settlement Reports'
+        ? st.includes('settled') || st.includes('complet')
+        : activeTab === 'Dispute Management'
+          ? st.includes('disput') || st.includes('review') || st.includes('fail') || st.includes('cancel')
+          : st.includes('pending') || st.includes('fund') || st.includes('lock') || st.includes('deposit') || st.includes('progress');
+
     const q = (searchQuery || '').toLowerCase();
     const matchesSearch =
       !q ||
@@ -109,7 +135,7 @@ const GroupEscrowSettlement: React.FC = () => {
     const matchesStatus =
       statusFilter === 'All Status' || item.status === statusFilter;
 
-    return matchesSearch && matchesCompany && matchesStatus;
+    return matchesTab && matchesSearch && matchesCompany && matchesStatus;
   });
 
   const pendingSettlementSummary = useMemo(() => {
@@ -153,39 +179,77 @@ const GroupEscrowSettlement: React.FC = () => {
       }));
   }, [transactionsList]);
 
-  const getStatusBadge = (status: EscrowTransaction['status']) => {
-    switch (status) {
-      case 'Settled':
-        return (
-          <span className="ges-badge ges-badge-settled">
-            <span className="ges-badge-dot" />
-            Settled
-          </span>
-        );
-      case 'Pending':
-        return (
-          <span className="ges-badge ges-badge-pending">
-            <span className="ges-badge-dot" />
-            Pending
-          </span>
-        );
-      case 'Under Review':
-        return (
-          <span className="ges-badge ges-badge-review">
-            <span className="ges-badge-dot" />
-            Under Review
-          </span>
-        );
-      case 'Disputed':
-        return (
-          <span className="ges-badge ges-badge-disputed">
-            <span className="ges-badge-dot" />
-            Disputed
-          </span>
-        );
-      default:
-        return null;
+  const handleExportCsv = () => {
+    const headers = ['#', 'Trade ID', 'Date & Time', 'Buyer', 'Seller', 'Company', 'Escrow Amount (INR)', 'Trade Value (INR)', 'Settlement Date', 'Status'];
+    const rows = filteredTransactions.map((tx, idx) => [
+      idx + 1,
+      `"${String(tx.tradeId || '').replace(/"/g, '""')}"`,
+      `"${String(tx.dateTime || '').replace(/"/g, '""')}"`,
+      `"${String(tx.buyer || '').replace(/"/g, '""')}"`,
+      `"${String(tx.seller || '').replace(/"/g, '""')}"`,
+      `"${String(tx.company || '').replace(/"/g, '""')}"`,
+      `"${String(tx.escrowAmount || '').replace(/"/g, '""')}"`,
+      `"${String(tx.tradeValue || '').replace(/"/g, '""')}"`,
+      `"${String(tx.settlementDate || '').replace(/"/g, '""')}"`,
+      `"${String(tx.status || '').replace(/"/g, '""')}"`,
+    ].join(','));
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `escrow_settlements_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const getStatusBadge = (status: string) => {
+    const s = (status || '').trim();
+    const lower = s.toLowerCase();
+
+    let bg = '#f1f5f9';
+    let color = '#475569';
+    let dot = '#64748b';
+
+    if (lower.includes('settled') || lower.includes('complet')) {
+      bg = '#dcfce7';
+      color = '#15803d';
+      dot = '#16a34a';
+    } else if (lower.includes('pending') || lower.includes('fund')) {
+      bg = '#fef3c7';
+      color = '#b45309';
+      dot = '#d97706';
+    } else if (lower.includes('lock') || lower.includes('deposit') || lower.includes('review') || lower.includes('progress')) {
+      bg = '#dbeafe';
+      color = '#1d4ed8';
+      dot = '#2563eb';
+    } else if (lower.includes('disput') || lower.includes('fail') || lower.includes('cancel')) {
+      bg = '#fee2e2';
+      color = '#b91c1c';
+      dot = '#dc2626';
     }
+
+    return (
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          padding: '4px 10px',
+          borderRadius: '999px',
+          fontSize: '11.5px',
+          fontWeight: 600,
+          backgroundColor: bg,
+          color,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: dot, flexShrink: 0 }} />
+        {s || 'Unknown'}
+      </span>
+    );
   };
 
   return (
@@ -203,12 +267,7 @@ const GroupEscrowSettlement: React.FC = () => {
           </div>
 
           <div className="ges-header-right">
-            <button className="ges-date-picker-btn" type="button">
-              <Calendar size={14} color="#2563eb" />
-              <span>01 Sep 2026 - 16 Sep 2026</span>
-              <ChevronDown size={13} color="#64748b" />
-            </button>
-            <button className="ges-export-btn" type="button">
+            <button className="ges-export-btn" type="button" onClick={handleExportCsv}>
               <Download size={14} />
               <span>Export</span>
             </button>
@@ -228,7 +287,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 {totalTxCount > 0 ? (totalEscrowVal >= 10000000 ? `₹ ${(totalEscrowVal / 10000000).toFixed(1)} Cr` : `₹ ${(totalEscrowVal / 100000).toFixed(1)} L`) : '₹ 0.0 Cr'}
               </span>
               <span className="ges-kpi-trend ges-trend-up">
-                {totalTxCount > 0 ? <><ArrowUpRight size={12} /> +12%<span className="ges-trend-sub"> vs last quarter</span></> : '-'}
+                <><ArrowUpRight size={12} /> 0%<span className="ges-trend-sub"> vs last quarter</span></>
               </span>
             </div>
           </div>
@@ -244,7 +303,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 {totalTxCount > 0 ? (totalSettledVal >= 10000000 ? `₹ ${(totalSettledVal / 10000000).toFixed(1)} Cr` : `₹ ${(totalSettledVal / 100000).toFixed(1)} L`) : '₹ 0.0 Cr'}
               </span>
               <span className="ges-kpi-trend ges-trend-up">
-                {totalTxCount > 0 ? <><ArrowUpRight size={12} /> +18%<span className="ges-trend-sub"> vs last quarter</span></> : '-'}
+                <><ArrowUpRight size={12} /> 0%<span className="ges-trend-sub"> vs last quarter</span></>
               </span>
             </div>
           </div>
@@ -260,7 +319,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 {totalTxCount > 0 ? (totalPendingVal >= 10000000 ? `₹ ${(totalPendingVal / 10000000).toFixed(1)} Cr` : `₹ ${(totalPendingVal / 100000).toFixed(1)} L`) : '₹ 0.0 Cr'}
               </span>
               <span className="ges-kpi-trend ges-trend-down">
-                {totalTxCount > 0 ? <><ArrowDownRight size={12} /> -6%<span className="ges-trend-sub"> vs last quarter</span></> : '-'}
+                <><ArrowDownRight size={12} /> 0%<span className="ges-trend-sub"> vs last quarter</span></>
               </span>
             </div>
           </div>
@@ -274,7 +333,7 @@ const GroupEscrowSettlement: React.FC = () => {
               <span className="ges-kpi-label">Total Transactions</span>
               <span className="ges-kpi-value">{totalTxCount}</span>
               <span className="ges-kpi-trend ges-trend-up">
-                {totalTxCount > 0 ? <><ArrowUpRight size={12} /> +22%<span className="ges-trend-sub"> vs last quarter</span></> : '-'}
+                <><ArrowUpRight size={12} /> 0%<span className="ges-trend-sub"> vs last quarter</span></>
               </span>
             </div>
           </div>
@@ -290,7 +349,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 {totalTxCount > 0 ? (totalDisputeVal >= 10000000 ? `₹ ${(totalDisputeVal / 10000000).toFixed(1)} Cr` : `₹ ${(totalDisputeVal / 100000).toFixed(1)} L`) : '₹ 0.0 Cr'}
               </span>
               <span className="ges-kpi-trend ges-trend-down">
-                {totalTxCount > 0 ? <><ArrowDownRight size={12} /> -32%<span className="ges-trend-sub"> vs last quarter</span></> : '-'}
+                <><ArrowDownRight size={12} /> 0%<span className="ges-trend-sub"> vs last quarter</span></>
               </span>
             </div>
           </div>
@@ -305,7 +364,11 @@ const GroupEscrowSettlement: React.FC = () => {
                 <Landmark size={16} />
                 <span>Escrow Balance Trend</span>
               </div>
-              <select className="ges-select-sm" defaultValue="Last 6 Months">
+              <select
+                className="ges-select-sm"
+                value={trendRange}
+                onChange={(e) => setTrendRange(e.target.value as any)}
+              >
                 <option value="Last 30 Days">Last 30 Days</option>
                 <option value="Last 3 Months">Last 3 Months</option>
                 <option value="Last 6 Months">Last 6 Months</option>
@@ -313,41 +376,339 @@ const GroupEscrowSettlement: React.FC = () => {
               </select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
-              No escrow balance trend available
-            </div>
+            {transactionsList.length > 0 ? (() => {
+              const now = new Date();
+              const filteredTrendTx = transactionsList.filter((t: any) => {
+                const rawDate = String(t.dateTime || '').split(',')[0].trim();
+                const d = new Date(rawDate);
+                if (Number.isNaN(d.getTime())) return true;
+                if (trendRange === 'Last 30 Days') {
+                  const cutoff = new Date(now);
+                  cutoff.setDate(cutoff.getDate() - 30);
+                  return d >= cutoff;
+                }
+                if (trendRange === 'Last 3 Months') {
+                  const cutoff = new Date(now);
+                  cutoff.setMonth(cutoff.getMonth() - 3);
+                  return d >= cutoff;
+                }
+                if (trendRange === 'Last 6 Months') {
+                  const cutoff = new Date(now);
+                  cutoff.setMonth(cutoff.getMonth() - 6);
+                  return d >= cutoff;
+                }
+                if (trendRange === 'This Year') {
+                  return d.getFullYear() === now.getFullYear();
+                }
+                return true;
+              });
+
+              const dateMap: Record<string, number> = {};
+              filteredTrendTx.forEach((t: any) => {
+                const rawDate = String(t.dateTime || '').split(',')[0].trim() || 'Recent';
+                const val = parseFloat(String(t.escrowAmount || t.amount || 0).replace(/[^0-9.]/g, '')) || 0;
+                dateMap[rawDate] = (dateMap[rawDate] || 0) + val;
+              });
+
+              const entries = Object.entries(dateMap).slice(0, 7).reverse();
+              if (entries.length === 0) {
+                return (
+                  <div style={{ textAlign: 'center', padding: '56px 16px', color: '#64748b', fontSize: '13px' }}>
+                    No escrow balance trend for {trendRange}
+                  </div>
+                );
+              }
+              const vals = entries.map(([, v]) => v);
+              const maxY = Math.max(10, ...vals);
+              const step = Math.ceil(maxY / 4);
+              const topY = step * 4;
+              const yTicks = [topY, step * 3, step * 2, step, 0];
+
+              const width = 480;
+              const height = 175;
+              const padLeft = 42;
+              const padRight = 16;
+              const padTop = 14;
+              const padBottom = 26;
+              const plotW = width - padLeft - padRight;
+              const plotH = height - padTop - padBottom;
+
+              const getX = (i: number) =>
+                entries.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (entries.length - 1)) * plotW;
+              const getY = (v: number) => padTop + plotH - (v / topY) * plotH;
+
+              const linePath = vals.map((v, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(v).toFixed(1)}`).join(' ');
+              const areaPath = vals.length > 0
+                ? `${linePath} L ${getX(vals.length - 1).toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+                : '';
+
+              return (
+                <div>
+                  <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: '190px', overflow: 'visible' }}>
+                    <defs>
+                      <linearGradient id="gesBalanceGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.24" />
+                        <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+
+                    {yTicks.map((tick) => {
+                      const y = getY(tick);
+                      return (
+                        <g key={tick}>
+                          <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                          <text x={padLeft - 8} y={y + 4} textAnchor="end" fontSize="10.5" fill="#64748b">
+                            {tick >= 1000 ? `${(tick / 1000).toFixed(0)}k` : tick}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {entries.map(([label], i) => {
+                      const x = getX(i);
+                      return (
+                        <g key={label}>
+                          <line x1={x} y1={padTop} x2={x} y2={padTop + plotH} stroke="#f1f5f9" strokeWidth="1" />
+                          <text x={x} y={height - 6} textAnchor="middle" fontSize="10" fill="#64748b">
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <path d={areaPath} fill="url(#gesBalanceGrad)" />
+                    <path d={linePath} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+
+                    {vals.map((v, i) => (
+                      <circle key={i} cx={getX(i)} cy={getY(v)} r="4" fill="#2563eb" stroke="#ffffff" strokeWidth="1.5">
+                        <title>{`₹ ${v.toLocaleString()}`}</title>
+                      </circle>
+                    ))}
+                  </svg>
+                </div>
+              );
+            })() : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
+                No escrow balance trend available
+              </div>
+            )}
           </div>
 
           {/* Card 2: Settlement Status Donut */}
           <div className="ges-chart-card">
-            <div className="ges-chart-header">
+            <div className="ges-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <div className="ges-chart-title">
                 <Landmark size={16} />
                 <span>Settlement Status</span>
               </div>
             </div>
 
-            {transactionsList.length > 0 ? (
-              <div className="ges-donut-layout" style={{ padding: '16px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                  {Object.entries(
-                    transactionsList.reduce((acc: Record<string, number>, curr: any) => {
-                      const st = curr.status || 'Other';
-                      acc[st] = (acc[st] || 0) + 1;
-                      return acc;
-                    }, {})
-                  ).map(([status, count]: [string, number], idx: number) => {
-                    const pct = Math.round((count / transactionsList.length) * 100);
-                    return (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
-                        <span style={{ color: '#334155' }}>{status}</span>
-                        <span style={{ fontWeight: 600, color: '#0f172a' }}>{count} ({pct}%)</span>
+            {transactionsList.length > 0 ? (() => {
+              const palette = [
+                '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
+                '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#84cc16'
+              ];
+              const statusMap: Record<string, number> = {};
+              transactionsList.forEach((curr: any) => {
+                const st = curr.status || 'Other';
+                statusMap[st] = (statusMap[st] || 0) + 1;
+              });
+              const entries = Object.entries(statusMap).sort((a, b) => b[1] - a[1]);
+              const totalCount = transactionsList.length;
+
+              const cx = 90;
+              const cy = 90;
+              const radius = 82;
+              let currentAngle = -Math.PI / 2;
+
+              const slices = entries.map(([st, count], idx) => {
+                const pctNum = (count / totalCount) * 100;
+                const sliceAngle = (pctNum / 100) * 2 * Math.PI;
+                const startAngle = currentAngle;
+                const endAngle = currentAngle + sliceAngle;
+                const midAngle = startAngle + sliceAngle / 2;
+                currentAngle = endAngle;
+
+                const x1 = cx + radius * Math.cos(startAngle);
+                const y1 = cy + radius * Math.sin(startAngle);
+                const x2 = cx + radius * Math.cos(endAngle);
+                const y2 = cy + radius * Math.sin(endAngle);
+                const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+                const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                  ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                  : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+                const labelRadius = sliceAngle >= 2 * Math.PI - 0.001 ? 0 : radius * 0.62;
+                return {
+                  name: st,
+                  count,
+                  pct: pctNum.toFixed(1),
+                  pctNum,
+                  color: palette[idx % palette.length],
+                  pathData,
+                  sliceAngle,
+                  labelX: cx + labelRadius * Math.cos(midAngle),
+                  labelY: cy + labelRadius * Math.sin(midAngle),
+                  popX: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 5 * Math.cos(midAngle),
+                  popY: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 5 * Math.sin(midAngle),
+                };
+              });
+
+              const top3 = slices.slice(0, 3);
+              const othersPct = slices.slice(3).reduce((s, c) => s + c.pctNum, 0);
+              const activeStatus = hoveredSettlementStatus;
+
+              return (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '16px', padding: '16px 8px', flexWrap: 'wrap' }}>
+                  {/* Solid Pie Chart */}
+                  <div style={{ position: 'relative', width: '190px', height: '190px', flexShrink: 0, margin: '0 auto' }}>
+                    {hoveredSettlementStatus && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '-36px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: '#0f172a',
+                          color: '#ffffff',
+                          padding: '5px 10px',
+                          borderRadius: '6px',
+                          fontSize: '11px',
+                          fontWeight: 500,
+                          whiteSpace: 'nowrap',
+                          zIndex: 20,
+                          pointerEvents: 'none',
+                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                        }}
+                      >
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: hoveredSettlementStatus.color, flexShrink: 0 }} />
+                        <span>{hoveredSettlementStatus.name}</span>
+                        <span style={{ color: '#93c5fd', fontWeight: 600 }}>({hoveredSettlementStatus.count} • {hoveredSettlementStatus.pct}%)</span>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '-5px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            width: 0,
+                            height: 0,
+                            borderLeft: '5px solid transparent',
+                            borderRight: '5px solid transparent',
+                            borderTop: '5px solid #0f172a',
+                          }}
+                        />
                       </div>
-                    );
-                  })}
+                    )}
+                    <svg width="190" height="190" viewBox="0 0 180 180" style={{ overflow: 'visible' }}>
+                      {slices.map((slice) => {
+                        const isHovered = activeStatus?.name === slice.name;
+                        const isDimmed = activeStatus !== null && !isHovered;
+                        return (
+                          <g
+                            key={slice.name}
+                            style={{
+                              cursor: 'pointer',
+                              transition: 'transform 0.18s ease, opacity 0.18s ease',
+                              transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                            }}
+                            opacity={isDimmed ? 0.55 : 1}
+                            onMouseEnter={() => setHoveredSettlementStatus({ name: slice.name, count: slice.count, pct: slice.pct, color: slice.color })}
+                            onMouseLeave={() => setHoveredSettlementStatus(null)}
+                          >
+                            <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1.2" />
+                            {slice.sliceAngle > 0.35 && slice.pctNum > 0 && (
+                              <text
+                                x={slice.labelX}
+                                y={slice.labelY}
+                                fill="#ffffff"
+                                fontSize="8.5"
+                                fontWeight="600"
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                style={{ pointerEvents: 'none' }}
+                              >
+                                {slice.pct}%
+                              </text>
+                            )}
+                            
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  {/* Side Legend: Top 3 Statuses + Others */}
+                  <div style={{ flex: 1, minWidth: '155px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {top3.map((item) => {
+                      const isHovered = activeStatus?.name === item.name;
+                      return (
+                        <div
+                          key={item.name}
+                          onMouseEnter={() => setHoveredSettlementStatus({ name: item.name, count: item.count, pct: item.pct, color: item.color })}
+                          onMouseLeave={() => setHoveredSettlementStatus(null)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                            <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
+                            <span
+                              title={item.name}
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: isHovered ? 600 : 500,
+                                color: '#1e293b',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {item.name}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', flexShrink: 0 }}>
+                            {item.pct}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {slices.length > 3 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '5px 8px',
+                          borderTop: '1px solid #f1f5f9',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#94a3b8', flexShrink: 0 }} />
+                          <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>
+                            Others ({slices.length - 3})
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', flexShrink: 0 }}>
+                          {othersPct.toFixed(1)}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ) : (
+              );
+            })() : (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
                 No settlement status data available
               </div>
@@ -362,16 +723,17 @@ const GroupEscrowSettlement: React.FC = () => {
             {/* Tabs Bar */}
             <div className="ges-tabs-bar">
               {[
-                'Escrow Transactions',
                 'Pending Settlements',
                 'Dispute Management',
-                'Escrow Accounts',
                 'Settlement Reports'
               ].map((tab) => (
                 <div
                   key={tab}
                   className={`ges-tab-item ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => {
+                    setActiveTab(tab);
+                    setCurrentPage(1);
+                  }}
                 >
                   {tab}
                 </div>
@@ -397,12 +759,9 @@ const GroupEscrowSettlement: React.FC = () => {
                   onChange={(e) => setCompanyFilter(e.target.value)}
                 >
                   <option value="All Companies">All Companies</option>
-                  <option value="Atirath Traders">Atirath Traders</option>
-                  <option value="Atirath Holdings">Atirath Holdings</option>
-                  <option value="Atirath Technologies">Atirath Technologies</option>
-                  <option value="Farm Vantara">Farm Vantara</option>
-                  <option value="Goeazymart">Goeazymart</option>
-                  <option value="Tri Energy Battery">Tri Energy Battery</option>
+                  {Array.from(new Set(transactionsList.map((t: any) => t.company).filter(Boolean))).map((comp: any) => (
+                    <option key={comp} value={comp}>{comp}</option>
+                  ))}
                 </select>
 
                 <select
@@ -426,12 +785,6 @@ const GroupEscrowSettlement: React.FC = () => {
                   <option value="Under Review">Under Review</option>
                   <option value="Disputed">Disputed</option>
                 </select>
-
-                <div className="ges-date-pill">
-                  <Calendar size={13} color="#2563eb" />
-                  <span>01 Sep 2026 - 16 Sep 2026</span>
-                  <ChevronDown size={12} color="#64748b" />
-                </div>
               </div>
 
               <button
@@ -439,7 +792,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 type="button"
                 onClick={() => setShowNewEscrowModal(true)}
               >
-                <Plus size={14} />
+                <Landmark size={14} />
                 <span>New Escrow</span>
               </button>
             </div>
@@ -449,7 +802,6 @@ const GroupEscrowSettlement: React.FC = () => {
               <table className="ges-data-table">
                 <thead>
                   <tr>
-                    <th style={{ width: '36px' }}>#</th>
                     <th>Trade ID</th>
                     <th>Date &amp; Time</th>
                     <th>Buyer</th>
@@ -469,7 +821,7 @@ const GroupEscrowSettlement: React.FC = () => {
                         No escrow transactions found matching the criteria.
                       </td>
                     </tr>
-                  ) : filteredTransactions.map((tx) => (
+                  ) : filteredTransactions.slice((Math.min(currentPage, Math.max(1, Math.ceil(filteredTransactions.length / pageSize))) - 1) * pageSize, Math.min(currentPage, Math.max(1, Math.ceil(filteredTransactions.length / pageSize))) * pageSize).map((tx) => (
                     <tr
                       key={tx.id}
                       className={selectedTransaction?.id === tx.id ? 'active-row' : ''}
@@ -479,7 +831,6 @@ const GroupEscrowSettlement: React.FC = () => {
                       }}
                       title="Click row to view side drawer details"
                     >
-                      <td>{tx.id}</td>
                       <td>
                         <span
                           className="ges-trade-id"
@@ -535,24 +886,47 @@ const GroupEscrowSettlement: React.FC = () => {
             </div>
 
             {/* Pagination */}
-            <div className="ges-pagination-bar">
-              <span>Showing {filteredTransactions.length === 0 ? 0 : 1} to {filteredTransactions.length} of {transactionsList.length} transactions</span>
-              <div className="ges-pagination-controls">
-                <button type="button" className="ges-page-btn" disabled>
-                  <ChevronLeft size={13} />
-                </button>
-                <button type="button" className="ges-page-btn active">1</button>
-                <button type="button" className="ges-page-btn">2</button>
-                <button type="button" className="ges-page-btn">3</button>
-                <button type="button" className="ges-page-btn">4</button>
-                <button type="button" className="ges-page-btn">5</button>
-                <span style={{ padding: '0 4px', color: '#94a3b8' }}>...</span>
-                <button type="button" className="ges-page-btn">156</button>
-                <button type="button" className="ges-page-btn">
-                  <ChevronRight size={13} />
-                </button>
-              </div>
-            </div>
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              const endIdx = Math.min(startIdx + pageSize, filteredTransactions.length);
+              return (
+                <div className="ges-pagination-bar">
+                  <span>
+                    Showing {filteredTransactions.length === 0 ? 0 : startIdx + 1} to {endIdx} of {filteredTransactions.length} transactions
+                  </span>
+                  <div className="ges-pagination-controls">
+                    <button
+                      type="button"
+                      className="ges-page-btn"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        type="button"
+                        key={page}
+                        className={`ges-page-btn ${safePage === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="ges-page-btn"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Side Details Card (Directly beside the table, NO background overlay) */}
@@ -938,9 +1312,34 @@ const GroupEscrowSettlement: React.FC = () => {
       {/* New Escrow Modal */}
       {showNewEscrowModal && (
         <div className="ges-modal-overlay" onClick={() => setShowNewEscrowModal(false)}>
-          <div className="ges-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="ges-modal-header">
-              <h2>Initiate Group Escrow Account</h2>
+          <div
+            className="ges-modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '92vw', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '14px' }}
+          >
+            <div className="ges-modal-header" style={{ alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <Landmark size={20} />
+                </div>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Initiate Group Escrow Account</h2>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Create a new escrow account and lock settlement funds</p>
+                </div>
+              </div>
               <button
                 type="button"
                 className="ges-modal-close"
@@ -956,16 +1355,14 @@ const GroupEscrowSettlement: React.FC = () => {
                   value={newEscrowForm.company}
                   onChange={(e) => setNewEscrowForm({ ...newEscrowForm, company: e.target.value })}
                 >
-                  <option value="Atirath Traders">Atirath Traders</option>
-                  <option value="Atirath Holdings">Atirath Holdings</option>
-                  <option value="Atirath Technologies">Atirath Technologies</option>
-                  <option value="Farm Vantara">Farm Vantara</option>
-                  <option value="Goeazymart">Goeazymart</option>
-                  <option value="Tri Energy Battery">Tri Energy Battery</option>
+                  <option value="">Select Company</option>
+                  {Array.from(new Set(transactionsList.map((t: any) => t.company).filter(Boolean))).map((comp: any) => (
+                    <option key={comp} value={comp}>{comp}</option>
+                  ))}
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                 <div className="ges-form-group">
                   <label>Buyer Name</label>
                   <input
@@ -986,7 +1383,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                 <div className="ges-form-group">
                   <label>Trade Value (&#8377;)</label>
                   <input

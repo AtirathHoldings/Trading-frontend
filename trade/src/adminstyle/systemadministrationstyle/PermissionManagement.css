@@ -1464,3 +1464,5 @@
     font-size: 15px !important;
   }
 }
+
+.perm-details-card { height: auto !important; max-height: none !important; overflow: visible !important; padding-bottom: 18px !important; }

@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   UserX, Clock, MinusCircle, CheckCircle, Search, Filter,
-  Calendar, Plus, MoreVertical, X, FileText, ChevronDown, 
+  Calendar, Plus, MoreVertical, X, FileText, ChevronDown,
   Edit3, Mail, ShieldAlert, ShieldCheck, RotateCcw, Eye
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/Compliancestyle/restrictedusers.css';
 
 interface RestrictedUserItem {
@@ -35,9 +35,28 @@ const RestrictedUsers: React.FC = () => {
   const navigate = useNavigate();
 
   // Control states
-  const [selectedEntity] = useState('Atirath Holdings');
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+  const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState('All Users');
+  const [showRestrictModal, setShowRestrictModal] = useState(false);
+  const [newRestrictForm, setNewRestrictForm] = useState({
+    name: '',
+    entity: '',
+    role: 'Shareholder',
+    restrictionType: 'Temporary Restriction',
+    reason: ''
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [entityFilter, setEntityFilter] = useState('All Entities');
   const [restrictionTypeFilter, setRestrictionTypeFilter] = useState('All Restriction Types');
@@ -153,18 +172,28 @@ const RestrictedUsers: React.FC = () => {
 
           <div className="ru-header-controls">
             <div className="ru-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={13} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => setSelectedEntity(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="ru-date-btn">
-              <Calendar size={13} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </div>
-
-            <button className="ru-restrict-btn">
-              <Plus size={15} color="#ffffff" strokeWidth={2.5} />
+            <button
+              className="ru-restrict-btn"
+              onClick={() => setShowRestrictModal(true)}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="18" y1="8" x2="23" y2="13" />
+                <line x1="23" y1="8" x2="18" y2="13" />
+              </svg>
               <span>Restrict User</span>
             </button>
           </div>
@@ -181,7 +210,7 @@ const RestrictedUsers: React.FC = () => {
               <span className="ru-kpi-label">Total Restricted Users</span>
               <div className="ru-kpi-value">{usersList.length}</div>
               <div className="ru-kpi-trend negative-red">
-                <span>↑ +50%</span>
+                <span>↑ +0%</span>
                 <span className="ru-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -196,7 +225,7 @@ const RestrictedUsers: React.FC = () => {
               <span className="ru-kpi-label">Temporary Restrictions</span>
               <div className="ru-kpi-value">{usersList.filter(u => u.restrictionType === 'Temporary Restriction' || u.duration.toLowerCase().includes('day') || u.duration.toLowerCase().includes('month')).length}</div>
               <div className="ru-kpi-trend negative-red">
-                <span>↑ +33%</span>
+                <span>↑ +0%</span>
                 <span className="ru-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -211,7 +240,7 @@ const RestrictedUsers: React.FC = () => {
               <span className="ru-kpi-label">Permanent Restrictions</span>
               <div className="ru-kpi-value">{usersList.filter(u => u.restrictionType === 'Permanent Restriction' || u.duration.toLowerCase().includes('permanent') || u.duration.toLowerCase().includes('indefinite')).length}</div>
               <div className="ru-kpi-trend negative-red">
-                <span>↑ +200%</span>
+                <span>↑ +0%</span>
                 <span className="ru-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -226,7 +255,7 @@ const RestrictedUsers: React.FC = () => {
               <span className="ru-kpi-label">Reinstated Users</span>
               <div className="ru-kpi-value">{usersList.filter(u => u.status === 'Reinstated').length}</div>
               <div className="ru-kpi-trend positive-green">
-                <span>↑ +100%</span>
+                <span>↑ +0%</span>
                 <span className="ru-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -236,7 +265,7 @@ const RestrictedUsers: React.FC = () => {
         {/* Box 1: Category Tabs (Separate Box - 100% Full Width) */}
         <div className="ru-tabs-box">
           <div className="ru-category-tabs">
-            <button 
+            <button
               className={`ru-tab-btn ${activeTab === 'All Users' ? 'active' : ''}`}
               onClick={() => setActiveTab('All Users')}
             >
@@ -244,7 +273,7 @@ const RestrictedUsers: React.FC = () => {
               <span>All Users</span>
             </button>
 
-            <button 
+            <button
               className={`ru-tab-btn ${activeTab === 'Temporary Restriction' ? 'active' : ''}`}
               onClick={() => setActiveTab('Temporary Restriction')}
             >
@@ -252,7 +281,7 @@ const RestrictedUsers: React.FC = () => {
               <span>Temporary Restriction ({usersList.filter(u => u.restrictionType === 'Temporary Restriction' || u.duration === '15 days' || u.duration === '30 days').length})</span>
             </button>
 
-            <button 
+            <button
               className={`ru-tab-btn ${activeTab === 'Permanent Restriction' ? 'active' : ''}`}
               onClick={() => setActiveTab('Permanent Restriction')}
             >
@@ -260,7 +289,7 @@ const RestrictedUsers: React.FC = () => {
               <span>Permanent Restriction ({usersList.filter(u => u.restrictionType === 'Permanent Restriction').length})</span>
             </button>
 
-            <button 
+            <button
               className={`ru-tab-btn ${activeTab === 'Reinstated Users' ? 'active' : ''}`}
               onClick={() => setActiveTab('Reinstated Users')}
             >
@@ -283,7 +312,7 @@ const RestrictedUsers: React.FC = () => {
           </div>
 
           <div className="ru-filter-controls-group">
-            <select 
+            <select
               className="ru-filter-select"
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
@@ -298,7 +327,7 @@ const RestrictedUsers: React.FC = () => {
               <option value="Others">Others</option>
             </select>
 
-            <select 
+            <select
               className="ru-filter-select"
               value={restrictionTypeFilter}
               onChange={(e) => setRestrictionTypeFilter(e.target.value)}
@@ -311,7 +340,7 @@ const RestrictedUsers: React.FC = () => {
               <option value="Permanent Restriction">Permanent Restriction</option>
             </select>
 
-            <select 
+            <select
               className="ru-filter-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -321,26 +350,6 @@ const RestrictedUsers: React.FC = () => {
               <option value="Under Review">Under Review</option>
               <option value="Reinstated">Reinstated</option>
             </select>
-
-            <div className="ru-filter-date-wrapper">
-              <button 
-                className={`ru-filter-btn ${showDatePicker ? 'active' : ''}`}
-                onClick={() => setShowDatePicker(prev => !prev)}
-                title="Select Restriction Date"
-              >
-                <Calendar size={13} color="#64748b" />
-                <span>Restriction Date</span>
-              </button>
-
-              {showDatePicker && (
-                <div className="ru-date-popup">
-                  <div className="ru-date-preset" onClick={() => setShowDatePicker(false)}>Last 7 Days</div>
-                  <div className="ru-date-preset" onClick={() => setShowDatePicker(false)}>Last 30 Days</div>
-                  <div className="ru-date-preset" onClick={() => setShowDatePicker(false)}>This Month</div>
-                  <div className="ru-date-preset" onClick={() => setShowDatePicker(false)}>Default (Apr - Sep 2026)</div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -353,7 +362,6 @@ const RestrictedUsers: React.FC = () => {
                 <table className="ru-table">
                   <thead>
                     <tr>
-                      <th>#</th>
                       <th>User ID</th>
                       <th>Name</th>
                       <th>Entity</th>
@@ -374,81 +382,99 @@ const RestrictedUsers: React.FC = () => {
                       </tr>
                     ) : (
                       filteredData.map((row) => {
-                      const isSelected = row.id === selectedUserId;
+                        const isSelected = row.id === selectedUserId;
 
-                      let statusClass = 'status-active';
-                      if (row.status === 'Under Review') statusClass = 'status-review';
-                      else if (row.status === 'Reinstated') statusClass = 'status-reinstated';
+                        let statusClass = 'status-active';
+                        if (row.status === 'Under Review') statusClass = 'status-review';
+                        else if (row.status === 'Reinstated') statusClass = 'status-reinstated';
 
-                      return (
-                        <tr 
-                          key={row.id}
-                          className={`ru-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedUserId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td>{row.id}</td>
-                          <td 
-                            className="ru-id-cell clickable"
-                            title="Click User ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`ru-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedUserId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.userId}
-                          </td>
-                          <td className="ru-name-cell">{row.name}</td>
-                          <td>{row.entity}</td>
-                          <td>{row.role}</td>
-                          <td>
-                            <span className={`ru-badge ${getRestrictionTypeClass(row.restrictionType)}`}>
-                              {row.restrictionType}
-                            </span>
-                          </td>
-                          <td style={{ color: '#475569' }}>{row.reason}</td>
-                          <td>{row.restrictedOn}</td>
-                          <td>
-                            <span className={`ru-badge ${statusClass}`}>{row.status}</span>
-                          </td>
-                          <td>
-                            <button 
-                              className="ru-action-eye-btn" 
-                              title="View Details"
+                            <td
+                              className="ru-id-cell clickable"
+                              title="Click User ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedUserId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.userId}
+                            </td>
+                            <td className="ru-name-cell">{row.name}</td>
+                            <td>{row.entity}</td>
+                            <td>{row.role}</td>
+                            <td>
+                              <span className={`ru-badge ${getRestrictionTypeClass(row.restrictionType)}`}>
+                                {row.restrictionType}
+                              </span>
+                            </td>
+                            <td style={{ color: '#475569' }}>{row.reason}</td>
+                            <td>{row.restrictedOn}</td>
+                            <td>
+                              <span className={`ru-badge ${statusClass}`}>{row.status}</span>
+                            </td>
+                            <td>
+                              <button
+                                className="ru-action-eye-btn"
+                                title="View Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedUserId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="ru-pagination-footer">
-                <span className="ru-pagination-info">Showing {filteredData.length > 0 ? 1 : 0} to {Math.min(filteredData.length, 10)} of {usersList.length} users</span>
+                <span className="ru-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize + 1} to {Math.min(Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize, filteredData.length)} of {filteredData.length} users
+                </span>
                 <div className="ru-pagination-controls">
                   <div className="ru-page-numbers">
-                    <button className="ru-page-btn">&lt;</button>
-                    <button className="ru-page-btn active">1</button>
-                    <button className="ru-page-btn">2</button>
-                    <button className="ru-page-btn">&gt;</button>
+                    <button
+                      className={`ru-page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: Math.max(1, Math.ceil(filteredData.length / pageSize)) }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`ru-page-btn ${Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`ru-page-btn ${currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize)) ? 'disabled' : ''}`}
+                      disabled={currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize))}
+                      onClick={() => setCurrentPage(p => Math.min(Math.max(1, Math.ceil(filteredData.length / pageSize)), p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="ru-page-size-select" defaultValue="10 / page">
-                    <option value="10 / page">10 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="ru-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
@@ -461,8 +487,8 @@ const RestrictedUsers: React.FC = () => {
               {/* Header */}
               <div className="ru-details-header">
                 <h2>User Details</h2>
-                <button 
-                  className="ru-close-btn" 
+                <button
+                  className="ru-close-btn"
                   onClick={() => setShowRightPanel(false)}
                   title="Close"
                 >
@@ -482,10 +508,9 @@ const RestrictedUsers: React.FC = () => {
                       <div className="ru-banner-role">{selectedUser.role} - {selectedUser.entity}</div>
                       <div className="ru-banner-ids">{selectedUser.userId} • Restricted On: {selectedUser.restrictedOn}</div>
                     </div>
-                    <span className={`ru-badge ${
-                      selectedUser.status === 'Active' ? 'status-active' :
+                    <span className={`ru-badge ${selectedUser.status === 'Active' ? 'status-active' :
                       selectedUser.status === 'Under Review' ? 'status-review' : 'status-reinstated'
-                    }`}>
+                      }`}>
                       {selectedUser.status}
                     </span>
                   </div>
@@ -559,10 +584,9 @@ const RestrictedUsers: React.FC = () => {
                       <div className="ru-info-row">
                         <span className="ru-info-label">Status</span>
                         <span className="ru-info-val">
-                          <span className={`ru-badge ${
-                            selectedUser.status === 'Active' ? 'status-active' :
+                          <span className={`ru-badge ${selectedUser.status === 'Active' ? 'status-active' :
                             selectedUser.status === 'Under Review' ? 'status-review' : 'status-reinstated'
-                          }`}>{selectedUser.status}</span>
+                            }`}>{selectedUser.status}</span>
                         </span>
                       </div>
                       <div className="ru-info-row">
@@ -630,7 +654,7 @@ const RestrictedUsers: React.FC = () => {
                   <Edit3 size={12} />
                   <span>Edit Restriction</span>
                 </button>
-                <button 
+                <button
                   className="ru-btn-note"
                   onClick={() => navigate('/restricted-shares')}
                 >
@@ -646,6 +670,181 @@ const RestrictedUsers: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Restrict User Modal */}
+      {showRestrictModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowRestrictModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '460px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="8.5" cy="7" r="4" />
+                    <line x1="18" y1="8" x2="23" y2="13" />
+                    <line x1="23" y1="8" x2="18" y2="13" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Restrict User</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Apply trading or corporate action restrictions to a user</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowRestrictModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newRestrictForm.name.trim() || !newRestrictForm.entity || !newRestrictForm.reason.trim()) return;
+                const created: any = {
+                  id: Date.now(),
+                  userId: `USR-${String(usersList.length + 1).padStart(4, '0')}`,
+                  name: newRestrictForm.name.trim(),
+                  initials: newRestrictForm.name.trim().slice(0, 2).toUpperCase(),
+                  email: '-',
+                  entity: newRestrictForm.entity,
+                  role: newRestrictForm.role,
+                  restrictionType: newRestrictForm.restrictionType as any,
+                  reason: newRestrictForm.reason.trim(),
+                  restrictedOn: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  status: 'Active',
+                  duration: newRestrictForm.restrictionType === 'Permanent Restriction' ? 'Permanent' : '30 Days',
+                  notes: newRestrictForm.reason.trim(),
+                  relatedCase: '-'
+                };
+                setUsersList(prev => [created, ...prev]);
+                setNewRestrictForm({ name: '', entity: '', role: 'Shareholder', restrictionType: 'Temporary Restriction', reason: '' });
+                setShowRestrictModal(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>User Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newRestrictForm.name}
+                  onChange={(e) => setNewRestrictForm({ ...newRestrictForm, name: e.target.value })}
+                  placeholder="Enter user name..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity *</label>
+                <select
+                  required
+                  value={newRestrictForm.entity}
+                  onChange={(e) => setNewRestrictForm({ ...newRestrictForm, entity: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="">Select Subsidiary</option>
+                  {entityOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Role *</label>
+                <select
+                  required
+                  value={newRestrictForm.role}
+                  onChange={(e) => setNewRestrictForm({ ...newRestrictForm, role: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="Shareholder">Shareholder</option>
+                  <option value="Investor">Investor</option>
+                  <option value="Director / KMP">Director / KMP</option>
+                  <option value="Employee">Employee</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Restriction Type *</label>
+                <select
+                  required
+                  value={newRestrictForm.restrictionType}
+                  onChange={(e) => setNewRestrictForm({ ...newRestrictForm, restrictionType: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="Temporary Restriction">Temporary Restriction</option>
+                  <option value="Permanent Restriction">Permanent Restriction</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Reason *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newRestrictForm.reason}
+                  onChange={(e) => setNewRestrictForm({ ...newRestrictForm, reason: e.target.value })}
+                  placeholder="Enter restriction reason..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowRestrictModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Restrict User
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

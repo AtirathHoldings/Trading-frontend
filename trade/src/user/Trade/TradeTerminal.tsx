@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  Check,
   ChevronDown,
   Globe,
   Lightbulb,
   Maximize,
+  Search,
   TrendingDown,
   TrendingUp,
   X,
@@ -56,6 +58,49 @@ const TradeTerminal: React.FC = () => {
   const [selectedSymbol, setSelectedSymbol] = useState<string>(initialSymbol);
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [showCompanyMenu, setShowCompanyMenu] = useState(false);
+  const [companySearch, setCompanySearch] = useState('');
+  const companyDropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const filteredCompanies = useMemo(() => {
+    const q = companySearch.trim().toLowerCase();
+    if (!q) return companies;
+    return companies.filter(
+      (c) =>
+        (c.companyName || '').toLowerCase().includes(q) ||
+        (c.symbol || '').toLowerCase().includes(q) ||
+        (c.sector || '').toLowerCase().includes(q)
+    );
+  }, [companies, companySearch]);
+
+  useEffect(() => {
+    if (!showCompanyMenu) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyDropdownRef.current && !companyDropdownRef.current.contains(e.target as Node)) {
+        setShowCompanyMenu(false);
+        setCompanySearch('');
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowCompanyMenu(false);
+        setCompanySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [showCompanyMenu]);
+
+  useEffect(() => {
+    if (showCompanyMenu) {
+      const timer = setTimeout(() => searchInputRef.current?.focus(), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [showCompanyMenu]);
 
   const [snapshot, setSnapshot] = useState<TradeTerminalSnapshot | null>(null);
   const [priceHistory, setPriceHistory] = useState<OhlcCandlePoint[]>([]);
@@ -531,11 +576,7 @@ const TradeTerminal: React.FC = () => {
 
         {/* Company Overview Card */}
         <div className="company-overview-card" style={{ position: 'relative' }}>
-          <div
-            className="company-identity"
-            style={{ cursor: 'pointer', position: 'relative' }}
-            onClick={() => setShowCompanyMenu((v) => !v)}
-          >
+          <div className="company-identity" style={{ position: 'relative' }}>
             <div className="company-logo">
               <img src={logoSrc} alt={comp?.symbol || 'Logo'} className="company-logo-img" />
             </div>
@@ -549,48 +590,245 @@ const TradeTerminal: React.FC = () => {
                 <span className="tag tag-diversified">{comp?.sector || 'Diversified'}</span>
               </div>
             </div>
-            <ChevronDown className="company-selector-icon" size={20} />
 
-            {showCompanyMenu && companies.length > 0 && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  marginTop: '8px',
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '10px',
-                  boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
-                  zIndex: 50,
-                  minWidth: '280px',
-                  maxHeight: '280px',
-                  overflowY: 'auto',
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {companies.map((c) => (
-                  <button
-                    key={c.companyId}
-                    type="button"
-                    onClick={() => handleSelectCompany(c.symbol)}
+            {companies.length > 1 && (
+              <div ref={companyDropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCompanyMenu((prev) => !prev);
+                    if (showCompanyMenu) {
+                      setCompanySearch('');
+                    }
+                  }}
+                  aria-expanded={showCompanyMenu}
+                  aria-haspopup="listbox"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: showCompanyMenu ? '#E2E8F0' : '#F1F5F9',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '6px',
+                    padding: '5px 10px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#1E293B',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    boxShadow: showCompanyMenu ? '0 0 0 2px rgba(37,99,235,0.2)' : 'none',
+                  }}
+                  title="Switch Company"
+                >
+                  <span>Switch Company</span>
+                  <ChevronDown
+                    size={14}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      width: '100%',
-                      padding: '10px 14px',
-                      border: 'none',
-                      background: c.symbol === selectedSymbol ? '#eff6ff' : 'transparent',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      fontSize: '13px',
-                      color: '#0f172a',
+                      transform: showCompanyMenu ? 'rotate(180deg)' : 'none',
+                      transition: 'transform 0.2s ease',
+                    }}
+                  />
+                </button>
+
+                {showCompanyMenu && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 8px)',
+                      left: 0,
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '10px',
+                      boxShadow: '0 12px 32px rgba(10, 17, 71, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08)',
+                      border: '1px solid #CBD5E1',
+                      zIndex: 1050,
+                      width: '360px',
+                      maxWidth: '90vw',
+                      overflow: 'hidden',
                     }}
                   >
-                    <span style={{ fontWeight: 600 }}>{c.companyName}</span>
-                    <span style={{ color: '#64748b', fontWeight: 600 }}>{c.symbol}</span>
-                  </button>
-                ))}
+                    {/* Search Input Bar */}
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        borderBottom: '1px solid #E2E8F0',
+                        backgroundColor: '#F8FAFC',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid #CBD5E1',
+                          borderRadius: '6px',
+                          padding: '6px 10px',
+                        }}
+                      >
+                        <Search size={15} color="#94A3B8" style={{ flexShrink: 0 }} />
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          placeholder="Search company by name, symbol..."
+                          value={companySearch}
+                          onChange={(e) => setCompanySearch(e.target.value)}
+                          style={{
+                            border: 'none',
+                            outline: 'none',
+                            width: '100%',
+                            fontSize: '12px',
+                            color: '#0F172A',
+                            backgroundColor: 'transparent',
+                          }}
+                        />
+                        {companySearch && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCompanySearch('');
+                              searchInputRef.current?.focus();
+                            }}
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              padding: 0,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              color: '#94A3B8',
+                            }}
+                            title="Clear search"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* List header info */}
+                    <div
+                      style={{
+                        padding: '8px 14px 4px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: '#64748B',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.4px',
+                        backgroundColor: '#FFFFFF',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span>Companies</span>
+                      <span style={{ fontSize: '10px', color: '#94A3B8' }}>
+                        {filteredCompanies.length} found
+                      </span>
+                    </div>
+
+                    {/* Scrollable List */}
+                    <div
+                      style={{
+                        maxHeight: '260px',
+                        overflowY: 'auto',
+                        padding: '4px 0',
+                      }}
+                    >
+                      {filteredCompanies.length > 0 ? (
+                        filteredCompanies.map((c) => {
+                          const isSelected = c.symbol === selectedSymbol;
+                          return (
+                            <div
+                              key={c.companyId}
+                              onClick={() => {
+                                handleSelectCompany(c.symbol);
+                                setCompanySearch('');
+                              }}
+                              onMouseEnter={(e) => {
+                                if (!isSelected) e.currentTarget.style.backgroundColor = '#F8FAFC';
+                              }}
+                              onMouseLeave={(e) => {
+                                if (!isSelected) e.currentTarget.style.backgroundColor = '#FFFFFF';
+                              }}
+                              style={{
+                                padding: '10px 14px',
+                                cursor: 'pointer',
+                                fontSize: '13px',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '12px',
+                                borderBottom: '1px solid #F1F5F9',
+                                backgroundColor: isSelected ? '#EFF6FF' : '#FFFFFF',
+                                transition: 'background-color 0.12s ease',
+                              }}
+                            >
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div
+                                  style={{
+                                    fontWeight: isSelected ? 700 : 600,
+                                    color: isSelected ? '#1D4ED8' : '#0F172A',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  title={c.companyName}
+                                >
+                                  {c.companyName}
+                                </div>
+                                {c.sector && (
+                                  <div
+                                    style={{
+                                      fontSize: '11px',
+                                      color: '#64748B',
+                                      marginTop: '2px',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {c.sector}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                <span
+                                  style={{
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    color: isSelected ? '#1D4ED8' : '#475569',
+                                    backgroundColor: isSelected ? '#DBEAFE' : '#F1F5F9',
+                                    padding: '2px 8px',
+                                    borderRadius: '4px',
+                                    border: isSelected ? '1px solid #BFDBFE' : '1px solid #CBD5E1',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {c.symbol}
+                                </span>
+                                {isSelected && (
+                                  <Check size={16} color="#1D4ED8" strokeWidth={2.5} style={{ flexShrink: 0 }} />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div
+                          style={{
+                            padding: '24px 16px',
+                            textAlign: 'center',
+                            color: '#64748B',
+                            fontSize: '13px',
+                          }}
+                        >
+                          No companies found matching "{companySearch}"
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

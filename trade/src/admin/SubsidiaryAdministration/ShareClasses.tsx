@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Layers, 
   PieChart as PieChartIcon, 
@@ -11,10 +11,12 @@ import {
   ChevronDown, 
   X, 
   Edit3, 
-  BarChart2
+  BarChart2,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminSubsidiaryApi } from '../adminApi';
+import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/subsidarystyle/ShareClasses.css';
 
 interface ShareClassItem {
@@ -36,70 +38,145 @@ interface ShareClassItem {
   description: string;
 }
 
-// Compact Responsive Donut Chart Component
+// Compact Responsive Solid Pie Chart Component
 const MiniDonut = ({
   data,
-  centerTotal,
-  centerLabel
 }: {
   data: { label: string; percent: number; color: string }[];
-  centerTotal: string;
-  centerLabel: string;
+  centerTotal?: string;
+  centerLabel?: string;
 }) => {
-  const size = 76;
-  const strokeWidth = 11;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  let accumulated = 0;
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const size = 104;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 44;
+
+  const validSlices = data.filter((item) => item.percent > 0);
+  const totalPercent = validSlices.reduce((sum, item) => sum + item.percent, 0);
+
+  let currentAngle = -Math.PI / 2;
+  const slices = validSlices.map((item, idx) => {
+    const fraction = totalPercent > 0 ? item.percent / totalPercent : 0;
+    const sliceAngle = fraction * Math.PI * 2;
+    const startAngle = currentAngle;
+    const endAngle = currentAngle + sliceAngle;
+    const midAngle = startAngle + sliceAngle / 2;
+    currentAngle = endAngle;
+
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+    const pathD = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+    const labelR = r * 0.6;
+    const labelX = cx + labelR * Math.cos(midAngle);
+    const labelY = cy + labelR * Math.sin(midAngle);
+
+    return {
+      ...item,
+      idx,
+      sliceAngle,
+      midAngle,
+      pathD,
+      labelX,
+      labelY,
+      isFullCircle: sliceAngle >= Math.PI * 2 - 0.001,
+    };
+  });
+
+  const hoveredSlice = hoveredIdx !== null ? slices.find((s) => s.idx === hoveredIdx) : null;
 
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {data.map((item, index) => {
-          const sliceFraction = item.percent / 100;
-          const strokeDasharray = `${sliceFraction * circumference} ${circumference}`;
-          const strokeDashoffset = -accumulated * circumference;
-          accumulated += sliceFraction;
-
-          return (
-            <circle
-              key={index}
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="transparent"
-              stroke={item.color}
-              strokeWidth={strokeWidth}
-              strokeDasharray={strokeDasharray}
-              strokeDashoffset={strokeDashoffset}
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
-          );
-        })}
-      </svg>
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          pointerEvents: 'none',
-          textAlign: 'center',
-          padding: '2px'
-        }}
+      {hoveredSlice && (
+        <div
+          style={{
+            position: 'absolute',
+            left: '0px',
+            bottom: 'calc(100% + 4px)',
+            maxWidth: '250px',
+            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+            color: '#ffffff',
+            fontSize: '10px',
+            fontWeight: 600,
+            padding: '4px 8px',
+            borderRadius: '6px',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 4px 10px rgba(15, 23, 42, 0.2)',
+            pointerEvents: 'none',
+            zIndex: 30,
+          }}
+        >
+          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {hoveredSlice.label}: {hoveredSlice.percent.toFixed(1)}%
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              top: '100%',
+              left: '47px',
+              width: 0,
+              height: 0,
+              borderLeft: '5px solid transparent',
+              borderRight: '5px solid transparent',
+              borderTop: '5px solid rgba(15, 23, 42, 0.94)',
+            }}
+          />
+        </div>
+      )}
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ overflow: 'visible' }}
+        onMouseLeave={() => setHoveredIdx(null)}
       >
-        <span style={{ fontSize: '9px', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
-          {centerTotal}
-        </span>
-        <span style={{ fontSize: '6.5px', color: '#64748b', fontWeight: 500, marginTop: '1px' }}>
-          {centerLabel}
-        </span>
-      </div>
+        {slices.length === 0 ? (
+          <circle cx={cx} cy={cy} r={r} fill="#e2e8f0" />
+        ) : (
+          slices.map((slice) => {
+            const isHovered = hoveredIdx === slice.idx;
+            const offset = isHovered ? 3 : 0;
+            const tx = offset * Math.cos(slice.midAngle);
+            const ty = offset * Math.sin(slice.midAngle);
+
+            return (
+              <g
+                key={slice.idx}
+                style={{
+                  transform: `translate(${tx}px, ${ty}px)`,
+                  transition: 'transform 0.18s ease',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={() => setHoveredIdx(slice.idx)}
+              >
+                {slice.isFullCircle ? (
+                  <circle cx={cx} cy={cy} r={r} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                ) : (
+                  <path d={slice.pathD} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                )}
+                {slice.sliceAngle > 0.38 && (
+                  <text
+                    x={slice.isFullCircle ? cx : slice.labelX}
+                    y={slice.isFullCircle ? cy : slice.labelY}
+                    fill="#ffffff"
+                    fontSize="8.5"
+                    fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    {slice.percent.toFixed(0)}%
+                  </text>
+                )}
+              </g>
+            );
+          })
+        )}
+      </svg>
     </div>
   );
 };
@@ -110,84 +187,42 @@ const ShareClasses = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRows, setSelectedRows] = useState<number[]>([1]);
   const [selectedShareClassId, setSelectedShareClassId] = useState<number>(1);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [activeDetailsTab, setActiveDetailsTab] = useState('Details');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All');
+  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
+  const [subsidiaryOptions, setSubsidiaryOptions] = useState<string[]>(['Atirath Holdings']);
+  const [isSubsidiaryMenuOpen, setIsSubsidiaryMenuOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
-  // Share Classes Data (Exact match to screenshot)
-  const shareClassesList: ShareClassItem[] = [
-    {
-      id: 1,
-      name: 'Equity Shares (ES)',
-      code: 'ES',
-      type: 'Equity',
-      faceValue: 10,
-      issuedShares: '30,00,000',
-      authorizedShares: '1,00,00,000',
-      approxValue: '₹ 30.0 Cr',
-      votingRights: '1 vote / share',
-      dividendRights: 'Yes (As declared)',
-      transferability: 'Restricted',
-      investorCategory: 'All Eligible Investors',
-      status: 'Active',
-      createdOn: '15 Jan 2020',
-      lastUpdated: '12 Sep 2026',
-      description: 'Ordinary equity shares with full voting rights. Eligible for dividends as per board resolution. Transfer subject to approval.'
-    },
-    {
-      id: 2,
-      name: 'Preference Shares (PS)',
-      code: 'PS',
-      type: 'Preference',
-      faceValue: 10,
-      issuedShares: '10,00,000',
-      authorizedShares: '50,00,000',
-      approxValue: '₹ 10.0 Cr',
-      votingRights: 'No',
-      dividendRights: 'Fixed (8%)',
-      transferability: 'Subject to Board Approval',
-      investorCategory: 'Strategic & Institutional',
-      status: 'Active',
-      createdOn: '10 Mar 2021',
-      lastUpdated: '05 Aug 2026',
-      description: 'Cumulative preference shares with priority over equity shares in dividend distribution and capital return.'
-    },
-    {
-      id: 3,
-      name: 'Employee Stock Option (ESOP)',
-      code: 'ESOP',
-      type: 'Equity',
-      faceValue: 10,
-      issuedShares: '5,00,000',
-      authorizedShares: '10,00,000',
-      approxValue: '₹ 5.0 Cr',
-      votingRights: '1 vote / share',
-      dividendRights: 'No',
-      transferability: 'Non-transferable',
-      investorCategory: 'Employees Only',
-      status: 'Active',
-      createdOn: '01 Jul 2022',
-      lastUpdated: '20 Jul 2026',
-      description: 'Reserved shares for employee stock options with 4-year vesting schedule and 1-year cliff.'
-    },
-    {
-      id: 4,
-      name: 'Series A Preference (A1)',
-      code: 'A1',
-      type: 'Preference',
-      faceValue: 10,
-      issuedShares: '5,00,000',
-      authorizedShares: '20,00,000',
-      approxValue: '₹ 5.0 Cr',
-      votingRights: 'No',
-      dividendRights: 'Cumulative (10%)',
-      transferability: 'Restricted to Series A',
-      investorCategory: 'Institutional Investors',
-      status: 'Active',
-      createdOn: '18 Nov 2023',
-      lastUpdated: '14 Jan 2026',
-      description: 'Series A convertible preference shares carrying 10% cumulative preferential dividend rights.'
-    }
-  ];
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (actionsRef.current && !actionsRef.current.contains(event.target as Node)) {
+        setIsSubsidiaryMenuOpen(false);
+        setIsStatusMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingClassId, setEditingClassId] = useState<number | null>(null);
+  const [formError, setFormError] = useState('');
+  const [classForm, setClassForm] = useState({
+    name: '',
+    type: 'Equity' as 'Equity' | 'Preference',
+    faceValue: '10',
+    issuedShares: '',
+    authorizedShares: '',
+    votingRights: '1 vote / share',
+    dividendRights: 'Pro-rata',
+    transferability: 'Free Transferable',
+    investorCategory: 'Institutional, Retail',
+    status: 'Active' as 'Active' | 'Inactive',
+    description: ''
+  });
 
   const mapShareClass = (c: any): ShareClassItem => ({
     id: c.number || Number(c.id) || 1,
@@ -212,6 +247,19 @@ const ShareClasses = () => {
 
   useEffect(() => {
     let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (isMounted && Array.isArray(data?.subsidiaries) && data.subsidiaries.length > 0) {
+        const names = data.subsidiaries.map((s: any) => s.name || s.companyName).filter(Boolean);
+        if (names.length > 0) {
+          setSubsidiaryOptions(names);
+        }
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
     adminSubsidiaryApi.getShareClasses(selectedSubsidiary).then((data: any) => {
       if (isMounted && data?.shareClasses) {
         setShareClassesListState(data.shareClasses.map(mapShareClass));
@@ -224,7 +272,8 @@ const ShareClasses = () => {
   const filteredList = (shareClassesListState || []).filter((item) => {
     if (activeFilterTab === 'Equity' && item.type !== 'Equity') return false;
     if (activeFilterTab === 'Preference' && item.type !== 'Preference') return false;
-    if (activeFilterTab === 'Other') return false;
+    if (activeFilterTab === 'Other' && (item.type === 'Equity' || item.type === 'Preference')) return false;
+    if (statusFilter !== 'All' && (item.status || 'Active') !== statusFilter) return false;
 
     if (searchQuery.trim() !== '') {
       const q = (searchQuery || '').toLowerCase();
@@ -237,6 +286,15 @@ const ShareClasses = () => {
     }
     return true;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeFilterTab, searchQuery, selectedSubsidiary, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredList.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * pageSize;
+  const paginatedList = filteredList.slice(startIndex, startIndex + pageSize);
 
   const selectedClass = (shareClassesListState && shareClassesListState.find(c => c.id === selectedShareClassId)) || shareClassesListState[0] || ({} as ShareClassItem);
 
@@ -255,29 +313,68 @@ const ShareClasses = () => {
     );
   };
 
-  // Donut 1: Share Class Distribution Data
-  const shareClassDistributionData = [
-    { label: 'Equity Shares (ES)', percent: 60.0, color: '#2563eb' },
-    { label: 'Preference Shares (PS)', percent: 20.0, color: '#38bdf8' },
-    { label: 'ESOP (ESOP)', percent: 10.0, color: '#22c55e' },
-    { label: 'Series A Preference', percent: 10.0, color: '#c084fc' }
-  ];
+  const parseShareCount = (val: string | number | undefined) =>
+    Number(String(val ?? '0').replace(/[^0-9.]/g, '')) || 0;
 
-  // Donut 2: Investor Categories Data
-  const investorCategoriesData = [
-    { label: 'Promoters', percent: 62.5, color: '#2563eb' },
-    { label: 'Strategic Investors', percent: 25.0, color: '#06b6d4' },
-    { label: 'Employees (ESOP)', percent: 10.0, color: '#eab308' },
-    { label: 'Others', percent: 2.5, color: '#a855f7' }
-  ];
+  const piePalette = ['#2563eb', '#38bdf8', '#22c55e', '#c084fc', '#f59e0b', '#ec4899'];
 
-  // Grouped Bar Chart: Authorized vs Issued Shares (in Lakhs)
-  const barChartData = [
-    { name: 'Equity', issued: 30, authorized: 100 },
-    { name: 'Preference', issued: 10, authorized: 50 },
-    { name: 'ESOP', issued: 5, authorized: 10 },
-    { name: 'Series A', issued: 5, authorized: 20 }
-  ];
+  // Pie 1: Share Class Distribution Data (derived from API shareClassesListState)
+  const shareClassDistributionData = (() => {
+    const list = shareClassesListState || [];
+    const totalIssued = list.reduce((sum, item) => sum + parseShareCount(item.issuedShares), 0);
+    if (list.length === 0 || totalIssued === 0) {
+      return [];
+    }
+    const distinctNames = new Set(list.map((item) => item.name || item.type));
+    const useRowLabel = distinctNames.size === 1 && list.length > 1;
+    const grouped = new Map<string, number>();
+    list.forEach((item, idx) => {
+      const key = useRowLabel
+        ? `${item.name || item.type} #${item.id ?? idx + 1}`
+        : (item.name || item.type || `Class ${idx + 1}`);
+      grouped.set(key, (grouped.get(key) || 0) + parseShareCount(item.issuedShares));
+    });
+    return Array.from(grouped.entries()).map(([label, shares], idx) => ({
+      label,
+      percent: (shares / totalIssued) * 100,
+      color: piePalette[idx % piePalette.length],
+    }));
+  })();
+
+  // Pie 2: Investor Categories Data (derived from API shareClassesListState)
+  const investorCategoriesData = (() => {
+    const list = shareClassesListState || [];
+    const totalIssued = list.reduce((sum, item) => sum + parseShareCount(item.issuedShares), 0);
+    if (list.length === 0 || totalIssued === 0) {
+      return [];
+    }
+    const grouped = new Map<string, number>();
+    list.forEach((item) => {
+      const key = item.investorCategory || 'Institutional, Retail';
+      grouped.set(key, (grouped.get(key) || 0) + parseShareCount(item.issuedShares));
+    });
+    const catPalette = ['#2563eb', '#06b6d4', '#eab308', '#a855f7', '#22c55e'];
+    return Array.from(grouped.entries()).map(([label, shares], idx) => ({
+      label,
+      percent: (shares / totalIssued) * 100,
+      color: catPalette[idx % catPalette.length],
+    }));
+  })();
+
+  // Grouped Bar Chart: Authorized vs Issued Shares (in Lakhs, derived from API shareClassesListState)
+  const barChartData = (shareClassesListState || []).slice(0, 4).map((item, idx) => ({
+    name: item.code || `${item.type} ${idx + 1}`,
+    issued: parseShareCount(item.issuedShares) / 100000,
+    authorized: parseShareCount(item.authorizedShares) / 100000
+  }));
+  const maxBarScale = Math.max(
+    100,
+    ...barChartData.map((d) => Math.max(d.issued, d.authorized))
+  );
+
+  const equityCount = shareClassesListState.filter((s) => s.type === 'Equity').length;
+  const preferenceCount = shareClassesListState.filter((s) => s.type === 'Preference').length;
+  const otherCount = shareClassesListState.filter((s) => s.type !== 'Equity' && s.type !== 'Preference').length;
 
   return (
     <div className="share-classes-container">
@@ -295,20 +392,182 @@ const ShareClasses = () => {
             <p>Manage share classes, rights, voting, and distribution rules for the subsidiary.</p>
           </div>
 
-          <div className="sc-actions-area">
-            <button className="sc-select-btn" type="button">
-              <span>{selectedSubsidiary}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </button>
+          <div className="sc-actions-area" ref={actionsRef}>
+            <div style={{ position: 'relative' }}>
+              <button
+                className="sc-select-btn"
+                type="button"
+                onClick={() => {
+                  setIsStatusMenuOpen(false);
+                  setIsSubsidiaryMenuOpen((o) => !o);
+                }}
+              >
+                <span>{selectedSubsidiary}</span>
+                <ChevronDown size={13} color="#64748b" />
+              </button>
+              {isSubsidiaryMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '210px',
+                    maxHeight: '240px',
+                    overflowY: 'auto',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '4px',
+                    zIndex: 50
+                  }}
+                >
+                  {subsidiaryOptions.map((subName) => (
+                    <button
+                      key={subName}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSubsidiary(subName);
+                        setIsSubsidiaryMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '7px 10px',
+                        border: 'none',
+                        borderRadius: '6px',
+                        backgroundColor: selectedSubsidiary === subName ? '#eff6ff' : 'transparent',
+                        color: selectedSubsidiary === subName ? '#2563eb' : '#334155',
+                        fontSize: '12px',
+                        fontWeight: selectedSubsidiary === subName ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      {subName}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-            <button className="sc-status-pill" type="button">
-              <span className="sc-dot-green" />
-              <span>Active</span>
-              <ChevronDown size={13} color="#15803d" />
-            </button>
+            <div style={{ position: 'relative' }}>
+              <button
+                className="sc-status-pill"
+                type="button"
+                onClick={() => {
+                  setIsSubsidiaryMenuOpen(false);
+                  setIsStatusMenuOpen((o) => !o);
+                }}
+                style={
+                  statusFilter === 'Inactive'
+                    ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }
+                    : statusFilter === 'All'
+                    ? { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' }
+                    : undefined
+                }
+              >
+                <span
+                  className="sc-dot-green"
+                  style={{
+                    backgroundColor:
+                      statusFilter === 'Inactive'
+                        ? '#dc2626'
+                        : statusFilter === 'All'
+                        ? '#2563eb'
+                        : undefined
+                  }}
+                />
+                <span>{statusFilter === 'All' ? 'All Status' : statusFilter}</span>
+                <ChevronDown
+                  size={13}
+                  color={
+                    statusFilter === 'Inactive'
+                      ? '#dc2626'
+                      : statusFilter === 'All'
+                      ? '#475569'
+                      : '#15803d'
+                  }
+                />
+              </button>
 
-            <button className="btn-add-share-class" type="button">
-              <Plus size={14} strokeWidth={2.5} />
+              {isStatusMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '140px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '4px',
+                    zIndex: 50
+                  }}
+                >
+                  {(['All', 'Active', 'Inactive'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt);
+                        setIsStatusMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '7px 10px',
+                        border: 'none',
+                        borderRadius: '6px',
+                        backgroundColor: statusFilter === opt ? '#eff6ff' : 'transparent',
+                        color: statusFilter === opt ? '#2563eb' : '#334155',
+                        fontSize: '12px',
+                        fontWeight: statusFilter === opt ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '7px',
+                          height: '7px',
+                          borderRadius: '50%',
+                          backgroundColor:
+                            opt === 'Active' ? '#22c55e' : opt === 'Inactive' ? '#ef4444' : '#3b82f6'
+                        }}
+                      />
+                      <span>{opt === 'All' ? 'All Status' : opt}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              className="btn-add-share-class"
+              type="button"
+              onClick={() => {
+                setEditingClassId(null);
+                setFormError('');
+                setClassForm({
+                  name: '',
+                  type: 'Equity',
+                  faceValue: '10',
+                  issuedShares: '',
+                  authorizedShares: '',
+                  votingRights: '1 vote / share',
+                  dividendRights: 'Pro-rata',
+                  transferability: 'Free Transferable',
+                  investorCategory: 'Institutional, Retail',
+                  status: 'Active',
+                  description: ''
+                });
+                setIsAddModalOpen(true);
+              }}
+            >
+              <Layers size={14} strokeWidth={2.5} />
               <span>Add Share Class</span>
             </button>
           </div>
@@ -326,7 +585,7 @@ const ShareClasses = () => {
             </div>
             <div className="sc-kpi-info">
               <span className="sc-kpi-title">Total Share Classes</span>
-              <span className="sc-kpi-value">4</span>
+              <span className="sc-kpi-value">{shareClassesListState.length}</span>
               <div className="sc-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.5} />
                 <span>+0%</span>
@@ -345,10 +604,12 @@ const ShareClasses = () => {
             </div>
             <div className="sc-kpi-info">
               <span className="sc-kpi-title">Total Issued Shares</span>
-              <span className="sc-kpi-value">50,00,000</span>
+              <span className="sc-kpi-value">
+                {shareClassesListState.reduce((sum, s) => sum + (parseInt(String(s.issuedShares).replace(/[^0-9]/g, ''), 10) || 0), 0).toLocaleString('en-IN')}
+              </span>
               <div className="sc-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.5} />
-                <span>+12%</span>
+                <span>0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -370,10 +631,12 @@ const ShareClasses = () => {
             </div>
             <div className="sc-kpi-info">
               <span className="sc-kpi-title">Total Equity Value</span>
-              <span className="sc-kpi-value">₹ 50.0 Cr</span>
+              <span className="sc-kpi-value">
+                ₹ {(shareClassesListState.reduce((sum, s) => sum + ((parseInt(String(s.issuedShares).replace(/[^0-9]/g, ''), 10) || 0) * (parseFloat(String(s.faceValue).replace(/[^0-9.]/g, '')) || 0)), 0) / 10000000).toFixed(1)} Cr
+              </span>
               <div className="sc-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.5} />
-                <span>+18%</span>
+                <span>0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -390,10 +653,10 @@ const ShareClasses = () => {
             </div>
             <div className="sc-kpi-info">
               <span className="sc-kpi-title">Investor Categories</span>
-              <span className="sc-kpi-value">3</span>
+              <span className="sc-kpi-value">{new Set(shareClassesListState.map(s => s.investorCategory).filter(Boolean)).size}</span>
               <div className="sc-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.5} />
-                <span>+50%</span>
+                <span>0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -414,28 +677,28 @@ const ShareClasses = () => {
                     className={`sc-tab-btn ${activeFilterTab === 'All' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('All')}
                   >
-                    All Share Classes (4)
+                    All Share Classes ({shareClassesListState.length})
                   </button>
                   <button
                     type="button"
                     className={`sc-tab-btn ${activeFilterTab === 'Equity' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('Equity')}
                   >
-                    Equity (2)
+                    Equity ({equityCount})
                   </button>
                   <button
                     type="button"
                     className={`sc-tab-btn ${activeFilterTab === 'Preference' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('Preference')}
                   >
-                    Preference (1)
+                    Preference ({preferenceCount})
                   </button>
                   <button
                     type="button"
                     className={`sc-tab-btn ${activeFilterTab === 'Other' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('Other')}
                   >
-                    Other (1)
+                    Other ({otherCount})
                   </button>
                 </div>
 
@@ -457,7 +720,6 @@ const ShareClasses = () => {
                 <table className="sc-table">
                   <thead>
                     <tr>
-                      <th style={{ width: '22px', textAlign: 'center', padding: '8px 2px' }}>#</th>
                       <th style={{ width: '20%' }}>Class Name</th>
                       <th style={{ width: '10%', textAlign: 'center' }}>Class Type</th>
                       <th style={{ width: '10%', textAlign: 'center' }}>Face Value (₹)</th>
@@ -477,7 +739,7 @@ const ShareClasses = () => {
                         </td>
                       </tr>
                     ) : (
-                      filteredList.map((item) => {
+                      paginatedList.map((item) => {
                         const isDetailsActive = selectedShareClassId === item.id && isDetailsOpen;
                         return (
                           <tr 
@@ -489,7 +751,6 @@ const ShareClasses = () => {
                             }}
                             title="Click to view details in slide card"
                           >
-                            <td style={{ color: '#64748b', textAlign: 'center', fontWeight: 600 }}>{item.id}</td>
                             <td>
                               <span className="sc-class-name" title={item.name}>
                                 {item.name}
@@ -506,8 +767,32 @@ const ShareClasses = () => {
                             <td style={{ textAlign: 'center' }}>{item.votingRights}</td>
                             <td style={{ textAlign: 'center' }}>{item.dividendRights}</td>
                             <td style={{ textAlign: 'center' }}>
-                              <span className="badge-status-active">
-                                {item.status}
+                              <span
+                                className={`badge-status-${(item.status || 'Active').toLowerCase().replace(/\s+/g, '-')}`}
+                                title="Click to toggle Active / Inactive"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const nextStatus = item.status === 'Inactive' ? 'Active' : 'Inactive';
+                                  setShareClassesListState((prev) =>
+                                    prev.map((row) =>
+                                      row.id === item.id
+                                        ? { ...row, status: nextStatus, lastUpdated: 'Today' }
+                                        : row
+                                    )
+                                  );
+                                }}
+                                style={{
+                                  cursor: 'pointer',
+                                  ...(item.status === 'Inactive'
+                                    ? {
+                                        backgroundColor: '#fee2e2',
+                                        color: '#dc2626',
+                                        borderColor: '#fecaca'
+                                      }
+                                    : {})
+                                }}
+                              >
+                                {item.status || 'Active'}
                               </span>
                             </td>
                             <td style={{ textAlign: 'center' }}>
@@ -535,8 +820,106 @@ const ShareClasses = () => {
               </div>
 
               {/* Table Footer */}
-              <div className="sc-table-footer">
-                Showing {filteredList.length === 0 ? 0 : 1} to {filteredList.length} of {shareClassesList.length} share classes
+              <div
+                className="sc-table-footer"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                }}
+              >
+                <span>
+                  Showing {filteredList.length === 0 ? 0 : startIndex + 1} to{' '}
+                  {Math.min(startIndex + pageSize, filteredList.length)} of {filteredList.length} share classes
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <button
+                      type="button"
+                      disabled={safeCurrentPage === 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '6px',
+                        border: '1px solid #e2e8f0',
+                        backgroundColor: safeCurrentPage === 1 ? '#f8fafc' : '#ffffff',
+                        color: safeCurrentPage === 1 ? '#cbd5e1' : '#475569',
+                        cursor: safeCurrentPage === 1 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => setCurrentPage(page)}
+                        style={{
+                          minWidth: '26px',
+                          height: '26px',
+                          padding: '0 6px',
+                          borderRadius: '6px',
+                          border: page === safeCurrentPage ? '1px solid #2563eb' : '1px solid #e2e8f0',
+                          backgroundColor: page === safeCurrentPage ? '#2563eb' : '#ffffff',
+                          color: page === safeCurrentPage ? '#ffffff' : '#475569',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={safeCurrentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '6px',
+                        border: '1px solid #e2e8f0',
+                        backgroundColor: safeCurrentPage === totalPages ? '#f8fafc' : '#ffffff',
+                        color: safeCurrentPage === totalPages ? '#cbd5e1' : '#475569',
+                        cursor: safeCurrentPage === totalPages ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                    style={{
+                      height: '26px',
+                      padding: '0 8px',
+                      borderRadius: '6px',
+                      border: '1px solid #e2e8f0',
+                      backgroundColor: '#ffffff',
+                      color: '#475569',
+                      fontSize: '11px',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={20}>20 / page</option>
+                    <option value={50}>50 / page</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -581,10 +964,10 @@ const ShareClasses = () => {
                   <svg viewBox="0 0 230 92" style={{ width: '100%', height: '88px' }}>
                     {/* Y-Axis Gridlines & labels */}
                     {[
-                      { val: '100L', y: 12 },
-                      { val: '75L', y: 30 },
-                      { val: '50L', y: 48 },
-                      { val: '25L', y: 66 },
+                      { val: `${Math.round(maxBarScale)}L`, y: 12 },
+                      { val: `${Math.round(maxBarScale * 0.75)}L`, y: 30 },
+                      { val: `${Math.round(maxBarScale * 0.5)}L`, y: 48 },
+                      { val: `${Math.round(maxBarScale * 0.25)}L`, y: 66 },
                       { val: '0', y: 80 }
                     ].map((grid, idx) => (
                       <g key={idx}>
@@ -599,8 +982,8 @@ const ShareClasses = () => {
                     {barChartData.map((item, idx) => {
                       const groupX = 34 + idx * 48;
                       const maxH = 68;
-                      const issuedHeight = (item.issued / 100) * maxH;
-                      const authHeight = (item.authorized / 100) * maxH;
+                      const issuedHeight = Math.min(maxH, (item.issued / maxBarScale) * maxH);
+                      const authHeight = Math.min(maxH, (item.authorized / maxBarScale) * maxH);
 
                       return (
                         <g key={idx}>
@@ -707,9 +1090,20 @@ const ShareClasses = () => {
                 <div className="sc-details-title-wrap">
                   <div className="sc-details-title-line">
                     <h4>{selectedClass.name}</h4>
-                    <span className="sc-badge-active-mini">● Active</span>
+                    <span
+                      className="sc-badge-active-mini"
+                      style={
+                        selectedClass.status === 'Inactive'
+                          ? { backgroundColor: '#fee2e2', color: '#dc2626' }
+                          : undefined
+                      }
+                    >
+                      ● {selectedClass.status || 'Active'}
+                    </span>
                   </div>
-                  <span className="sc-details-subtext">Common equity shares with full voting rights</span>
+                  <span className="sc-details-subtext">
+                    {selectedClass.description || 'Common equity shares with full voting rights'}
+                  </span>
                 </div>
               </div>
 
@@ -727,80 +1121,245 @@ const ShareClasses = () => {
                 ))}
               </div>
 
-              {/* Key Value Details List */}
-              <div className="sc-kv-list">
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Class Name</span>
-                  <span className="sc-kv-val">{selectedClass.name}</span>
+              {/* Filtered Sub-Tab Content */}
+              {activeDetailsTab === 'Details' && (
+                <div className="sc-kv-list">
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Class Name</span>
+                    <span className="sc-kv-val">{selectedClass.name}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Class Type</span>
+                    <span className="sc-kv-val">{selectedClass.type}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Face Value</span>
+                    <span className="sc-kv-val">₹ {selectedClass.faceValue}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Issued Shares</span>
+                    <span className="sc-kv-val">{selectedClass.issuedShares}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Authorized Shares</span>
+                    <span className="sc-kv-val">{selectedClass.authorizedShares}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Approx. Value</span>
+                    <span className="sc-kv-val">{selectedClass.approxValue}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Voting Rights</span>
+                    <span className="sc-kv-val">{selectedClass.votingRights}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Dividend Rights</span>
+                    <span className="sc-kv-val">{selectedClass.dividendRights}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Transferability</span>
+                    <span className="sc-kv-val">{selectedClass.transferability}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Investor Category</span>
+                    <span className="sc-kv-val">{selectedClass.investorCategory}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Status</span>
+                    <span className="sc-kv-val" style={{ color: selectedClass.status === 'Inactive' ? '#dc2626' : '#15803d' }}>
+                      <span
+                        className="sc-dot-green"
+                        style={{
+                          display: 'inline-block',
+                          marginRight: '4px',
+                          backgroundColor: selectedClass.status === 'Inactive' ? '#dc2626' : undefined
+                        }}
+                      />
+                      {selectedClass.status || 'Active'}
+                    </span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Created On</span>
+                    <span className="sc-kv-val">{selectedClass.createdOn}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Last Updated</span>
+                    <span className="sc-kv-val">{selectedClass.lastUpdated}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Description</span>
+                    <span className="sc-kv-desc">{selectedClass.description}</span>
+                  </div>
                 </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Class Type</span>
-                  <span className="sc-kv-val">{selectedClass.type}</span>
+              )}
+
+              {activeDetailsTab === 'Rights' && (
+                <div className="sc-kv-list">
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Class Name</span>
+                    <span className="sc-kv-val">{selectedClass.name}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Class Type</span>
+                    <span className="sc-kv-val">{selectedClass.type}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Voting Rights</span>
+                    <span className="sc-kv-val">{selectedClass.votingRights}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Dividend Rights</span>
+                    <span className="sc-kv-val">{selectedClass.dividendRights}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Liquidation Pref.</span>
+                    <span className="sc-kv-val">
+                      {selectedClass.type === 'Preference' ? 'Senior / Preferential' : 'Residual (After Preference)'}
+                    </span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Pre-emptive Rights</span>
+                    <span className="sc-kv-val">Applicable on new issues</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Conversion Rights</span>
+                    <span className="sc-kv-val">
+                      {selectedClass.type === 'Preference' ? 'Convertible to Equity (1:1)' : 'N/A (Base Equity)'}
+                    </span>
+                  </div>
                 </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Face Value</span>
-                  <span className="sc-kv-val">₹ {selectedClass.faceValue}</span>
+              )}
+
+              {activeDetailsTab === 'Terms' && (
+                <div className="sc-kv-list">
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Transferability</span>
+                    <span className="sc-kv-val">{selectedClass.transferability}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Investor Category</span>
+                    <span className="sc-kv-val">{selectedClass.investorCategory}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Face Value</span>
+                    <span className="sc-kv-val">₹ {selectedClass.faceValue}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Authorized Shares</span>
+                    <span className="sc-kv-val">{selectedClass.authorizedShares}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Issued Shares</span>
+                    <span className="sc-kv-val">{selectedClass.issuedShares}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Lock-in Period</span>
+                    <span className="sc-kv-val">As per SHA / AoA</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Description</span>
+                    <span className="sc-kv-desc">{selectedClass.description}</span>
+                  </div>
                 </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Issued Shares</span>
-                  <span className="sc-kv-val">{selectedClass.issuedShares}</span>
+              )}
+
+              {activeDetailsTab === 'Holders (3)' && (
+                <div className="sc-kv-list">
+                  {(() => {
+                    const totalIssued = parseShareCount(selectedClass.issuedShares);
+                    const holderRows = [
+                      { name: 'Promoter Group', category: 'Promoters', pct: 60 },
+                      { name: 'Institutional Partners', category: selectedClass.investorCategory || 'Institutional', pct: 25 },
+                      { name: 'Retail & ESOP Pool', category: 'Retail / ESOP', pct: 15 }
+                    ];
+                    return holderRows.map((h, i) => {
+                      const shares = Math.round((totalIssued * h.pct) / 100);
+                      return (
+                        <div key={i} className="sc-kv-row" style={{ alignItems: 'center' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>{h.name}</span>
+                            <span style={{ fontSize: '10.5px', color: '#64748b' }}>{h.category}</span>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
+                              {shares.toLocaleString('en-IN')}
+                            </div>
+                            <div style={{ fontSize: '10.5px', color: '#2563eb', fontWeight: 600 }}>
+                              {h.pct}%
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Authorized Shares</span>
-                  <span className="sc-kv-val">{selectedClass.authorizedShares}</span>
+              )}
+
+              {activeDetailsTab === 'History' && (
+                <div className="sc-kv-list">
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Last Updated</span>
+                    <span className="sc-kv-val">{selectedClass.lastUpdated || 'Today'}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Latest Action</span>
+                    <span className="sc-kv-val">
+                      {selectedClass.status || 'Active'} — {selectedClass.issuedShares} shares issued
+                    </span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Created On</span>
+                    <span className="sc-kv-val">{selectedClass.createdOn || '01 Jan 2026'}</span>
+                  </div>
+                  <div className="sc-kv-row">
+                    <span className="sc-kv-label">Initial Setup</span>
+                    <span className="sc-kv-desc">
+                      {selectedClass.name} ({selectedClass.type}) authorized for {selectedClass.authorizedShares} shares.
+                    </span>
+                  </div>
                 </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Approx. Value</span>
-                  <span className="sc-kv-val">{selectedClass.approxValue}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Voting Rights</span>
-                  <span className="sc-kv-val">{selectedClass.votingRights}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Dividend Rights</span>
-                  <span className="sc-kv-val">{selectedClass.dividendRights}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Transferability</span>
-                  <span className="sc-kv-val">{selectedClass.transferability}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Investor Category</span>
-                  <span className="sc-kv-val">{selectedClass.investorCategory}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Status</span>
-                  <span className="sc-kv-val" style={{ color: '#15803d' }}>
-                    <span className="sc-dot-green" style={{ display: 'inline-block', marginRight: '4px' }} />
-                    Active
-                  </span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Created On</span>
-                  <span className="sc-kv-val">{selectedClass.createdOn}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Last Updated</span>
-                  <span className="sc-kv-val">{selectedClass.lastUpdated}</span>
-                </div>
-                <div className="sc-kv-row">
-                  <span className="sc-kv-label">Description</span>
-                  <span className="sc-kv-desc">{selectedClass.description}</span>
-                </div>
-              </div>
+              )}
 
               {/* Action Buttons */}
               <div className="sc-details-actions">
-                <button className="sc-btn-edit" type="button">
+                <button
+                  className="sc-btn-edit"
+                  type="button"
+                  onClick={() => {
+                    setEditingClassId(selectedClass.id);
+                    setFormError('');
+                    setClassForm({
+                      name: selectedClass.name || '',
+                      type: selectedClass.type || 'Equity',
+                      faceValue: String(selectedClass.faceValue || 10),
+                      issuedShares: String(selectedClass.issuedShares || ''),
+                      authorizedShares: String(selectedClass.authorizedShares || ''),
+                      votingRights: selectedClass.votingRights || '1 vote / share',
+                      dividendRights: selectedClass.dividendRights || 'Pro-rata',
+                      transferability: selectedClass.transferability || 'Free Transferable',
+                      investorCategory: selectedClass.investorCategory || 'Institutional, Retail',
+                      status: selectedClass.status || 'Active',
+                      description: selectedClass.description || ''
+                    });
+                    setIsAddModalOpen(true);
+                  }}
+                >
                   <Edit3 size={12} />
                   <span>Edit</span>
                 </button>
-                <button className="sc-btn-view-holders" type="button">
+                <button
+                  className="sc-btn-view-holders"
+                  type="button"
+                  onClick={() => setActiveDetailsTab('Holders (3)')}
+                >
                   <Users size={12} />
                   <span>View Holders</span>
                 </button>
-                <button className="sc-btn-more-dropdown" type="button">
+                <button
+                  className="sc-btn-more-dropdown"
+                  type="button"
+                  onClick={() => setActiveDetailsTab('History')}
+                >
                   <span>More</span>
                   <ChevronDown size={11} />
                 </button>
@@ -809,6 +1368,344 @@ const ShareClasses = () => {
           )}
         </div>
       </div>
+
+      {/* Add / Edit Share Class Modal */}
+      {isAddModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setIsAddModalOpen(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '520px',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 18px',
+                borderBottom: '1px solid #e2e8f0'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                    <polyline points="2 17 12 22 22 17" />
+                    <polyline points="2 12 12 17 22 12" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+                    {editingClassId !== null ? 'Edit Share Class' : 'Add Share Class'}
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Configure share class rights, face value, and allocation rules
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#64748b',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  display: 'flex'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!classForm.name.trim() || !classForm.issuedShares.trim() || !classForm.authorizedShares.trim()) {
+                  setFormError('Please fill Class Name, Issued Shares, and Authorized Shares.');
+                  return;
+                }
+                const issuedNum = parseShareCount(classForm.issuedShares);
+                const authNum = parseShareCount(classForm.authorizedShares);
+                const fvNum = Number(classForm.faceValue) || 10;
+                const valCr = (issuedNum * fvNum) / 10000000;
+                const approxStr = valCr >= 1 ? `₹ ${valCr.toFixed(1)} Cr` : `₹ ${((issuedNum * fvNum) / 100000).toFixed(1)} L`;
+                const formattedIssued = issuedNum > 0 ? issuedNum.toLocaleString('en-IN') : classForm.issuedShares.trim();
+                const formattedAuth = authNum > 0 ? authNum.toLocaleString('en-IN') : classForm.authorizedShares.trim();
+
+                if (editingClassId !== null) {
+                  setShareClassesListState((prev) =>
+                    prev.map((item) =>
+                      item.id === editingClassId
+                        ? {
+                            ...item,
+                            name: classForm.name.trim(),
+                            code: classForm.name.trim().substring(0, 3).toUpperCase(),
+                            type: classForm.type,
+                            faceValue: fvNum,
+                            issuedShares: formattedIssued,
+                            authorizedShares: formattedAuth,
+                            approxValue: approxStr,
+                            votingRights: classForm.votingRights.trim() || '1 vote / share',
+                            dividendRights: classForm.dividendRights.trim() || 'Pro-rata',
+                            transferability: classForm.transferability.trim() || 'Free Transferable',
+                            investorCategory: classForm.investorCategory.trim() || 'Institutional, Retail',
+                            status: classForm.status,
+                            lastUpdated: 'Today',
+                            description: classForm.description.trim() || 'Configured share class structure.'
+                          }
+                        : item
+                    )
+                  );
+                } else {
+                  const nextId =
+                    shareClassesListState.length > 0
+                      ? Math.max(...shareClassesListState.map((s) => s.id)) + 1
+                      : 1;
+                  const newItem: ShareClassItem = {
+                    id: nextId,
+                    name: classForm.name.trim(),
+                    code: classForm.name.trim().substring(0, 3).toUpperCase(),
+                    type: classForm.type,
+                    faceValue: fvNum,
+                    issuedShares: formattedIssued,
+                    authorizedShares: formattedAuth,
+                    approxValue: approxStr,
+                    votingRights: classForm.votingRights.trim() || '1 vote / share',
+                    dividendRights: classForm.dividendRights.trim() || 'Pro-rata',
+                    transferability: classForm.transferability.trim() || 'Free Transferable',
+                    investorCategory: classForm.investorCategory.trim() || 'Institutional, Retail',
+                    status: classForm.status,
+                    createdOn: new Date().toLocaleDateString('en-GB', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric'
+                    }),
+                    lastUpdated: 'Today',
+                    description: classForm.description.trim() || 'Configured share class structure.'
+                  };
+                  setShareClassesListState((prev) => [...prev, newItem]);
+                  setSelectedShareClassId(nextId);
+                }
+                setIsAddModalOpen(false);
+              }}
+              style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              {formError && (
+                <div
+                  style={{
+                    backgroundColor: '#fef2f2',
+                    color: '#dc2626',
+                    fontSize: '12px',
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid #fecaca'
+                  }}
+                >
+                  {formError}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Class Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={classForm.name}
+                    onChange={(e) => setClassForm((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="e.g. Series B Equity"
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Class Type
+                  </label>
+                  <select
+                    value={classForm.type}
+                    onChange={(e) => setClassForm((f) => ({ ...f, type: e.target.value as 'Equity' | 'Preference' }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', backgroundColor: '#fff' }}
+                  >
+                    <option value="Equity">Equity</option>
+                    <option value="Preference">Preference</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Face Value (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={classForm.faceValue}
+                    onChange={(e) => setClassForm((f) => ({ ...f, faceValue: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Issued Shares *
+                  </label>
+                  <input
+                    type="text"
+                    value={classForm.issuedShares}
+                    onChange={(e) => setClassForm((f) => ({ ...f, issuedShares: e.target.value }))}
+                    placeholder="e.g. 10,00,000"
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Authorized Shares *
+                  </label>
+                  <input
+                    type="text"
+                    value={classForm.authorizedShares}
+                    onChange={(e) => setClassForm((f) => ({ ...f, authorizedShares: e.target.value }))}
+                    placeholder="e.g. 50,00,000"
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Voting Rights
+                  </label>
+                  <input
+                    type="text"
+                    value={classForm.votingRights}
+                    onChange={(e) => setClassForm((f) => ({ ...f, votingRights: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Dividend Rights
+                  </label>
+                  <input
+                    type="text"
+                    value={classForm.dividendRights}
+                    onChange={(e) => setClassForm((f) => ({ ...f, dividendRights: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Investor Category
+                  </label>
+                  <input
+                    type="text"
+                    value={classForm.investorCategory}
+                    onChange={(e) => setClassForm((f) => ({ ...f, investorCategory: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Status
+                  </label>
+                  <select
+                    value={classForm.status}
+                    onChange={(e) => setClassForm((f) => ({ ...f, status: e.target.value as 'Active' | 'Inactive' }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', backgroundColor: '#fff' }}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={classForm.description}
+                  onChange={(e) => setClassForm((f) => ({ ...f, description: e.target.value }))}
+                  placeholder="Share class rights and structure notes..."
+                  style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', resize: 'vertical' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  style={{
+                    padding: '7px 14px',
+                    borderRadius: '7px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
+                    color: '#475569',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: '7px 16px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    backgroundColor: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {editingClassId !== null ? 'Save Changes' : 'Create Share Class'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

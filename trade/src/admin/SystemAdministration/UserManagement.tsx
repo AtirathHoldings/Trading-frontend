@@ -150,7 +150,28 @@ export default function UserManagement() {
   };
 
   const handleExport = () => {
-    showToast('Exporting User Management Report (Excel/CSV)...');
+    const headers = ['User Name', 'Email', 'Company', 'Department', 'Role(s)', 'Status', 'Last Login', 'Created On'];
+    const rows = filteredUsers.map((u: any) => [
+      `"${String(u.name || '').replace(/"/g, '""')}"`,
+      `"${String(u.email || '').replace(/"/g, '""')}"`,
+      `"${String(u.company || '').replace(/"/g, '""')}"`,
+      `"${String(u.department || '').replace(/"/g, '""')}"`,
+      `"${String(Array.isArray(u.roles) ? u.roles.join('; ') : u.role || '').replace(/"/g, '""')}"`,
+      `"${String(u.status || '').replace(/"/g, '""')}"`,
+      `"${String(u.lastLogin || '').replace(/"/g, '""')}"`,
+      `"${String(u.createdOn || '').replace(/"/g, '""')}"`,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r: any[]) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'user_management.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Exported User Management Report (CSV)');
   };
 
   const handleAddUserSubmit = (e: React.FormEvent) => {
@@ -294,7 +315,12 @@ export default function UserManagement() {
             className="usr-add-btn"
             onClick={() => setIsAddModalOpen(true)}
           >
-            <Plus size={14} />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="8.5" cy="7" r="4" />
+              <line x1="20" y1="8" x2="20" y2="14" />
+              <line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
             <span>Add User</span>
           </button>
         </div>
@@ -309,11 +335,7 @@ export default function UserManagement() {
           </div>
           <div className="usr-kpi-info">
             <span className="usr-kpi-title">Total Users</span>
-            <span className="usr-kpi-value">128</span>
-            <div className="usr-kpi-trend">
-              <span className="usr-trend-val up">↑ +12%</span>
-              <span className="usr-trend-sub">vs last quarter</span>
-            </div>
+            <span className="usr-kpi-value">{users.length}</span>
           </div>
         </div>
 
@@ -324,11 +346,7 @@ export default function UserManagement() {
           </div>
           <div className="usr-kpi-info">
             <span className="usr-kpi-title">Active Users</span>
-            <span className="usr-kpi-value">112</span>
-            <div className="usr-kpi-trend">
-              <span className="usr-trend-val up">↑ +15%</span>
-              <span className="usr-trend-sub">vs last quarter</span>
-            </div>
+            <span className="usr-kpi-value">{users.filter(u => u.status === 'Active').length}</span>
           </div>
         </div>
 
@@ -339,11 +357,7 @@ export default function UserManagement() {
           </div>
           <div className="usr-kpi-info">
             <span className="usr-kpi-title">Inactive Users</span>
-            <span className="usr-kpi-value">12</span>
-            <div className="usr-kpi-trend">
-              <span className="usr-trend-val down">↓ -25%</span>
-              <span className="usr-trend-sub">vs last quarter</span>
-            </div>
+            <span className="usr-kpi-value">{users.filter(u => u.status === 'Inactive').length}</span>
           </div>
         </div>
 
@@ -354,11 +368,7 @@ export default function UserManagement() {
           </div>
           <div className="usr-kpi-info">
             <span className="usr-kpi-title">Pending Activation</span>
-            <span className="usr-kpi-value">4</span>
-            <div className="usr-kpi-trend">
-              <span className="usr-trend-val down">↓ -33%</span>
-              <span className="usr-trend-sub">vs last quarter</span>
-            </div>
+            <span className="usr-kpi-value">{users.filter(u => u.status === 'Pending').length}</span>
           </div>
         </div>
 
@@ -369,11 +379,7 @@ export default function UserManagement() {
           </div>
           <div className="usr-kpi-info">
             <span className="usr-kpi-title">Admin Users</span>
-            <span className="usr-kpi-value">16</span>
-            <div className="usr-kpi-trend">
-              <span className="usr-trend-val up">↑ +7%</span>
-              <span className="usr-trend-sub">vs last quarter</span>
-            </div>
+            <span className="usr-kpi-value">{users.filter(u => (u.role || '').toLowerCase().includes('admin')).length}</span>
           </div>
         </div>
       </div>
@@ -434,13 +440,9 @@ export default function UserManagement() {
           onChange={(e) => setCompanyFilter(e.target.value)}
         >
           <option value="All Companies">All Companies</option>
-          <option value="Atirath Holdings">Atirath Holdings</option>
-          <option value="Farm Vantara">Farm Vantara</option>
-          <option value="Atirath Traders">Atirath Traders</option>
-          <option value="Sunrise Ventures">Sunrise Ventures</option>
-          <option value="Green Future Fund">Green Future Fund</option>
-          <option value="Global Agri Fund">Global Agri Fund</option>
-          <option value="Atirath Technologies">Atirath Technologies</option>
+          {Array.from(new Set(users.map((u: any) => u.company).filter(Boolean))).map((comp: any) => (
+            <option key={comp} value={comp}>{comp}</option>
+          ))}
         </select>
 
         <select 
@@ -502,7 +504,6 @@ export default function UserManagement() {
             <table className="usr-table">
               <thead>
                 <tr>
-                  <th className="usr-col-id">#</th>
                   <th className="usr-col-name">User Name</th>
                   <th className="usr-col-email">Email</th>
                   <th className="usr-col-company">Company</th>
@@ -529,7 +530,6 @@ export default function UserManagement() {
                         className={isSelected ? 'selected' : ''}
                         onClick={() => handleRowClick(u)}
                       >
-                        <td className="usr-col-id">{u.id}</td>
                         <td className="usr-col-name" title={u.name}>
                           <div className="usr-avatar-cell">
                             <span className={`usr-initials-badge ${u.avatarColor || 'blue'}`}>
@@ -561,47 +561,49 @@ export default function UserManagement() {
           </div>
 
           {/* Pagination Footer */}
-          <div className="usr-pagination-bar">
-            <span>Showing {filteredUsers.length === 0 ? 0 : 1} to {filteredUsers.length} of {users.length} users</span>
-
-            <div className="usr-pagination-controls">
-              <button 
-                type="button" 
-                className="usr-page-num-btn"
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft size={12} />
-              </button>
-              {[1, 2, 3, 4, 5].map(p => (
-                <button 
-                  key={p}
-                  type="button" 
-                  className={`usr-page-num-btn ${currentPage === p ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(p)}
-                >
-                  {p}
-                </button>
-              ))}
+          {(() => {
+            const totalItems = filteredUsers.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+            const safePage = Math.min(currentPage, totalPages);
+            const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+            const endIdx = Math.min(safePage * pageSize, totalItems);
+            const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+            return (
+              <div className="usr-pagination-bar">
+                <span>Showing {startIdx} to {endIdx} of {totalItems} users</span>
+                <div className="usr-pagination-controls">
+                  <button
+                    type="button"
+                    className="usr-page-num-btn"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                  >
+                    <ChevronLeft size={12} />
+                  </button>
+                  {pageNumbers.map(p => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`usr-page-num-btn ${safePage === p ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(p)}
+                    >
+                      {p}
+                    </button>
+                  ))}
               <span style={{ padding: '0 4px', color: '#94a3b8' }}>...</span>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="usr-page-num-btn"
-                onClick={() => setCurrentPage(13)}
-              >
-                13
-              </button>
-              <button 
-                type="button" 
-                className="usr-page-num-btn"
-                onClick={() => setCurrentPage(prev => Math.min(13, prev + 1))}
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
               >
                 <ChevronRight size={12} />
               </button>
 
-              <select 
+              <select
                 className="usr-page-size-select"
                 value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
               >
                 <option value={10}>10 / page</option>
                 <option value={25}>25 / page</option>
@@ -609,6 +611,8 @@ export default function UserManagement() {
               </select>
             </div>
           </div>
+            );
+          })()}
         </div>
 
         {/* Right Side Card: User Details */}
@@ -785,7 +789,10 @@ export default function UserManagement() {
                       <button 
                         type="button" 
                         className="usr-action-grid-btn primary"
-                        onClick={() => showToast(`Edit User: ${selectedUser.name}`)}
+                        onClick={() => {
+                          setIsAddModalOpen(true);
+                          showToast(`Editing user: ${selectedUser.name}`);
+                        }}
                       >
                         <Edit size={11} />
                         <span>Edit User</span>
@@ -801,18 +808,26 @@ export default function UserManagement() {
                       <button 
                         type="button" 
                         className="usr-action-grid-btn danger"
-                        onClick={() => showToast(`Deactivate user ${selectedUser.name}`)}
+                        onClick={() => {
+                          const nextStatus = selectedUser.status === 'Active' ? 'Inactive' : 'Active';
+                          setUsers(prev => prev.map(u => u.id === selectedUser.id ? { ...u, status: nextStatus } : u));
+                          setSelectedUser({ ...selectedUser, status: nextStatus });
+                          showToast(`${selectedUser.name} is now ${nextStatus}`);
+                        }}
                       >
                         <UserMinus size={11} />
-                        <span>Deactivate User</span>
+                        <span>{selectedUser.status === 'Active' ? 'Deactivate User' : 'Activate User'}</span>
                       </button>
                       <button 
                         type="button" 
                         className="usr-action-grid-btn outline"
-                        onClick={() => showToast(`More actions for ${selectedUser.name}`)}
+                        onClick={() => {
+                          navigator.clipboard?.writeText(selectedUser.email);
+                          showToast(`Copied email: ${selectedUser.email}`);
+                        }}
                       >
                         <MoreVertical size={11} />
-                        <span>More Actions</span>
+                        <span>Copy Email</span>
                       </button>
                     </div>
                   </div>
@@ -864,63 +879,49 @@ export default function UserManagement() {
           <div className="usr-role-donut-wrap">
             <div className="usr-donut-svg-wrap">
               <svg viewBox="0 0 100 100" width="100%" height="100%">
-                {/* Segments: Operations Manager (14.1%), Trade Executive (18.8%), Finance Executive (15.6%), Compliance Officer (12.5%), System Administrator (9.4%), Others (29.7%) */}
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#ef4444" strokeWidth="15" strokeDasharray="34 238" strokeDashoffset="0" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#3b82f6" strokeWidth="15" strokeDasharray="45 238" strokeDashoffset="-34" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#eab308" strokeWidth="15" strokeDasharray="37 238" strokeDashoffset="-79" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="15" strokeDasharray="30 238" strokeDashoffset="-116" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#a855f7" strokeWidth="15" strokeDasharray="22 238" strokeDashoffset="-146" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#06b6d4" strokeWidth="15" strokeDasharray="70 238" strokeDashoffset="-168" />
+                {users.length === 0 ? (
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#f1f5f9" strokeWidth="15" />
+                ) : (
+                  <>
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#ef4444" strokeWidth="15" strokeDasharray="34 238" strokeDashoffset="0" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#3b82f6" strokeWidth="15" strokeDasharray="45 238" strokeDashoffset="-34" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#eab308" strokeWidth="15" strokeDasharray="37 238" strokeDashoffset="-79" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="15" strokeDasharray="30 238" strokeDashoffset="-116" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#a855f7" strokeWidth="15" strokeDasharray="22 238" strokeDashoffset="-146" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#06b6d4" strokeWidth="15" strokeDasharray="70 238" strokeDashoffset="-168" />
+                  </>
+                )}
               </svg>
               <div className="usr-donut-center">
-                <span className="usr-donut-center-val">128</span>
+                <span className="usr-donut-center-val">{users.length}</span>
                 <span className="usr-donut-center-lbl">Total Users</span>
               </div>
             </div>
 
             <div className="usr-role-legend">
-              <div className="usr-role-legend-row">
-                <div className="usr-role-legend-left">
-                  <span className="usr-role-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                  <span className="usr-role-legend-name">Operations Manager</span>
-                </div>
-                <span className="usr-role-legend-val">18 (14.1%)</span>
-              </div>
-              <div className="usr-role-legend-row">
-                <div className="usr-role-legend-left">
-                  <span className="usr-role-legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                  <span className="usr-role-legend-name">Trade Executive</span>
-                </div>
-                <span className="usr-role-legend-val">24 (18.8%)</span>
-              </div>
-              <div className="usr-role-legend-row">
-                <div className="usr-role-legend-left">
-                  <span className="usr-role-legend-dot" style={{ backgroundColor: '#eab308' }}></span>
-                  <span className="usr-role-legend-name">Finance Executive</span>
-                </div>
-                <span className="usr-role-legend-val">20 (15.6%)</span>
-              </div>
-              <div className="usr-role-legend-row">
-                <div className="usr-role-legend-left">
-                  <span className="usr-role-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                  <span className="usr-role-legend-name">Compliance Officer</span>
-                </div>
-                <span className="usr-role-legend-val">16 (12.5%)</span>
-              </div>
-              <div className="usr-role-legend-row">
-                <div className="usr-role-legend-left">
-                  <span className="usr-role-legend-dot" style={{ backgroundColor: '#a855f7' }}></span>
-                  <span className="usr-role-legend-name">System Administrator</span>
-                </div>
-                <span className="usr-role-legend-val">12 (9.4%)</span>
-              </div>
-              <div className="usr-role-legend-row">
-                <div className="usr-role-legend-left">
-                  <span className="usr-role-legend-dot" style={{ backgroundColor: '#06b6d4' }}></span>
-                  <span className="usr-role-legend-name">Others</span>
-                </div>
-                <span className="usr-role-legend-val">38 (29.7%)</span>
-              </div>
+              {(() => {
+                const total = users.length;
+                const roleDefs = [
+                  { name: 'Operations Manager', color: '#ef4444' },
+                  { name: 'Trade Executive', color: '#3b82f6' },
+                  { name: 'Finance Executive', color: '#eab308' },
+                  { name: 'Compliance Officer', color: '#10b981' },
+                  { name: 'System Administrator', color: '#a855f7' },
+                ];
+                return roleDefs.map((rd) => {
+                  const cnt = users.filter(u => u.role === rd.name).length;
+                  const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={rd.name} className="usr-role-legend-row">
+                      <div className="usr-role-legend-left">
+                        <span className="usr-role-legend-dot" style={{ backgroundColor: rd.color }}></span>
+                        <span className="usr-role-legend-name">{rd.name}</span>
+                      </div>
+                      <span className="usr-role-legend-val">{cnt} ({pct}%)</span>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
         </div>
@@ -935,29 +936,42 @@ export default function UserManagement() {
           </div>
 
           <div className="usr-status-bars-wrap">
-            <div className="usr-status-bar-row">
-              <span className="usr-status-bar-lbl">Active</span>
-              <div className="usr-status-bar-track">
-                <div className="usr-status-bar-fill active" style={{ width: '87.5%' }}></div>
-              </div>
-              <span className="usr-status-bar-val">112 (87.5%)</span>
-            </div>
+            {(() => {
+              const total = users.length;
+              const activeCnt = users.filter(u => u.status === 'Active').length;
+              const inactiveCnt = users.filter(u => u.status === 'Inactive').length;
+              const pendingCnt = users.filter(u => u.status === 'Pending').length;
+              const activePct = total > 0 ? ((activeCnt / total) * 100).toFixed(1) : '0.0';
+              const inactivePct = total > 0 ? ((inactiveCnt / total) * 100).toFixed(1) : '0.0';
+              const pendingPct = total > 0 ? ((pendingCnt / total) * 100).toFixed(1) : '0.0';
+              return (
+                <>
+                  <div className="usr-status-bar-row">
+                    <span className="usr-status-bar-lbl">Active</span>
+                    <div className="usr-status-bar-track">
+                      <div className="usr-status-bar-fill active" style={{ width: `${activePct}%` }}></div>
+                    </div>
+                    <span className="usr-status-bar-val">{activeCnt} ({activePct}%)</span>
+                  </div>
 
-            <div className="usr-status-bar-row">
-              <span className="usr-status-bar-lbl">Inactive</span>
-              <div className="usr-status-bar-track">
-                <div className="usr-status-bar-fill inactive" style={{ width: '9.4%' }}></div>
-              </div>
-              <span className="usr-status-bar-val">12 (9.4%)</span>
-            </div>
+                  <div className="usr-status-bar-row">
+                    <span className="usr-status-bar-lbl">Inactive</span>
+                    <div className="usr-status-bar-track">
+                      <div className="usr-status-bar-fill inactive" style={{ width: `${inactivePct}%` }}></div>
+                    </div>
+                    <span className="usr-status-bar-val">{inactiveCnt} ({inactivePct}%)</span>
+                  </div>
 
-            <div className="usr-status-bar-row">
-              <span className="usr-status-bar-lbl">Pending</span>
-              <div className="usr-status-bar-track">
-                <div className="usr-status-bar-fill pending" style={{ width: '3.1%' }}></div>
-              </div>
-              <span className="usr-status-bar-val">4 (3.1%)</span>
-            </div>
+                  <div className="usr-status-bar-row">
+                    <span className="usr-status-bar-lbl">Pending</span>
+                    <div className="usr-status-bar-track">
+                      <div className="usr-status-bar-fill pending" style={{ width: `${pendingPct}%` }}></div>
+                    </div>
+                    <span className="usr-status-bar-val">{pendingCnt} ({pendingPct}%)</span>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
 
@@ -971,6 +985,11 @@ export default function UserManagement() {
           </div>
 
           <div className="usr-trend-svg-wrap">
+            {users.length === 0 ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '135px', color: '#94a3b8', fontSize: '12px' }}>
+                No registration trend data available
+              </div>
+            ) : (
             <svg viewBox="0 0 320 135" width="100%" height="100%">
               <defs>
                 <linearGradient id="usrTrendGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1023,6 +1042,7 @@ export default function UserManagement() {
                 </g>
               ))}
             </svg>
+            )}
           </div>
         </div>
       </div>
@@ -1032,7 +1052,15 @@ export default function UserManagement() {
         <div className="usr-modal-overlay" onClick={() => setIsAddModalOpen(false)}>
           <div className="usr-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="usr-modal-header">
-              <h3>Add New System User</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#2563eb', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
+                  <Users size={18} strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Add New System User</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Create a new user account and assign role &amp; access</p>
+                </div>
+              </div>
               <button 
                 type="button" 
                 className="usr-details-close-btn"

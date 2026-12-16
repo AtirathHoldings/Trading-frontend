@@ -385,9 +385,10 @@ const TradingRuleConfiguration: React.FC = () => {
                 showToast(`Switched view to ${e.target.value}`);
               }}
             >
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Farm Vantara">Farm Vantara</option>
-              <option value="Atirath Traders">Atirath Traders</option>
+              <option value="All">All Companies</option>
+              {Array.from(new Set(rules.map((r: any) => r.company).filter(Boolean))).map((comp: any) => (
+                <option key={comp} value={comp}>{comp}</option>
+              ))}
               <option value="Sunrise Ventures">Sunrise Ventures</option>
               <option value="Green Future Fund">Green Future Fund</option>
             </select>
@@ -397,7 +398,17 @@ const TradingRuleConfiguration: React.FC = () => {
               className="trc-create-btn"
               onClick={openCreateModal}
             >
-              <Plus size={14} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14" />
+                <line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" />
+                <line x1="20" y1="12" x2="20" y2="3" />
+                <line x1="1" y1="14" x2="7" y2="14" />
+                <line x1="9" y1="8" x2="15" y2="8" />
+                <line x1="17" y1="16" x2="23" y2="16" />
+              </svg>
               <span>Create Rule</span>
             </button>
           </div>
@@ -412,8 +423,8 @@ const TradingRuleConfiguration: React.FC = () => {
             </div>
             <div className="trc-kpi-details">
               <span className="trc-kpi-title">Total Rules</span>
-              <span className="trc-kpi-value">48</span>
-              <span className="trc-kpi-trend positive">↑ +14% vs last quarter</span>
+              <span className="trc-kpi-value">{rules.length}</span>
+              <span className="trc-kpi-trend">From live API</span>
             </div>
           </div>
 
@@ -424,8 +435,8 @@ const TradingRuleConfiguration: React.FC = () => {
             </div>
             <div className="trc-kpi-details">
               <span className="trc-kpi-title">Active Rules</span>
-              <span className="trc-kpi-value">42</span>
-              <span className="trc-kpi-trend positive">↑ +20% vs last quarter</span>
+              <span className="trc-kpi-value">{rules.filter(r => r.status === 'Active').length}</span>
+              <span className="trc-kpi-trend">Active rules</span>
             </div>
           </div>
 
@@ -436,8 +447,8 @@ const TradingRuleConfiguration: React.FC = () => {
             </div>
             <div className="trc-kpi-details">
               <span className="trc-kpi-title">Inactive Rules</span>
-              <span className="trc-kpi-value">6</span>
-              <span className="trc-kpi-trend negative">↓ -25% vs last quarter</span>
+              <span className="trc-kpi-value">{rules.filter(r => r.status === 'Inactive').length}</span>
+              <span className="trc-kpi-trend">Inactive rules</span>
             </div>
           </div>
 
@@ -448,8 +459,8 @@ const TradingRuleConfiguration: React.FC = () => {
             </div>
             <div className="trc-kpi-details">
               <span className="trc-kpi-title">Risk Rules</span>
-              <span className="trc-kpi-value">12</span>
-              <span className="trc-kpi-trend negative">↑ +33% vs last quarter</span>
+              <span className="trc-kpi-value">{rules.filter(r => r.category === 'Risk Management').length}</span>
+              <span className="trc-kpi-trend">Risk category</span>
             </div>
           </div>
 
@@ -460,8 +471,8 @@ const TradingRuleConfiguration: React.FC = () => {
             </div>
             <div className="trc-kpi-details">
               <span className="trc-kpi-title">Compliance Rules</span>
-              <span className="trc-kpi-value">10</span>
-              <span className="trc-kpi-trend positive">↑ +11% vs last quarter</span>
+              <span className="trc-kpi-value">{rules.filter(r => r.category === 'Compliance').length}</span>
+              <span className="trc-kpi-trend">Compliance category</span>
             </div>
           </div>
         </div>
@@ -560,7 +571,6 @@ const TradingRuleConfiguration: React.FC = () => {
               <table className="trc-table">
                 <thead>
                   <tr>
-                    <th className="trc-col-id">#</th>
                     <th className="trc-col-name">Rule Name</th>
                     <th className="trc-col-category">Category</th>
                     <th className="trc-col-type">Type</th>
@@ -599,7 +609,6 @@ const TradingRuleConfiguration: React.FC = () => {
                           className={isSelected ? 'selected' : ''}
                           onClick={() => setSelectedRuleId(item.id)}
                         >
-                          <td className="trc-col-id">{rowNumber}</td>
                           <td className="trc-col-name">
                             <span className="trc-rule-name-cell">{item.name}</span>
                           </td>
@@ -996,239 +1005,283 @@ const TradingRuleConfiguration: React.FC = () => {
         {/* Row 5: Bottom 3 Analytics Cards */}
         <div className="trc-bottom-grid">
           {/* Card 1: Rules by Category (Donut Chart) */}
-          <div className="trc-card">
-            <div className="trc-card-header">
-              <span className="trc-card-title">
-                <PieChartIcon size={14} color="#2563eb" />
-                <span>Rules by Category</span>
-              </span>
-            </div>
-            
-            <div className="trc-donut-wrapper">
-              <div className="trc-donut-chart-container">
-                <svg width="115" height="115" viewBox="0 0 100 100">
-                  {/* Segment 1: Trading Limit 14 (29.2%) -> #ef4444 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#ef4444"
-                    strokeWidth="15"
-                    strokeDasharray="69.7 169.1"
-                    strokeDashoffset="0"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Segment 2: Risk Management 12 (25.0%) -> #3b82f6 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#3b82f6"
-                    strokeWidth="15"
-                    strokeDasharray="59.7 179.1"
-                    strokeDashoffset="-69.7"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Segment 3: Compliance 10 (20.8%) -> #10b981 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#10b981"
-                    strokeWidth="15"
-                    strokeDasharray="49.7 189.1"
-                    strokeDashoffset="-129.4"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Segment 4: Market Rule 8 (16.7%) -> #8b5cf6 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#8b5cf6"
-                    strokeWidth="15"
-                    strokeDasharray="39.8 199.0"
-                    strokeDashoffset="-179.1"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Segment 5: Custom Rule 4 (8.3%) -> #f59e0b */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#f59e0b"
-                    strokeWidth="15"
-                    strokeDasharray="19.9 218.9"
-                    strokeDashoffset="-218.9"
-                    transform="rotate(-90 50 50)"
-                  />
-                </svg>
+          {(() => {
+            const total = rules.length || 1;
+            const catCounts: Record<string, number> = {};
+            rules.forEach(r => {
+              const key = r.category || 'Others';
+              catCounts[key] = (catCounts[key] || 0) + 1;
+            });
+            const palette = ['#ef4444', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b'];
+            const entries = Object.entries(catCounts).slice(0, 5);
+            const circumference = 238.76;
+            let offset = 0;
 
-                <div className="trc-donut-center-text">
-                  <span className="total">48</span>
-                  <span className="label">Total Rules</span>
+            return (
+              <div className="trc-card">
+                <div className="trc-card-header">
+                  <span className="trc-card-title">
+                    <PieChartIcon size={14} color="#2563eb" />
+                    <span>Rules by Category</span>
+                  </span>
+                </div>
+
+                <div className="trc-donut-wrapper">
+                  <div className="trc-donut-chart-container">
+                    <svg width="115" height="115" viewBox="0 0 100 100">
+                      {entries.length === 0 ? (
+                        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#e2e8f0" strokeWidth="15" />
+                      ) : entries.map(([name, count], idx) => {
+                        const dash = (count / total) * circumference;
+                        const currentOffset = offset;
+                        offset -= dash;
+                        return (
+                          <circle
+                            key={name}
+                            cx="50" cy="50" r="38"
+                            fill="transparent"
+                            stroke={palette[idx % palette.length]}
+                            strokeWidth="15"
+                            strokeDasharray={`${dash} ${circumference - dash}`}
+                            strokeDashoffset={currentOffset}
+                            transform="rotate(-90 50 50)"
+                          />
+                        );
+                      })}
+                    </svg>
+
+                    <div className="trc-donut-center-text">
+                      <span className="total">{rules.length}</span>
+                      <span className="label">Total Rules</span>
+                    </div>
+                  </div>
+
+                  {/* Donut Legend */}
+                  <div className="trc-donut-legend">
+                    {entries.map(([name, count], idx) => (
+                      <div key={name} className="trc-legend-item">
+                        <div className="trc-legend-left">
+                          <span className="trc-legend-dot" style={{ backgroundColor: palette[idx % palette.length] }}></span>
+                          <span className="trc-legend-label">{name}</span>
+                        </div>
+                        <span className="trc-legend-val">
+                          {count} ({rules.length > 0 ? ((count / rules.length) * 100).toFixed(1) : '0.0'}%)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-
-              {/* Donut Legend */}
-              <div className="trc-donut-legend">
-                <div className="trc-legend-item">
-                  <div className="trc-legend-left">
-                    <span className="trc-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                    <span className="trc-legend-label">Trading Limit</span>
-                  </div>
-                  <span className="trc-legend-val">14 (29.2%)</span>
-                </div>
-
-                <div className="trc-legend-item">
-                  <div className="trc-legend-left">
-                    <span className="trc-legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                    <span className="trc-legend-label">Risk Management</span>
-                  </div>
-                  <span className="trc-legend-val">12 (25.0%)</span>
-                </div>
-
-                <div className="trc-legend-item">
-                  <div className="trc-legend-left">
-                    <span className="trc-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                    <span className="trc-legend-label">Compliance</span>
-                  </div>
-                  <span className="trc-legend-val">10 (20.8%)</span>
-                </div>
-
-                <div className="trc-legend-item">
-                  <div className="trc-legend-left">
-                    <span className="trc-legend-dot" style={{ backgroundColor: '#8b5cf6' }}></span>
-                    <span className="trc-legend-label">Market Rule</span>
-                  </div>
-                  <span className="trc-legend-val">8 (16.7%)</span>
-                </div>
-
-                <div className="trc-legend-item">
-                  <div className="trc-legend-left">
-                    <span className="trc-legend-dot" style={{ backgroundColor: '#f59e0b' }}></span>
-                    <span className="trc-legend-label">Custom Rule</span>
-                  </div>
-                  <span className="trc-legend-val">4 (8.3%)</span>
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 2: Rules by Status (Bar Chart) */}
-          <div className="trc-card">
-            <div className="trc-card-header">
-              <span className="trc-card-title">
-                <BarChart2 size={14} color="#2563eb" />
-                <span>Rules by Status</span>
-              </span>
-            </div>
+          {(() => {
+            const total = rules.length || 1;
+            const activeCount = rules.filter(r => r.status === 'Active').length;
+            const inactiveCount = rules.filter(r => r.status === 'Inactive').length;
+            const activePct = rules.length > 0 ? ((activeCount / total) * 100).toFixed(1) : '0.0';
+            const inactivePct = rules.length > 0 ? ((inactiveCount / total) * 100).toFixed(1) : '0.0';
 
-            <div className="trc-bar-chart-list">
-              <div className="trc-bar-item">
-                <div className="trc-bar-label-row">
-                  <span className="trc-bar-name">Active</span>
-                  <span className="trc-bar-val">42 (87.5%)</span>
+            return (
+              <div className="trc-card">
+                <div className="trc-card-header">
+                  <span className="trc-card-title">
+                    <BarChart2 size={14} color="#2563eb" />
+                    <span>Rules by Status</span>
+                  </span>
                 </div>
-                <div className="trc-bar-track">
-                  <div className="trc-bar-fill" style={{ width: '87.5%', backgroundColor: '#10b981' }}></div>
+
+                <div className="trc-bar-chart-list">
+                  <div className="trc-bar-item">
+                    <div className="trc-bar-label-row">
+                      <span className="trc-bar-name">Active</span>
+                      <span className="trc-bar-val">{activeCount} ({activePct}%)</span>
+                    </div>
+                    <div className="trc-bar-track">
+                      <div className="trc-bar-fill" style={{ width: `${activePct}%`, backgroundColor: '#10b981' }}></div>
+                    </div>
+                  </div>
+
+                  <div className="trc-bar-item">
+                    <div className="trc-bar-label-row">
+                      <span className="trc-bar-name">Inactive</span>
+                      <span className="trc-bar-val">{inactiveCount} ({inactivePct}%)</span>
+                    </div>
+                    <div className="trc-bar-track">
+                      <div className="trc-bar-fill" style={{ width: `${inactivePct}%`, backgroundColor: '#ef4444' }}></div>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              <div className="trc-bar-item">
-                <div className="trc-bar-label-row">
-                  <span className="trc-bar-name">Inactive</span>
-                  <span className="trc-bar-val">6 (12.5%)</span>
-                </div>
-                <div className="trc-bar-track">
-                  <div className="trc-bar-fill" style={{ width: '12.5%', backgroundColor: '#ef4444' }}></div>
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 3: Rules by Priority (Bar Chart) */}
-          <div className="trc-card">
-            <div className="trc-card-header">
-              <span className="trc-card-title">
-                <Layers size={14} color="#2563eb" />
-                <span>Rules by Priority</span>
-              </span>
-            </div>
+          {(() => {
+            const total = rules.length || 1;
+            const priorities: { label: 'Low' | 'Medium' | 'High' | 'Critical'; color: string }[] = [
+              { label: 'Low', color: '#94a3b8' },
+              { label: 'Medium', color: '#f59e0b' },
+              { label: 'High', color: '#f97316' },
+              { label: 'Critical', color: '#dc2626' }
+            ];
 
-            <div className="trc-bar-chart-list">
-              <div className="trc-bar-item">
-                <div className="trc-bar-label-row">
-                  <span className="trc-bar-name">Low</span>
-                  <span className="trc-bar-val">4 (8.3%)</span>
+            return (
+              <div className="trc-card">
+                <div className="trc-card-header">
+                  <span className="trc-card-title">
+                    <Layers size={14} color="#2563eb" />
+                    <span>Rules by Priority</span>
+                  </span>
                 </div>
-                <div className="trc-bar-track">
-                  <div className="trc-bar-fill" style={{ width: '8.3%', backgroundColor: '#94a3b8' }}></div>
+
+                <div className="trc-bar-chart-list">
+                  {priorities.map(p => {
+                    const count = rules.filter(r => r.priority === p.label).length;
+                    const pct = rules.length > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div key={p.label} className="trc-bar-item">
+                        <div className="trc-bar-label-row">
+                          <span className="trc-bar-name">{p.label}</span>
+                          <span className="trc-bar-val">{count} ({pct}%)</span>
+                        </div>
+                        <div className="trc-bar-track">
+                          <div className="trc-bar-fill" style={{ width: `${pct}%`, backgroundColor: p.color }}></div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-
-              <div className="trc-bar-item">
-                <div className="trc-bar-label-row">
-                  <span className="trc-bar-name">Medium</span>
-                  <span className="trc-bar-val">16 (33.3%)</span>
-                </div>
-                <div className="trc-bar-track">
-                  <div className="trc-bar-fill" style={{ width: '33.3%', backgroundColor: '#f59e0b' }}></div>
-                </div>
-              </div>
-
-              <div className="trc-bar-item">
-                <div className="trc-bar-label-row">
-                  <span className="trc-bar-name">High</span>
-                  <span className="trc-bar-val">20 (41.7%)</span>
-                </div>
-                <div className="trc-bar-track">
-                  <div className="trc-bar-fill" style={{ width: '41.7%', backgroundColor: '#f97316' }}></div>
-                </div>
-              </div>
-
-              <div className="trc-bar-item">
-                <div className="trc-bar-label-row">
-                  <span className="trc-bar-name">Critical</span>
-                  <span className="trc-bar-val">8 (16.7%)</span>
-                </div>
-                <div className="trc-bar-track">
-                  <div className="trc-bar-fill" style={{ width: '16.7%', backgroundColor: '#dc2626' }}></div>
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
         </div>
       </div>
 
       {/* Modal: Create Rule */}
       {isCreateModalOpen && (
-        <div className="trc-modal-overlay" onClick={() => setIsCreateModalOpen(false)}>
-          <div className="trc-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="trc-modal-header">
-              <h3>Create Trading Rule</h3>
-              <button 
-                type="button" 
-                className="trc-details-close-btn"
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setIsCreateModalOpen(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '660px',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 20px',
+                borderBottom: '1px solid #f1f5f9'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <Settings size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                    Create Trading Rule
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Define trading limits, risk parameters, and validation conditions
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
                 onClick={() => setIsCreateModalOpen(false)}
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  background: '#f8fafc',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
               >
-                <X size={14} />
+                <X size={15} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveCreate}>
-              <div className="trc-modal-body">
-                <div className="trc-form-group full-width">
-                  <label>Rule Name *</label>
-                  <input 
-                    type="text" 
+            <form onSubmit={handleSaveCreate} style={{ padding: '14px 20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Rule Name *
+                  </label>
+                  <input
+                    type="text"
                     required
                     placeholder="e.g. Settlement Margin Cap"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="trc-form-group">
-                  <label>Category</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Category
+                  </label>
+                  <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Trading Limit">Trading Limit</option>
                     <option value="Risk Management">Risk Management</option>
@@ -1238,31 +1291,70 @@ const TradingRuleConfiguration: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="trc-form-group">
-                  <label>Type</label>
-                  <input 
-                    type="text" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Type *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     placeholder="e.g. Threshold, Validation"
                     value={formData.type}
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="trc-form-group full-width">
-                  <label>Description</label>
-                  <input 
-                    type="text" 
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Description *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     placeholder="Brief description of the rule..."
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="trc-form-group">
-                  <label>Priority</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Priority
+                  </label>
+                  <select
                     value={formData.priority}
                     onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Low">Low</option>
                     <option value="Medium">Medium</option>
@@ -1271,52 +1363,135 @@ const TradingRuleConfiguration: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="trc-form-group">
-                  <label>Limit Type</label>
-                  <input 
-                    type="text" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Limit Type *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     value={formData.limitType}
                     onChange={(e) => setFormData({ ...formData, limitType: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="trc-form-group">
-                  <label>Maximum Value</label>
-                  <input 
-                    type="text" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Maximum Value *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     value={formData.maxValue}
                     onChange={(e) => setFormData({ ...formData, maxValue: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="trc-form-group">
-                  <label>Applies To</label>
-                  <input 
-                    type="text" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Applies To *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     value={formData.appliesTo}
                     onChange={(e) => setFormData({ ...formData, appliesTo: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="trc-form-group full-width">
-                  <label>Conditions (one per line)</label>
-                  <textarea 
-                    rows={3}
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Conditions (one per line) *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
                     value={formData.conditionsText}
                     onChange={(e) => setFormData({ ...formData, conditionsText: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      resize: 'vertical'
+                    }}
                   />
                 </div>
               </div>
 
-              <div className="trc-modal-footer">
-                <button 
-                  type="button" 
-                  className="trc-btn-cancel"
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                  marginTop: '14px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid #f1f5f9'
+                }}
+              >
+                <button
+                  type="button"
                   onClick={() => setIsCreateModalOpen(false)}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="trc-btn-submit">
+                <button
+                  type="submit"
+                  style={{
+                    padding: '8px 20px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
                   Create Rule
                 </button>
               </div>

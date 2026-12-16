@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Plus, 
   ChevronDown, 
@@ -10,10 +10,11 @@ import {
   PieChart as PieChartIcon,
   Edit2,
   Copy,
-  Clock
+  Clock,
+  Shield
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminSubsidiaryApi } from '../adminApi';
+import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/subsidarystyle/TradingRules.css';
 
 interface TradingRuleItem {
@@ -35,21 +36,182 @@ interface TradingRuleItem {
   lastUpdated: string;
 }
 
+const TrSolidPie: React.FC<{
+  data: { label: string; count: number; percent: number; color: string }[];
+}> = ({ data }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const size = 112;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 48;
+
+  const validSlices = data.filter((d) => d.percent > 0);
+  const totalPct = validSlices.reduce((sum, d) => sum + d.percent, 0);
+  let currentAngle = -Math.PI / 2;
+
+  const slices = validSlices.map((item, idx) => {
+    const fraction = totalPct > 0 ? item.percent / totalPct : 0;
+    const sliceAngle = fraction * Math.PI * 2;
+    const startAngle = currentAngle;
+    const endAngle = currentAngle + sliceAngle;
+    const midAngle = startAngle + sliceAngle / 2;
+    currentAngle = endAngle;
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+    return {
+      ...item,
+      idx,
+      sliceAngle,
+      midAngle,
+      pathD: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`,
+      labelX: cx + r * 0.6 * Math.cos(midAngle),
+      labelY: cy + r * 0.6 * Math.sin(midAngle),
+      isFullCircle: sliceAngle >= Math.PI * 2 - 0.001,
+    };
+  });
+
+  const hoveredSlice = hoveredIdx !== null ? slices.find((s) => s.idx === hoveredIdx) : null;
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      {hoveredSlice && (
+        <div
+          style={{
+            position: 'absolute',
+            left: '0px',
+            bottom: 'calc(100% + 4px)',
+            maxWidth: '240px',
+            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+            color: '#ffffff',
+            fontSize: '10px',
+            fontWeight: 600,
+            padding: '4px 8px',
+            borderRadius: '6px',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 4px 10px rgba(15, 23, 42, 0.2)',
+            pointerEvents: 'none',
+            zIndex: 30,
+          }}
+        >
+          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {hoveredSlice.label}: {hoveredSlice.percent.toFixed(1)}% ({hoveredSlice.count})
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              top: '100%',
+              left: '51px',
+              width: 0,
+              height: 0,
+              borderLeft: '5px solid transparent',
+              borderRight: '5px solid transparent',
+              borderTop: '5px solid rgba(15, 23, 42, 0.94)',
+            }}
+          />
+        </div>
+      )}
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ overflow: 'visible' }}
+        onMouseLeave={() => setHoveredIdx(null)}
+      >
+        {slices.length === 0 ? (
+          <circle cx={cx} cy={cy} r={r} fill="#e2e8f0" />
+        ) : (
+          slices.map((slice) => {
+            const isHovered = hoveredIdx === slice.idx;
+            const offset = isHovered ? 3 : 0;
+            const tx = offset * Math.cos(slice.midAngle);
+            const ty = offset * Math.sin(slice.midAngle);
+            return (
+              <g
+                key={slice.idx}
+                style={{
+                  transform: `translate(${tx}px, ${ty}px)`,
+                  transition: 'transform 0.18s ease',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={() => setHoveredIdx(slice.idx)}
+              >
+                {slice.isFullCircle ? (
+                  <circle cx={cx} cy={cy} r={r} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                ) : (
+                  <path d={slice.pathD} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                )}
+                {slice.sliceAngle > 0.35 && (
+                  <text
+                    x={slice.isFullCircle ? cx : slice.labelX}
+                    y={slice.isFullCircle ? cy : slice.labelY}
+                    fill="#ffffff"
+                    fontSize="9"
+                    fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    {slice.percent.toFixed(0)}%
+                  </text>
+                )}
+              </g>
+            );
+          })
+        )}
+      </svg>
+    </div>
+  );
+};
+
 const TradingRules: React.FC = () => {
   const [selectedSubsidiary, setSelectedSubsidiary] = useState('Atirath Holdings');
   const [activeTab, setActiveTab] = useState<'All Trading Rules' | 'Trading Windows' | 'Price Limits' | 'Order Limits' | 'Eligibility Rules' | 'Other Rules'>('All Trading Rules');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRuleId, setSelectedRuleId] = useState<number>(1);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
+  const [selectedRuleId, setSelectedRuleId] = useState<string | number>(1);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [activeDetailsTab, setActiveDetailsTab] = useState<'Details' | 'Applicable Classes' | 'Exceptions' | 'History'>('Details');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState<string | number | null>(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Suspended' | 'Inactive'>('All');
+  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
+  const [subsidiaryOptions, setSubsidiaryOptions] = useState<string[]>(['Atirath Holdings']);
+  const [isSubsidiaryMenuOpen, setIsSubsidiaryMenuOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) {
+        setIsSubsidiaryMenuOpen(false);
+        setIsStatusMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (isMounted && Array.isArray(data?.subsidiaries) && data.subsidiaries.length > 0) {
+        const names = data.subsidiaries.map((s: any) => s.name || s.companyName).filter(Boolean);
+        if (names.length > 0) setSubsidiaryOptions(names);
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
 
   // New Rule Form State
   const [newRuleName, setNewRuleName] = useState('');
   const [newRuleType, setNewRuleType] = useState<TradingRuleItem['type']>('Trading Window');
   const [newShareClass, setNewShareClass] = useState('All Classes');
   const [newParameters, setNewParameters] = useState('');
+  const [newEffectiveFrom, setNewEffectiveFrom] = useState('');
   const [newDescription, setNewDescription] = useState('');
 
   const [rulesList, setRulesList] = useState<TradingRuleItem[]>([]);
@@ -84,6 +246,7 @@ const TradingRules: React.FC = () => {
 
   // Tab Filtering Logic
   const filteredRules = (rulesList || []).filter(rule => {
+    if (statusFilter !== 'All' && (rule.status || 'Active') !== statusFilter) return false;
     if (activeTab === 'Trading Windows' && rule.type !== 'Trading Window') return false;
     if (activeTab === 'Price Limits' && rule.type !== 'Price Limit') return false;
     if (activeTab === 'Order Limits' && rule.type !== 'Order Limit') return false;
@@ -103,6 +266,70 @@ const TradingRules: React.FC = () => {
     return true;
   });
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery, selectedSubsidiary, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRules.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIdx = (safeCurrentPage - 1) * pageSize;
+  const paginatedRules = filteredRules.slice(startIdx, startIdx + pageSize);
+
+  const rulesByTypePie = useMemo(() => {
+    const palette = ['#3b82f6', '#a855f7', '#10b981', '#f59e0b'];
+    const total = rulesList.length;
+    if (total === 0) return [];
+    const grouped = new Map<string, number>();
+    rulesList.forEach((r) => {
+      const k = r.type || 'Trading Window';
+      grouped.set(k, (grouped.get(k) || 0) + 1);
+    });
+    const sorted = Array.from(grouped.entries()).sort((a, b) => b[1] - a[1]);
+    const topThree = sorted.slice(0, 3);
+    const rest = sorted.slice(3);
+    const restCount = rest.reduce((sum, [, c]) => sum + c, 0);
+    return [
+      ...topThree.map(([label, count], idx) => ({
+        label,
+        count,
+        percent: (count / total) * 100,
+        color: palette[idx % palette.length],
+      })),
+      ...(restCount > 0
+        ? [{ label: `Others (${rest.length})`, count: restCount, percent: (restCount / total) * 100, color: palette[3] }]
+        : []),
+    ];
+  }, [rulesList]);
+
+  const ruleStatusPie = useMemo(() => {
+    const palette: Record<string, string> = { Active: '#10b981', Suspended: '#ef4444', Inactive: '#60a5fa' };
+    const total = rulesList.length;
+    if (total === 0) return [];
+    const grouped = new Map<string, number>();
+    rulesList.forEach((r) => {
+      const k = r.status || 'Active';
+      grouped.set(k, (grouped.get(k) || 0) + 1);
+    });
+    return Array.from(grouped.entries()).map(([label, count]) => ({
+      label,
+      count,
+      percent: (count / total) * 100,
+      color: palette[label] || '#3b82f6',
+    }));
+  }, [rulesList]);
+
+  const shareClassesBarData = useMemo(() => {
+    const grouped = new Map<string, number>();
+    rulesList.forEach((r) => {
+      const k = r.shareClasses || 'All Classes';
+      grouped.set(k, (grouped.get(k) || 0) + 1);
+    });
+    return Array.from(grouped.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [rulesList]);
+
   const selectedRule = rulesList.find(r => r.id === selectedRuleId) || rulesList[0];
 
   const handleAddRuleSubmit = (e: React.FormEvent) => {
@@ -117,29 +344,50 @@ const TradingRules: React.FC = () => {
     if (newRuleType === 'Other Rule') badgeType = 'other';
     if (newRuleType === 'Approval Rule') badgeType = 'approval';
 
-    const newRule: TradingRuleItem = {
-      id: rulesList.length + 1,
-      name: newRuleName,
-      type: newRuleType,
-      typeBadge: badgeType,
-      shareClasses: newShareClass,
-      parameters: newParameters || 'Standard terms apply',
-      status: 'Active',
-      effectiveFrom: '01 Jan 2025',
-      description: newDescription || `${newRuleName} defined for subsidiary administration.`,
-      windowOpenDate: '1st day of quarter',
-      windowCloseDate: '25th day of quarter',
-      restrictedPeriod: 'Last 5 days of quarter',
-      conditions: 'Trades not allowed during restricted period.',
-      createdBy: 'Priya Verma',
-      createdOn: 'Just now',
-      lastUpdated: 'Just now'
-    };
+    if (editingRuleId !== null) {
+      setRulesList((prev) =>
+        prev.map((r) =>
+          r.id === editingRuleId
+            ? {
+                ...r,
+                name: newRuleName,
+                type: newRuleType,
+                typeBadge: badgeType,
+                shareClasses: newShareClass,
+                parameters: newParameters || 'Standard terms apply',
+                description: newDescription || `${newRuleName} defined for subsidiary administration.`,
+                lastUpdated: 'Just now'
+              }
+            : r
+        )
+      );
+      setEditingRuleId(null);
+      setIsAddRuleModalOpen(false);
+    } else {
+      const newRule: TradingRuleItem = {
+        id: rulesList.length + 1,
+        name: newRuleName,
+        type: newRuleType,
+        typeBadge: badgeType,
+        shareClasses: newShareClass,
+        parameters: newParameters || 'Standard terms apply',
+        status: 'Active',
+        effectiveFrom: '01 Jan 2025',
+        description: newDescription || `${newRuleName} defined for subsidiary administration.`,
+        windowOpenDate: '1st day of quarter',
+        windowCloseDate: '25th day of quarter',
+        restrictedPeriod: 'Last 5 days of quarter',
+        conditions: 'Trades not allowed during restricted period.',
+        createdBy: 'Priya Verma',
+        createdOn: 'Just now',
+        lastUpdated: 'Just now'
+      };
 
-    setRulesList([...rulesList, newRule]);
-    setSelectedRuleId(newRule.id);
-    setIsDetailsOpen(true);
-    setIsAddRuleModalOpen(false);
+      setRulesList([...rulesList, newRule]);
+      setSelectedRuleId(newRule.id);
+      setIsDetailsOpen(true);
+      setIsAddRuleModalOpen(false);
+    }
 
     // Reset Form
     setNewRuleName('');
@@ -164,16 +412,161 @@ const TradingRules: React.FC = () => {
             <p>Define and manage trading rules, order limits, trading windows, price bands and compliance requirements.</p>
           </div>
 
-          <div className="tr-actions-area">
-            <button className="tr-select-btn" type="button">
-              <span>{selectedSubsidiary}</span>
-              <ChevronDown size={14} color="#64748b" />
-            </button>
+          <div className="tr-actions-area" ref={actionsRef}>
+            <div style={{ position: 'relative' }}>
+              <button
+                className="tr-select-btn"
+                type="button"
+                onClick={() => {
+                  setIsStatusMenuOpen(false);
+                  setIsSubsidiaryMenuOpen((o) => !o);
+                }}
+              >
+                <span>{selectedSubsidiary}</span>
+                <ChevronDown size={14} color="#64748b" />
+              </button>
+              {isSubsidiaryMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '210px',
+                    maxHeight: '240px',
+                    overflowY: 'auto',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '4px',
+                    zIndex: 50
+                  }}
+                >
+                  {subsidiaryOptions.map((subName) => (
+                    <button
+                      key={subName}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSubsidiary(subName);
+                        setIsSubsidiaryMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '7px 10px',
+                        border: 'none',
+                        borderRadius: '6px',
+                        backgroundColor: selectedSubsidiary === subName ? '#eff6ff' : 'transparent',
+                        color: selectedSubsidiary === subName ? '#2563eb' : '#334155',
+                        fontSize: '12px',
+                        fontWeight: selectedSubsidiary === subName ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      {subName}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-            <div className="tr-status-pill">
-              <span className="tr-dot-green"></span>
-              <span>Active</span>
-              <ChevronDown size={12} color="#15803d" />
+            <div style={{ position: 'relative' }}>
+              <button
+                className="tr-status-pill"
+                type="button"
+                onClick={() => {
+                  setIsSubsidiaryMenuOpen(false);
+                  setIsStatusMenuOpen((o) => !o);
+                }}
+                style={{
+                  cursor: 'pointer',
+                  ...(statusFilter === 'Suspended' || statusFilter === 'Inactive'
+                    ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }
+                    : statusFilter === 'All'
+                    ? { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' }
+                    : {})
+                }}
+              >
+                <span
+                  className="tr-dot-green"
+                  style={{
+                    backgroundColor:
+                      statusFilter === 'Suspended' || statusFilter === 'Inactive'
+                        ? '#dc2626'
+                        : statusFilter === 'All'
+                        ? '#2563eb'
+                        : undefined
+                  }}
+                ></span>
+                <span>{statusFilter === 'All' ? 'All Status' : statusFilter}</span>
+                <ChevronDown
+                  size={12}
+                  color={
+                    statusFilter === 'Suspended' || statusFilter === 'Inactive'
+                      ? '#dc2626'
+                      : statusFilter === 'All'
+                      ? '#475569'
+                      : '#15803d'
+                  }
+                />
+              </button>
+              {isStatusMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '145px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '4px',
+                    zIndex: 50
+                  }}
+                >
+                  {(['All', 'Active', 'Suspended', 'Inactive'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt);
+                        setIsStatusMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '7px 10px',
+                        border: 'none',
+                        borderRadius: '6px',
+                        backgroundColor: statusFilter === opt ? '#eff6ff' : 'transparent',
+                        color: statusFilter === opt ? '#2563eb' : '#334155',
+                        fontSize: '12px',
+                        fontWeight: statusFilter === opt ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '7px',
+                          height: '7px',
+                          borderRadius: '50%',
+                          backgroundColor:
+                            opt === 'Active'
+                              ? '#22c55e'
+                              : opt === 'Suspended' || opt === 'Inactive'
+                              ? '#ef4444'
+                              : '#3b82f6'
+                        }}
+                      />
+                      <span>{opt === 'All' ? 'All Status' : opt}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button 
@@ -181,7 +574,7 @@ const TradingRules: React.FC = () => {
               type="button"
               onClick={() => setIsAddRuleModalOpen(true)}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <Shield size={14} strokeWidth={2.5} />
               <span>Add Trading Rule</span>
             </button>
           </div>
@@ -200,10 +593,10 @@ const TradingRules: React.FC = () => {
             </div>
             <div className="tr-kpi-info">
               <span className="tr-kpi-title">Total Trading Rules</span>
-              <span className="tr-kpi-value">10</span>
+              <span className="tr-kpi-value">{rulesList.length}</span>
               <div className="tr-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+25%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -219,10 +612,10 @@ const TradingRules: React.FC = () => {
             </div>
             <div className="tr-kpi-info">
               <span className="tr-kpi-title">Active Rules</span>
-              <span className="tr-kpi-value">8</span>
+              <span className="tr-kpi-value">{rulesList.filter(r => r.status === 'Active').length}</span>
               <div className="tr-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+14%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -239,7 +632,7 @@ const TradingRules: React.FC = () => {
             </div>
             <div className="tr-kpi-info">
               <span className="tr-kpi-title">Suspended Rules</span>
-              <span className="tr-kpi-value">1</span>
+              <span className="tr-kpi-value">{rulesList.filter(r => r.status === 'Suspended').length}</span>
               <div className="tr-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} color="#dc2626" />
                 <span style={{ color: '#dc2626' }}>+0%</span>
@@ -259,7 +652,7 @@ const TradingRules: React.FC = () => {
             </div>
             <div className="tr-kpi-info">
               <span className="tr-kpi-title">Applicable Share Classes</span>
-              <span className="tr-kpi-value">4</span>
+              <span className="tr-kpi-value">{new Set(rulesList.map(r => r.shareClasses).filter(Boolean)).size}</span>
               <div className="tr-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
                 <span>+0%</span>
@@ -280,12 +673,12 @@ const TradingRules: React.FC = () => {
                 <div className="tr-tabs-nav">
                   {(['All Trading Rules', 'Trading Windows', 'Price Limits', 'Order Limits', 'Eligibility Rules', 'Other Rules'] as const).map(tab => {
                     let count = 0;
-                    if (tab === 'All Trading Rules') count = 10;
-                    if (tab === 'Trading Windows') count = 3;
-                    if (tab === 'Price Limits') count = 2;
-                    if (tab === 'Order Limits') count = 2;
-                    if (tab === 'Eligibility Rules') count = 2;
-                    if (tab === 'Other Rules') count = 1;
+                    if (tab === 'All Trading Rules') count = rulesList.length;
+                    if (tab === 'Trading Windows') count = rulesList.filter(r => r.type === 'Trading Window').length;
+                    if (tab === 'Price Limits') count = rulesList.filter(r => r.type === 'Price Limit').length;
+                    if (tab === 'Order Limits') count = rulesList.filter(r => r.type === 'Order Limit').length;
+                    if (tab === 'Eligibility Rules') count = rulesList.filter(r => r.type === 'Eligibility Rule').length;
+                    if (tab === 'Other Rules') count = rulesList.filter(r => r.type === 'Other Rule' || r.type === 'Compliance Rule' || r.type === 'Approval Rule').length;
 
                     return (
                       <button
@@ -318,14 +711,13 @@ const TradingRules: React.FC = () => {
                 <table className="tr-data-table">
                   <thead>
                     <tr>
-                      <th style={{ width: '28px', textAlign: 'center' }}>#</th>
-                      <th>Rule Name</th>
-                      <th>Rule Type</th>
-                      <th>Applicable Share Classes</th>
-                      <th>Parameters</th>
-                      <th>Status</th>
-                      <th>Effective From</th>
-                      <th style={{ width: '26px', textAlign: 'center' }}>Actions</th>
+                      <th style={{ width: '20%' }}>Rule Name</th>
+                      <th style={{ width: '13%' }}>Rule Type</th>
+                      <th style={{ width: '14%' }}>Applicable Share Classes</th>
+                      <th style={{ width: '22%' }}>Parameters</th>
+                      <th style={{ width: '10%' }}>Status</th>
+                      <th style={{ width: '11%' }}>Effective From</th>
+                      <th style={{ width: '44px', textAlign: 'center' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -336,7 +728,7 @@ const TradingRules: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      filteredRules.map((rule) => {
+                      paginatedRules.map((rule, idx) => {
                         const isSelected = selectedRuleId === rule.id && isDetailsOpen;
                         return (
                           <tr 
@@ -347,7 +739,6 @@ const TradingRules: React.FC = () => {
                               setIsDetailsOpen(true);
                             }}
                           >
-                            <td className="tr-col-num" style={{ textAlign: 'center' }}>{rule.id}</td>
                             <td className="tr-rule-name-cell">{rule.name}</td>
                             <td>
                               <span className={`tr-badge-type ${rule.typeBadge}`}>
@@ -377,309 +768,50 @@ const TradingRules: React.FC = () => {
 
               {/* Table Footer */}
               <div className="tr-table-footer">
-                <span>Showing {filteredRules.length === 0 ? 0 : 1} to {filteredRules.length} of {rulesList.length} rules</span>
+                <span>
+                  Showing {filteredRules.length === 0 ? 0 : startIdx + 1} to{' '}
+                  {Math.min(startIdx + pageSize, filteredRules.length)} of {filteredRules.length} rules
+                </span>
                 <div className="tr-pagination-group">
                   <div className="tr-pagination-controls">
                     <button 
                       className="tr-page-btn" 
                       type="button" 
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage(1)}
+                      disabled={safeCurrentPage === 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     >
                       &lt;
                     </button>
-                    <button className="tr-page-btn active" type="button">
-                      1
-                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`tr-page-btn ${safeCurrentPage === page ? 'active' : ''}`}
+                        type="button"
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ))}
                     <button 
                       className="tr-page-btn" 
                       type="button" 
-                      disabled={true}
+                      disabled={safeCurrentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     >
                       &gt;
                     </button>
                   </div>
-                  <select className="tr-page-size-select">
-                    <option value="10">10 / page</option>
-                    <option value="25">25 / page</option>
+                  <select
+                    className="tr-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
                   </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom 3 Analytics Cards in a Row */}
-            <div className="tr-analytics-row">
-              {/* Card 1: Rules by Type (Donut) */}
-              <div className="tr-card tr-chart-card">
-                <div className="tr-chart-header">
-                  <BarChart2 size={13} color="#2563eb" />
-                  <h3>Rules by Type</h3>
-                </div>
-                <div className="tr-donut-container">
-                  <div className="tr-donut-svg-wrapper">
-                    <svg viewBox="0 0 120 120">
-                      {/* Circumference = 2 * PI * 40 ≈ 251.327 */}
-                      {/* 1. Trading Window: 30% = 75.40 (offset 0) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#3b82f6"
-                        strokeWidth="16"
-                        strokeDasharray="75.40 175.93"
-                        strokeDashoffset="0"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 2. Price Limit: 20% = 50.27 (offset -75.40) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#a855f7"
-                        strokeWidth="16"
-                        strokeDasharray="50.27 201.06"
-                        strokeDashoffset="-75.40"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 3. Order Limit: 20% = 50.27 (offset -125.67) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#10b981"
-                        strokeWidth="16"
-                        strokeDasharray="50.27 201.06"
-                        strokeDashoffset="-125.67"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 4. Eligibility Rule: 10% = 25.13 (offset -175.94) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#f59e0b"
-                        strokeWidth="16"
-                        strokeDasharray="25.13 226.20"
-                        strokeDashoffset="-175.94"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 5. Compliance Rule: 10% = 25.13 (offset -201.07) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#f87171"
-                        strokeWidth="16"
-                        strokeDasharray="25.13 226.20"
-                        strokeDashoffset="-201.07"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 6. Approval Rule: 10% = 25.13 (offset -226.20) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#38bdf8"
-                        strokeWidth="16"
-                        strokeDasharray="25.13 226.20"
-                        strokeDashoffset="-226.20"
-                        transform="rotate(-90 60 60)"
-                      />
-                      <text x="60" y="58" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">
-                        10
-                      </text>
-                      <text x="60" y="70" textAnchor="middle" fontSize="7.5" fill="#64748b">
-                        Total Rules
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="tr-donut-legend-col">
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                        <span>Trading Window</span>
-                      </div>
-                      <span className="tr-legend-val">30.0% (3)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#a855f7' }}></span>
-                        <span>Price Limit</span>
-                      </div>
-                      <span className="tr-legend-val">20.0% (2)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                        <span>Order Limit</span>
-                      </div>
-                      <span className="tr-legend-val">20.0% (2)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#f59e0b' }}></span>
-                        <span>Eligibility Rule</span>
-                      </div>
-                      <span className="tr-legend-val">10.0% (1)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#f87171' }}></span>
-                        <span>Compliance Rule</span>
-                      </div>
-                      <span className="tr-legend-val">10.0% (1)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#38bdf8' }}></span>
-                        <span>Approval Rule</span>
-                      </div>
-                      <span className="tr-legend-val">10.0% (1)</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Rule Status (Donut) */}
-              <div className="tr-card tr-chart-card">
-                <div className="tr-chart-header">
-                  <BarChart2 size={13} color="#2563eb" />
-                  <h3>Rule Status</h3>
-                </div>
-                <div className="tr-donut-container">
-                  <div className="tr-donut-svg-wrapper">
-                    <svg viewBox="0 0 120 120">
-                      {/* Active: 80% = 201.06 */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#10b981"
-                        strokeWidth="16"
-                        strokeDasharray="201.06 50.27"
-                        strokeDashoffset="0"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* Suspended: 10% = 25.13 */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#ef4444"
-                        strokeWidth="16"
-                        strokeDasharray="25.13 226.20"
-                        strokeDashoffset="-201.06"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* Inactive: 10% = 25.13 */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#60a5fa"
-                        strokeWidth="16"
-                        strokeDasharray="25.13 226.20"
-                        strokeDashoffset="-226.19"
-                        transform="rotate(-90 60 60)"
-                      />
-                      <text x="60" y="58" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">
-                        10
-                      </text>
-                      <text x="60" y="70" textAnchor="middle" fontSize="7.5" fill="#64748b">
-                        Total Rules
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="tr-donut-legend-col">
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                        <span>Active</span>
-                      </div>
-                      <span className="tr-legend-val">80.0% (8)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                        <span>Suspended</span>
-                      </div>
-                      <span className="tr-legend-val">10.0% (1)</span>
-                    </div>
-                    <div className="tr-legend-row">
-                      <div className="tr-legend-label">
-                        <span className="tr-legend-dot" style={{ backgroundColor: '#60a5fa' }}></span>
-                        <span>Inactive</span>
-                      </div>
-                      <span className="tr-legend-val">10.0% (1)</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 3: Applicable Share Classes Bar Chart */}
-              <div className="tr-card tr-chart-card">
-                <div className="tr-chart-header">
-                  <BarChart2 size={13} color="#2563eb" />
-                  <h3>Applicable Share Classes</h3>
-                </div>
-                <div className="tr-bar-chart-wrapper">
-                  <svg className="tr-bar-chart-svg" viewBox="0 0 320 120">
-                    {/* Grid Lines */}
-                    <line x1="28" y1="18" x2="295" y2="18" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="36" x2="295" y2="36" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="54" x2="295" y2="54" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="72" x2="295" y2="72" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="90" x2="295" y2="90" stroke="#e2e8f0" />
-
-                    {/* Y-axis Labels */}
-                    <text x="22" y="21" textAnchor="end" fontSize="7.5" fill="#94a3b8">6</text>
-                    <text x="22" y="35" textAnchor="end" fontSize="7.5" fill="#94a3b8">5</text>
-                    <text x="22" y="49" textAnchor="end" fontSize="7.5" fill="#94a3b8">4</text>
-                    <text x="22" y="63" textAnchor="end" fontSize="7.5" fill="#94a3b8">3</text>
-                    <text x="22" y="77" textAnchor="end" fontSize="7.5" fill="#94a3b8">2</text>
-                    <text x="22" y="93" textAnchor="end" fontSize="7.5" fill="#94a3b8">0</text>
-
-                    {/* Bars */}
-                    {/* Bar 1: Equity Shares (ES) = 5 */}
-                    <rect x="52" y="28" width="22" height="62" rx="2" fill="#60a5fa" />
-                    <text x="63" y="22" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">5</text>
-
-                    {/* Bar 2: Preference Shares (PS) = 4 */}
-                    <rect x="122" y="42" width="22" height="48" rx="2" fill="#60a5fa" />
-                    <text x="133" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">4</text>
-
-                    {/* Bar 3: ESOP (ESOP) = 2 */}
-                    <rect x="192" y="70" width="22" height="20" rx="2" fill="#60a5fa" />
-                    <text x="203" y="64" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">2</text>
-
-                    {/* Bar 4: Series A (A1) = 1 */}
-                    <rect x="262" y="80" width="22" height="10" rx="2" fill="#60a5fa" />
-                    <text x="273" y="74" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">1</text>
-
-                    {/* X-axis Category Labels */}
-                    <text x="63" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">Equity Shares</text>
-                    <text x="63" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">(ES)</text>
-
-                    <text x="133" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">Preference</text>
-                    <text x="133" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">Shares (PS)</text>
-
-                    <text x="203" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">ESOP</text>
-                    <text x="203" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">(ESOP)</text>
-
-                    <text x="273" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">Series A</text>
-                    <text x="273" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">(A1)</text>
-                  </svg>
                 </div>
               </div>
             </div>
@@ -710,8 +842,22 @@ const TradingRules: React.FC = () => {
                     <div className="tr-banner-info">
                       <div className="tr-banner-title-row">
                         <span className="tr-banner-title">{selectedRule.name}</span>
-                        <span className="tr-pill-active">
-                          <span className="tr-dot-green"></span>
+                        <span
+                          className="tr-pill-active"
+                          style={
+                            selectedRule.status === 'Suspended' || selectedRule.status === 'Inactive'
+                              ? { backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fecaca' }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className="tr-dot-green"
+                            style={
+                              selectedRule.status === 'Suspended' || selectedRule.status === 'Inactive'
+                                ? { backgroundColor: '#ef4444' }
+                                : undefined
+                            }
+                          ></span>
                           <span>{selectedRule.status}</span>
                         </span>
                       </div>
@@ -737,98 +883,378 @@ const TradingRules: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Details List (2-column layout matching screenshot) */}
-                  <div className="tr-details-list">
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Rule Name</span>
-                      <span className="tr-details-val">{selectedRule.name}</span>
-                    </div>
+                  {/* Filtered Sub-Tab Content */}
+                  {activeDetailsTab === 'Details' && (
+                    <div className="tr-details-list">
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Rule Name</span>
+                        <span className="tr-details-val">{selectedRule.name}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Rule Type</span>
-                      <span className="tr-details-val">{selectedRule.type}</span>
-                    </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Rule Type</span>
+                        <span className="tr-details-val">{selectedRule.type}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Description</span>
-                      <span className="tr-details-val">{selectedRule.description}</span>
-                    </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Description</span>
+                        <span className="tr-details-val">{selectedRule.description}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Applicable Share Classes</span>
-                      <span className="tr-details-val">{selectedRule.shareClasses}</span>
-                    </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Applicable Share Classes</span>
+                        <span className="tr-details-val">{selectedRule.shareClasses}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Window Open Date</span>
-                      <span className="tr-details-val">{selectedRule.windowOpenDate || '1st day of quarter'}</span>
-                    </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Parameters</span>
+                        <span className="tr-details-val">{selectedRule.parameters || '-'}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Window Close Date</span>
-                      <span className="tr-details-val">{selectedRule.windowCloseDate || '25th day of quarter'}</span>
-                    </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Window Open Date</span>
+                        <span className="tr-details-val">{selectedRule.windowOpenDate || '1st day of quarter'}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Restricted Period</span>
-                      <span className="tr-details-val">{selectedRule.restrictedPeriod || 'Last 5 days of quarter'}</span>
-                    </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Window Close Date</span>
+                        <span className="tr-details-val">{selectedRule.windowCloseDate || '25th day of quarter'}</span>
+                      </div>
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Conditions</span>
-                      <span className="tr-details-val">{selectedRule.conditions || 'Trades not allowed during restricted period.'}</span>
-                    </div>
-
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Effective From</span>
-                      <span className="tr-details-val">{selectedRule.effectiveFrom}</span>
-                    </div>
-
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Status</span>
-                      <span className="tr-details-val">
-                        <span className="tr-pill-active">
-                          <span className="tr-dot-green"></span>
-                          <span>{selectedRule.status}</span>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Status</span>
+                        <span className="tr-details-val">
+                          <span
+                            className="tr-pill-active"
+                            style={
+                              selectedRule.status === 'Suspended' || selectedRule.status === 'Inactive'
+                                ? { backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fecaca' }
+                                : undefined
+                            }
+                          >
+                            <span
+                              className="tr-dot-green"
+                              style={
+                                selectedRule.status === 'Suspended' || selectedRule.status === 'Inactive'
+                                  ? { backgroundColor: '#ef4444' }
+                                  : undefined
+                              }
+                            ></span>
+                            <span>{selectedRule.status}</span>
+                          </span>
                         </span>
-                      </span>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Created By</span>
-                      <span className="tr-details-val">{selectedRule.createdBy}</span>
+                  {activeDetailsTab === 'Applicable Classes' && (
+                    <div className="tr-details-list">
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Applicable Share Classes</span>
+                        <span className="tr-details-val">{selectedRule.shareClasses}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Rule Type</span>
+                        <span className="tr-details-val">{selectedRule.type}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Parameters</span>
+                        <span className="tr-details-val">{selectedRule.parameters || 'Standard limits apply'}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Scope</span>
+                        <span className="tr-details-val">All shareholders holding {selectedRule.shareClasses}</span>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Created On</span>
-                      <span className="tr-details-val">{selectedRule.createdOn}</span>
+                  {activeDetailsTab === 'Exceptions' && (
+                    <div className="tr-details-list">
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Restricted Period</span>
+                        <span className="tr-details-val">{selectedRule.restrictedPeriod || 'None'}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Conditions</span>
+                        <span className="tr-details-val">{selectedRule.conditions || 'Standard market conditions apply.'}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Exception Approval</span>
+                        <span className="tr-details-val">Compliance Officer & Board Sign-off</span>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="tr-details-row">
-                      <span className="tr-details-label">Last Updated</span>
-                      <span className="tr-details-val">{selectedRule.lastUpdated}</span>
+                  {activeDetailsTab === 'History' && (
+                    <div className="tr-details-list">
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Effective From</span>
+                        <span className="tr-details-val">{selectedRule.effectiveFrom || '-'}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Created By</span>
+                        <span className="tr-details-val">{selectedRule.createdBy || 'Compliance Officer'}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Created On</span>
+                        <span className="tr-details-val">{selectedRule.createdOn || selectedRule.effectiveFrom || '-'}</span>
+                      </div>
+                      <div className="tr-details-row">
+                        <span className="tr-details-label">Last Updated</span>
+                        <span className="tr-details-val">{selectedRule.lastUpdated || 'Today'}</span>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="tr-details-actions">
-                  <button className="btn-edit-rule" type="button">
+                <div className="tr-details-actions" style={{ position: 'relative' }}>
+                  <button
+                    className="btn-edit-rule"
+                    type="button"
+                    onClick={() => {
+                      setEditingRuleId(selectedRule.id);
+                      setNewRuleName(selectedRule.name || '');
+                      setNewRuleType(selectedRule.type || 'Trading Window');
+                      setNewShareClass(selectedRule.shareClasses || 'All Classes');
+                      setNewParameters(selectedRule.parameters || '');
+                      setNewDescription(selectedRule.description || '');
+                      setIsAddRuleModalOpen(true);
+                    }}
+                  >
                     <Edit2 size={13} color="#ffffff" />
                     <span>Edit</span>
                   </button>
-                  <button className="btn-dup-rule" type="button">
+                  <button
+                    className="btn-dup-rule"
+                    type="button"
+                    onClick={() => {
+                      setEditingRuleId(null);
+                      setNewRuleName(`${selectedRule.name || ''} (Copy)`);
+                      setNewRuleType(selectedRule.type || 'Trading Window');
+                      setNewShareClass(selectedRule.shareClasses || 'All Classes');
+                      setNewParameters(selectedRule.parameters || '');
+                      setNewDescription(selectedRule.description || '');
+                      setIsAddRuleModalOpen(true);
+                    }}
+                  >
                     <Copy size={13} color="#2563eb" />
                     <span>Duplicate</span>
                   </button>
-                  <button className="btn-more-rule" type="button">
-                    <span>More</span>
-                    <ChevronDown size={12} color="#2563eb" />
-                  </button>
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      className="btn-more-rule"
+                      type="button"
+                      onClick={() => setIsMoreMenuOpen((o) => !o)}
+                    >
+                      <span>More</span>
+                      <ChevronDown size={12} color="#2563eb" />
+                    </button>
+                    {isMoreMenuOpen && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: 'calc(100% + 6px)',
+                          right: 0,
+                          minWidth: '160px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                          padding: '4px',
+                          zIndex: 40
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextStatus = selectedRule.status === 'Active' ? 'Inactive' : 'Active';
+                            setRulesList((prev) =>
+                              prev.map((r) =>
+                                r.id === selectedRule.id ? { ...r, status: nextStatus, lastUpdated: 'Just now' } : r
+                              )
+                            );
+                            setIsMoreMenuOpen(false);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '7px 10px',
+                            border: 'none',
+                            borderRadius: '6px',
+                            backgroundColor: 'transparent',
+                            color: '#334155',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left'
+                          }}
+                        >
+                          {selectedRule.status === 'Active' ? 'Mark Inactive' : 'Mark Active'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRulesList((prev) =>
+                              prev.map((r) =>
+                                r.id === selectedRule.id ? { ...r, status: 'Suspended', lastUpdated: 'Just now' } : r
+                              )
+                            );
+                            setIsMoreMenuOpen(false);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '7px 10px',
+                            border: 'none',
+                            borderRadius: '6px',
+                            backgroundColor: 'transparent',
+                            color: '#d97706',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left'
+                          }}
+                        >
+                          Suspend Rule
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRulesList((prev) => prev.filter((r) => r.id !== selectedRule.id));
+                            setIsDetailsOpen(false);
+                            setIsMoreMenuOpen(false);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '7px 10px',
+                            border: 'none',
+                            borderRadius: '6px',
+                            backgroundColor: 'transparent',
+                            color: '#dc2626',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left'
+                          }}
+                        >
+                          Delete Rule
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           )}
+        </div>
+
+        {/* Bottom 3 Analytics Cards in a Row (Full Width, independent of Rule Details slide panel) */}
+        <div className="tr-analytics-row">
+          {/* Card 1: Rules by Type (Solid Pie) */}
+          <div className="tr-card str-chart-card tr-chart-card">
+            <div className="tr-chart-header">
+              <BarChart2 size={13} color="#2563eb" />
+              <h3>Rules by Type</h3>
+            </div>
+            <div className="tr-donut-container">
+              <TrSolidPie data={rulesByTypePie} />
+
+              <div className="tr-donut-legend-col">
+                {rulesByTypePie.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8' }}>No rules data</div>
+                ) : (
+                  rulesByTypePie.map((item, idx) => (
+                    <div className="tr-legend-row" key={idx}>
+                      <div className="tr-legend-label">
+                        <span className="tr-legend-dot" style={{ backgroundColor: item.color }}></span>
+                        <span title={item.label}>{item.label}</span>
+                      </div>
+                      <span className="tr-legend-val">{item.percent.toFixed(1)}% ({item.count})</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Rule Status (Solid Pie) */}
+          <div className="tr-card tr-chart-card">
+            <div className="tr-chart-header">
+              <BarChart2 size={13} color="#2563eb" />
+              <h3>Rule Status</h3>
+            </div>
+            <div className="tr-donut-container">
+              <TrSolidPie data={ruleStatusPie} />
+
+              <div className="tr-donut-legend-col">
+                {ruleStatusPie.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8' }}>No status data</div>
+                ) : (
+                  ruleStatusPie.map((item, idx) => (
+                    <div className="tr-legend-row" key={idx}>
+                      <div className="tr-legend-label">
+                        <span className="tr-legend-dot" style={{ backgroundColor: item.color }}></span>
+                        <span>{item.label}</span>
+                      </div>
+                      <span className="tr-legend-val">{item.percent.toFixed(1)}% ({item.count})</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Applicable Share Classes Bar Chart */}
+          <div className="tr-card tr-chart-card">
+            <div className="tr-chart-header">
+              <BarChart2 size={13} color="#2563eb" />
+              <h3>Applicable Share Classes</h3>
+            </div>
+            <div className="tr-bar-chart-wrapper">
+              {shareClassesBarData.length === 0 ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                  No share class rules data
+                </div>
+              ) : (
+                (() => {
+                  const maxCount = Math.max(1, ...shareClassesBarData.map((d) => d.count));
+                  const plotLeft = 34;
+                  const plotRight = 300;
+                  const step = (plotRight - plotLeft) / Math.max(1, shareClassesBarData.length);
+                  return (
+                    <svg className="tr-bar-chart-svg" viewBox="0 0 320 120">
+                      {[0, 0.25, 0.5, 0.75, 1].map((f, i) => {
+                        const y = 90 - f * 72;
+                        return (
+                          <g key={i}>
+                            <line x1="28" y1={y} x2="305" y2={y} stroke={i === 0 ? '#e2e8f0' : '#f1f5f9'} strokeDasharray={i === 0 ? undefined : '3 3'} />
+                            <text x="22" y={y + 3} textAnchor="end" fontSize="7.5" fill="#94a3b8">
+                              {Math.round(maxCount * f)}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {shareClassesBarData.map((d, idx) => {
+                        const x = plotLeft + step * idx + step / 2;
+                        const barH = Math.max(4, (d.count / maxCount) * 72);
+                        const y = 90 - barH;
+                        return (
+                          <g key={idx}>
+                            <rect x={x - 12} y={y} width="24" height={barH} rx="2" fill="#60a5fa" />
+                            <text x={x} y={y - 4} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">
+                              {d.count}
+                            </text>
+                            <text x={x} y="106" textAnchor="middle" fontSize="7.5" fill="#64748b">
+                              {d.name.length > 10 ? `${d.name.slice(0, 9)}..` : d.name}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  );
+                })()
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -837,11 +1263,49 @@ const TradingRules: React.FC = () => {
         <div className="tr-modal-backdrop" onClick={() => setIsAddRuleModalOpen(false)}>
           <div className="tr-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="tr-modal-header">
-              <h3>Add Trading Rule</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="4" y1="21" x2="4" y2="14" />
+                    <line x1="4" y1="10" x2="4" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12" y2="3" />
+                    <line x1="20" y1="21" x2="20" y2="16" />
+                    <line x1="20" y1="12" x2="20" y2="3" />
+                    <line x1="1" y1="14" x2="7" y2="14" />
+                    <line x1="9" y1="8" x2="15" y2="8" />
+                    <line x1="17" y1="16" x2="23" y2="16" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+                    {editingRuleId !== null ? 'Edit Trading Rule' : 'Add Trading Rule'}
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Configure trading windows, order limits, and compliance parameters
+                  </p>
+                </div>
+              </div>
               <button 
                 className="tr-modal-close" 
                 type="button" 
-                onClick={() => setIsAddRuleModalOpen(false)}
+                onClick={() => {
+                  setEditingRuleId(null);
+                  setIsAddRuleModalOpen(false);
+                }}
               >
                 <X size={18} />
               </button>
@@ -904,6 +1368,15 @@ const TradingRules: React.FC = () => {
                 </div>
 
                 <div className="tr-form-group">
+                  <label>Effective From</label>
+                  <input
+                    type="date"
+                    value={newEffectiveFrom}
+                    onChange={(e) => setNewEffectiveFrom(e.target.value)}
+                  />
+                </div>
+
+                <div className="tr-form-group">
                   <label>Description</label>
                   <textarea 
                     rows={3} 
@@ -923,7 +1396,7 @@ const TradingRules: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn-primary">
-                  Create Rule
+                  {editingRuleId !== null ? 'Save Changes' : 'Create Rule'}
                 </button>
               </div>
             </form>

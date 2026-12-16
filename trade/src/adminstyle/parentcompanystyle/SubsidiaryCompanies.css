@@ -293,11 +293,16 @@
   align-items: center;
   gap: 8px;
 }
-.action-buttons .action-btn {
+.sub-table-container .action-buttons .action-btn {
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 4px;
-  width: 28px; height: 28px;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  flex-direction: row;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;

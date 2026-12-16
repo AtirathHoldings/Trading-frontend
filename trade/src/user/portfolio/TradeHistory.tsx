@@ -318,7 +318,15 @@ const TradeHistory = () => {
               title="End Date"
             />
           </div>
-          <button className="th-btn-reset" onClick={resetFilters}>Reset <Repeat size={14} /></button>
+          <button
+            type="button"
+            className="th-btn-reset"
+            onClick={resetFilters}
+            title="Reset Filters"
+            aria-label="Reset Filters"
+          >
+            <Repeat size={15} />
+          </button>
         </div>
 
         {/* Main Content Split */}

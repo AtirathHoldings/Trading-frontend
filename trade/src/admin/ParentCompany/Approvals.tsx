@@ -49,14 +49,21 @@ const Approvals: React.FC = () => {
   const [selectedType, setSelectedType] = useState('All Approval Types');
   const [selectedStatus, setSelectedStatus] = useState('All Status');
   const [selectedPriority, setSelectedPriority] = useState('All Priority');
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedApprovalId, setSelectedApprovalId] = useState<number>(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [isNewApprovalModalOpen, setIsNewApprovalModalOpen] = useState(false);
+  const [hoveredApprovalType, setHoveredApprovalType] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery, selectedCompany, selectedType, selectedStatus, selectedPriority, pageSize]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // New approval form state
   const [newType, setNewType] = useState('Share Transfer');
-  const [newCompany, setNewCompany] = useState('Atirath Traders');
+  const [newCompany, setNewCompany] = useState('');
   const [newRequester, setNewRequester] = useState('');
   const [newDetails, setNewDetails] = useState('');
   const [newPriority, setNewPriority] = useState<'High' | 'Medium' | 'Critical' | 'Low'>('High');
@@ -245,18 +252,12 @@ const Approvals: React.FC = () => {
           </div>
 
           <div className="appr-actions-area">
-            <button className="appr-date-btn" type="button">
-              <Calendar size={13} color="#475569" />
-              <span>01 Sep 2026 - 16 Sep 2026</span>
-              <ChevronDown size={13} />
-            </button>
-
             <button
               className="appr-btn-new"
               type="button"
               onClick={() => setIsNewApprovalModalOpen(true)}
             >
-              <Plus size={15} />
+              <CheckCircle2 size={15} />
               <span>New Approval</span>
             </button>
           </div>
@@ -273,8 +274,8 @@ const Approvals: React.FC = () => {
               <span className="appr-kpi-title">Total Requests</span>
               <span className="appr-kpi-value">{totalCount}</span>
               <div className="appr-kpi-trend">
-                <span className="appr-trend-val up">{totalCount > 0 ? '↑ +12%' : '-'}</span>
-                <span className="appr-trend-sub">{totalCount > 0 ? 'vs last week' : 'no requests'}</span>
+                <span className="appr-trend-val up">↑ 0%</span>
+                <span className="appr-trend-sub">vs last week</span>
               </div>
             </div>
           </div>
@@ -288,8 +289,8 @@ const Approvals: React.FC = () => {
               <span className="appr-kpi-title">Pending</span>
               <span className="appr-kpi-value">{pendingCount}</span>
               <div className="appr-kpi-trend">
-                <span className="appr-trend-val down">{pendingCount > 0 ? '↑ +5%' : '-'}</span>
-                <span className="appr-trend-sub">{pendingCount > 0 ? 'vs last week' : 'no pending'}</span>
+                <span className="appr-trend-val down">↑ 0%</span>
+                <span className="appr-trend-sub">vs last week</span>
               </div>
             </div>
           </div>
@@ -303,8 +304,8 @@ const Approvals: React.FC = () => {
               <span className="appr-kpi-title">Approved</span>
               <span className="appr-kpi-value">{approvedCount}</span>
               <div className="appr-kpi-trend">
-                <span className="appr-trend-val up">{approvedCount > 0 ? '↑ +37%' : '-'}</span>
-                <span className="appr-trend-sub">{approvedCount > 0 ? 'vs last week' : 'no approved'}</span>
+                <span className="appr-trend-val up">↑ 0%</span>
+                <span className="appr-trend-sub">vs last week</span>
               </div>
             </div>
           </div>
@@ -318,8 +319,8 @@ const Approvals: React.FC = () => {
               <span className="appr-kpi-title">Rejected</span>
               <span className="appr-kpi-value">{rejectedCount}</span>
               <div className="appr-kpi-trend">
-                <span className="appr-trend-val down">{rejectedCount > 0 ? '↓ -25%' : '-'}</span>
-                <span className="appr-trend-sub">{rejectedCount > 0 ? 'vs last week' : 'no rejected'}</span>
+                <span className="appr-trend-val down">↓ 0%</span>
+                <span className="appr-trend-sub">vs last week</span>
               </div>
             </div>
           </div>
@@ -331,10 +332,10 @@ const Approvals: React.FC = () => {
             </div>
             <div className="appr-kpi-info">
               <span className="appr-kpi-title">Avg. Approval Time</span>
-              <span className="appr-kpi-value">{totalCount > 0 ? '1.8 Days' : '-'}</span>
+              <span className="appr-kpi-value">0 Days</span>
               <div className="appr-kpi-trend">
-                <span className="appr-trend-val up">{totalCount > 0 ? '↓ -28%' : '-'}</span>
-                <span className="appr-trend-sub">{totalCount > 0 ? 'vs last week' : 'no activity'}</span>
+                <span className="appr-trend-val up">↓ 0%</span>
+                <span className="appr-trend-sub">vs last week</span>
               </div>
             </div>
           </div>
@@ -396,13 +397,9 @@ const Approvals: React.FC = () => {
               onChange={(e) => setSelectedCompany(e.target.value)}
             >
               <option value="All Companies">All Companies</option>
-              <option value="Atirath Traders">Atirath Traders</option>
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Technologies">Atirath Technologies</option>
-              <option value="Farm Vantara">Farm Vantara</option>
-              <option value="Goeazymart">Goeazymart</option>
-              <option value="Tri Energy Battery">Tri Energy Battery</option>
-              <option value="Meera Reddy">Meera Reddy</option>
+              {Array.from(new Set(approvalsList.map((a: any) => a.company).filter(Boolean))).map((comp: any) => (
+                <option key={comp} value={comp}>{comp}</option>
+              ))}
             </select>
 
             <select
@@ -446,15 +443,6 @@ const Approvals: React.FC = () => {
               <option value="Critical">Critical</option>
               <option value="Low">Low</option>
             </select>
-
-            <button
-              className="appr-reset-btn"
-              type="button"
-              onClick={handleResetFilters}
-            >
-              <RotateCcw size={12} />
-              <span>Reset</span>
-            </button>
           </div>
         </div>
 
@@ -466,7 +454,6 @@ const Approvals: React.FC = () => {
               <table className="appr-table">
                 <thead>
                   <tr>
-                    <th style={{ width: '24px', textAlign: 'center' }}>#</th>
                     <th>Request ID</th>
                     <th>Date & Time</th>
                     <th>Approval Type</th>
@@ -485,7 +472,7 @@ const Approvals: React.FC = () => {
                         No approval requests found matching the criteria.
                       </td>
                     </tr>
-                  ) : filteredApprovals.map((item, idx) => {
+                  ) : filteredApprovals.slice((Math.min(currentPage, Math.max(1, Math.ceil(filteredApprovals.length / pageSize))) - 1) * pageSize, Math.min(currentPage, Math.max(1, Math.ceil(filteredApprovals.length / pageSize))) * pageSize).map((item, idx) => {
                     const isSelected = selectedApprovalId === item.id;
 
                     return (
@@ -497,7 +484,6 @@ const Approvals: React.FC = () => {
                           setIsDetailsOpen(true);
                         }}
                       >
-                        <td style={{ color: '#64748b', textAlign: 'center', width: '24px' }}>{idx + 1}</td>
                         <td className="appr-req-id">{item.requestId}</td>
                         <td className="appr-datetime-cell">
                           <div>{item.dateTime.includes(',') ? item.dateTime.split(',')[0] : item.dateTime}</div>
@@ -549,28 +535,59 @@ const Approvals: React.FC = () => {
             </div>
 
             {/* Table Footer */}
-            <div className="appr-table-footer">
-              <div>
-                Showing {filteredApprovals.length === 0 ? 0 : 1} to {filteredApprovals.length} of {approvalsList.length} requests
-              </div>
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(filteredApprovals.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              const endIdx = Math.min(startIdx + pageSize, filteredApprovals.length);
+              return (
+                <div className="appr-table-footer">
+                  <div>
+                    Showing {filteredApprovals.length === 0 ? 0 : startIdx + 1} to {endIdx} of {filteredApprovals.length} requests
+                  </div>
 
-              <div className="appr-pagination-controls">
-                <button className="appr-page-btn" disabled>&lt;</button>
-                <button className="appr-page-btn active">1</button>
-                <button className="appr-page-btn">2</button>
-                <button className="appr-page-btn">3</button>
-                <button className="appr-page-btn">4</button>
-                <button className="appr-page-btn">5</button>
-                <span style={{ fontSize: '10px', color: '#94a3b8' }}>...</span>
-                <button className="appr-page-btn">&gt;</button>
+                  <div className="appr-pagination-controls">
+                    <button
+                      type="button"
+                      className="appr-page-btn"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    >
+                      &lt;
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        type="button"
+                        key={page}
+                        className={`appr-page-btn ${safePage === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="appr-page-btn"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    >
+                      &gt;
+                    </button>
 
-                <select className="appr-page-size-select" defaultValue="10">
-                  <option value="10">10 / page</option>
-                  <option value="25">25 / page</option>
-                  <option value="50">50 / page</option>
-                </select>
-              </div>
-            </div>
+                    <select
+                      className="appr-page-size-select"
+                      value={pageSize}
+                      onChange={(e) => setPageSize(Number(e.target.value))}
+                    >
+                      <option value={10}>10 / page</option>
+                      <option value={15}>15 / page</option>
+                      <option value={25}>25 / page</option>
+                      <option value={50}>50 / page</option>
+                    </select>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Right Side: Approval Request Details Card */}
@@ -845,27 +862,168 @@ const Approvals: React.FC = () => {
               </div>
             </div>
 
-            {approvalsList.length > 0 ? (
-              <div className="appr-donut-container" style={{ padding: '16px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                  {Object.entries(
-                    approvalsList.reduce((acc: Record<string, number>, curr: any) => {
-                      const type = curr.type || curr.category || 'Other';
-                      acc[type] = (acc[type] || 0) + 1;
-                      return acc;
-                    }, {})
-                  ).map(([type, count], idx) => {
-                    const pct = Math.round((count / approvalsList.length) * 100);
-                    return (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
-                        <span style={{ color: '#334155' }}>{type}</span>
-                        <span style={{ fontWeight: 600, color: '#0f172a' }}>{count} ({pct}%)</span>
+            {approvalsList.length > 0 ? (() => {
+              const palette = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#06b6d4'];
+              const typeMap: Record<string, number> = {};
+              approvalsList.forEach((curr: any) => {
+                const type = curr.approvalType || curr.type || curr.category || 'Other';
+                typeMap[type] = (typeMap[type] || 0) + 1;
+              });
+              const entries = Object.entries(typeMap).sort((a, b) => b[1] - a[1]);
+              const totalCount = approvalsList.length;
+
+              const cx = 90;
+              const cy = 90;
+              const radius = 74;
+              let currentAngle = -Math.PI / 2;
+
+              const slices = entries.map(([type, count], idx) => {
+                const pctNum = (count / totalCount) * 100;
+                const sliceAngle = (pctNum / 100) * 2 * Math.PI;
+                const startAngle = currentAngle;
+                const endAngle = currentAngle + sliceAngle;
+                const midAngle = startAngle + sliceAngle / 2;
+                currentAngle = endAngle;
+
+                const x1 = cx + radius * Math.cos(startAngle);
+                const y1 = cy + radius * Math.sin(startAngle);
+                const x2 = cx + radius * Math.cos(endAngle);
+                const y2 = cy + radius * Math.sin(endAngle);
+                const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+                const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                  ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                  : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+                const labelRadius = sliceAngle >= 2 * Math.PI - 0.001 ? 0 : radius * 0.62;
+                return {
+                  name: type,
+                  count,
+                  pct: pctNum.toFixed(1),
+                  pctNum,
+                  color: palette[idx % palette.length],
+                  pathData,
+                  sliceAngle,
+                  labelX: cx + labelRadius * Math.cos(midAngle),
+                  labelY: cy + labelRadius * Math.sin(midAngle),
+                  popX: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 3 * Math.cos(midAngle),
+                  popY: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 3 * Math.sin(midAngle),
+                };
+              });
+
+              return (
+                <div className="appr-donut-container" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '20px', padding: '26px 16px 16px' }}>
+                  {/* Solid Pie Chart */}
+                  <div style={{ position: 'relative', width: '175px', height: '175px', flexShrink: 0, margin: '0 auto' }}>
+                    {hoveredApprovalType && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '-24px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: '#0f172a',
+                          color: '#ffffff',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          fontSize: '11px',
+                          fontWeight: 500,
+                          whiteSpace: 'nowrap',
+                          zIndex: 20,
+                          pointerEvents: 'none',
+                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                        }}
+                      >
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: hoveredApprovalType.color, flexShrink: 0 }} />
+                        <span>{hoveredApprovalType.name}</span>
+                        <span style={{ color: '#93c5fd', fontWeight: 600 }}>({hoveredApprovalType.count} • {hoveredApprovalType.pct}%)</span>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '-5px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            width: 0,
+                            height: 0,
+                            borderLeft: '5px solid transparent',
+                            borderRight: '5px solid transparent',
+                            borderTop: '5px solid #0f172a',
+                          }}
+                        />
                       </div>
-                    );
-                  })}
+                    )}
+                    <svg width="175" height="175" viewBox="0 0 180 180">
+                      {slices.map((slice) => {
+                        const isHovered = hoveredApprovalType?.name === slice.name;
+                        const isDimmed = hoveredApprovalType !== null && !isHovered;
+                        return (
+                          <g
+                            key={slice.name}
+                            style={{
+                              cursor: 'pointer',
+                              transition: 'transform 0.18s ease, opacity 0.18s ease',
+                              transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                            }}
+                            opacity={isDimmed ? 0.55 : 1}
+                            onMouseEnter={() => setHoveredApprovalType({ name: slice.name, count: slice.count, pct: slice.pct, color: slice.color })}
+                            onMouseLeave={() => setHoveredApprovalType(null)}
+                          >
+                            <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1.2" />
+                            {slice.sliceAngle > 0.35 && slice.pctNum > 0 && (
+                              <text
+                                x={slice.labelX}
+                                y={slice.labelY}
+                                fill="#ffffff"
+                                fontSize="9"
+                                fontWeight="600"
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                style={{ pointerEvents: 'none' }}
+                              >
+                                {slice.pct}%
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  <div style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {slices.map((item) => {
+                      const isHovered = hoveredApprovalType?.name === item.name;
+                      return (
+                        <div
+                          key={item.name}
+                          onMouseEnter={() => setHoveredApprovalType({ name: item.name, count: item.count, pct: item.pct, color: item.color })}
+                          onMouseLeave={() => setHoveredApprovalType(null)}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '10px',
+                            fontSize: '13px',
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }}></span>
+                            <span style={{ color: '#334155', fontWeight: isHovered ? 600 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</span>
+                          </div>
+                          <span style={{ fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>{item.count} ({item.pct}%)</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ) : (
+              );
+            })() : (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
                 No approvals data available
               </div>
@@ -881,9 +1039,88 @@ const Approvals: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
-              No approval trend data available
-            </div>
+            {approvalsList.length > 0 ? (() => {
+              const dateMap: Record<string, number> = {};
+              approvalsList.forEach((a: any) => {
+                const rawDate = String(a.dateTime || '').split(',')[0].trim() || 'Recent';
+                dateMap[rawDate] = (dateMap[rawDate] || 0) + 1;
+              });
+
+              const entries = Object.entries(dateMap).slice(0, 7).reverse();
+              const vals = entries.map(([, v]) => v);
+              const maxY = Math.max(4, ...vals);
+              const step = Math.ceil(maxY / 4);
+              const topY = step * 4;
+              const yTicks = [topY, step * 3, step * 2, step, 0];
+
+              const width = 480;
+              const height = 175;
+              const padLeft = 36;
+              const padRight = 16;
+              const padTop = 14;
+              const padBottom = 26;
+              const plotW = width - padLeft - padRight;
+              const plotH = height - padTop - padBottom;
+
+              const getX = (i: number) =>
+                entries.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (entries.length - 1)) * plotW;
+              const getY = (v: number) => padTop + plotH - (v / topY) * plotH;
+
+              const linePath = vals.map((v, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(v).toFixed(1)}`).join(' ');
+              const areaPath = vals.length > 0
+                ? `${linePath} L ${getX(vals.length - 1).toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+                : '';
+
+              return (
+                <div>
+                  <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: '180px', overflow: 'visible' }}>
+                    <defs>
+                      <linearGradient id="apprTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.24" />
+                        <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+
+                    {yTicks.map((tick) => {
+                      const y = getY(tick);
+                      return (
+                        <g key={tick}>
+                          <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                          <text x={padLeft - 8} y={y + 4} textAnchor="end" fontSize="10.5" fill="#64748b">
+                            {tick}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {entries.map(([label], i) => {
+                      const x = getX(i);
+                      return (
+                        <g key={label}>
+                          <line x1={x} y1={padTop} x2={x} y2={padTop + plotH} stroke="#f1f5f9" strokeWidth="1" />
+                          <text x={x} y={height - 6} textAnchor="middle" fontSize="10" fill="#64748b">
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <path d={areaPath} fill="url(#apprTrendGrad)" />
+                    <path d={linePath} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+
+                    {vals.map((v, i) => (
+                      <circle key={i} cx={getX(i)} cy={getY(v)} r="4" fill="#2563eb" stroke="#ffffff" strokeWidth="1.5">
+                        <title>{`${entries[i][0]}: ${v} requests`}</title>
+                      </circle>
+                    ))}
+                  </svg>
+                </div>
+              );
+            })() : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
+                No approval trend data available
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -979,12 +1216,10 @@ const Approvals: React.FC = () => {
                     backgroundColor: '#ffffff'
                   }}
                 >
-                  <option value="Atirath Traders">Atirath Traders</option>
-                  <option value="Atirath Holdings">Atirath Holdings</option>
-                  <option value="Atirath Technologies">Atirath Technologies</option>
-                  <option value="Farm Vantara">Farm Vantara</option>
-                  <option value="Goeazymart">Goeazymart</option>
-                  <option value="Tri Energy Battery">Tri Energy Battery</option>
+                  <option value="">Select Company</option>
+                  {Array.from(new Set(approvalsList.map((a: any) => a.company).filter(Boolean))).map((comp: any) => (
+                    <option key={comp} value={comp}>{comp}</option>
+                  ))}
                 </select>
               </div>
 

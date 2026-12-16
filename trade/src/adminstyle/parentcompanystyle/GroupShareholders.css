@@ -84,8 +84,10 @@
 /* KPI Cards */
 .sh-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
   margin-bottom: 24px;
 }
 
@@ -96,6 +98,18 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.sh-kpi-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.sh-kpi-details h3 {
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .sh-kpi-card.blue-card {

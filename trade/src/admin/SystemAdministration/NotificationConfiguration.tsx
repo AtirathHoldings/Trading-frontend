@@ -208,7 +208,7 @@ const NotificationConfiguration: React.FC = () => {
     channels: 'In-App' as NotificationItem['channels'],
     subject: '',
     message: '',
-    recipients: 'Assigned Users, Approvers',
+    recipients: '',
     sendEmail: true,
     sendInApp: true,
     sendSms: false,
@@ -224,7 +224,7 @@ const NotificationConfiguration: React.FC = () => {
       channels: 'In-App',
       subject: '',
       message: '',
-      recipients: 'Assigned Users, Approvers',
+      recipients: '',
       sendEmail: true,
       sendInApp: true,
       sendSms: false,
@@ -358,9 +358,10 @@ const NotificationConfiguration: React.FC = () => {
                 showToast(`Switched view to ${e.target.value}`);
               }}
             >
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Farm Vantara">Farm Vantara</option>
-              <option value="Atirath Traders">Atirath Traders</option>
+              <option value="All">All Companies</option>
+              {Array.from(new Set(notifications.map((n: any) => n.company).filter(Boolean))).map((comp: any) => (
+                <option key={comp} value={comp}>{comp}</option>
+              ))}
               <option value="Sunrise Ventures">Sunrise Ventures</option>
               <option value="Green Future Fund">Green Future Fund</option>
             </select>
@@ -370,7 +371,10 @@ const NotificationConfiguration: React.FC = () => {
               className="nc-create-btn"
               onClick={openCreateModal}
             >
-              <Plus size={14} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
               <span>Create Notification</span>
             </button>
           </div>
@@ -385,8 +389,8 @@ const NotificationConfiguration: React.FC = () => {
             </div>
             <div className="nc-kpi-details">
               <span className="nc-kpi-title">Total Notifications</span>
-              <span className="nc-kpi-value">28</span>
-              <span className="nc-kpi-trend positive">↑ +17% vs last quarter</span>
+              <span className="nc-kpi-value">{notifications.length}</span>
+              <span className="nc-kpi-subtext">All configured rules</span>
             </div>
           </div>
 
@@ -397,8 +401,8 @@ const NotificationConfiguration: React.FC = () => {
             </div>
             <div className="nc-kpi-details">
               <span className="nc-kpi-title">Active Notifications</span>
-              <span className="nc-kpi-value">24</span>
-              <span className="nc-kpi-trend positive">↑ +20% vs last quarter</span>
+              <span className="nc-kpi-value">{notifications.filter(n => n.status === 'Active').length}</span>
+              <span className="nc-kpi-subtext">Enabled &amp; active</span>
             </div>
           </div>
 
@@ -409,22 +413,31 @@ const NotificationConfiguration: React.FC = () => {
             </div>
             <div className="nc-kpi-details">
               <span className="nc-kpi-title">Inactive Notifications</span>
-              <span className="nc-kpi-value">4</span>
-              <span className="nc-kpi-trend negative">↓ -33% vs last quarter</span>
+              <span className="nc-kpi-value">{notifications.filter(n => n.status === 'Inactive').length}</span>
+              <span className="nc-kpi-subtext">Paused / unread</span>
             </div>
           </div>
 
           {/* Card 4: Notification Channels */}
-          <div className="nc-kpi-card">
-            <div className="nc-kpi-icon-wrap purple">
-              <Users size={18} />
-            </div>
-            <div className="nc-kpi-details">
-              <span className="nc-kpi-title">Notification Channels</span>
-              <span className="nc-kpi-value">3</span>
-              <span className="nc-kpi-subtext">Email, In-App, SMS</span>
-            </div>
-          </div>
+          {(() => {
+            const allChannels = Array.from(new Set(notifications.flatMap(n =>
+              Array.isArray(n.channels) ? n.channels : typeof n.channels === 'string' ? (n.channels as string).split(',').map(s => s.trim()).filter(Boolean) : []
+            )));
+            return (
+              <div className="nc-kpi-card">
+                <div className="nc-kpi-icon-wrap purple">
+                  <Users size={18} />
+                </div>
+                <div className="nc-kpi-details">
+                  <span className="nc-kpi-title">Notification Channels</span>
+                  <span className="nc-kpi-value">{allChannels.length}</span>
+                  <span className="nc-kpi-subtext">
+                    {allChannels.map(c => c.toUpperCase() === 'IN_APP' ? 'In-App' : c.toUpperCase() === 'SMS' ? 'SMS' : c.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\B\w+/g, s => s.toLowerCase())).join(', ') || 'None'}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Row 2: Filter Tabs */}
@@ -520,7 +533,6 @@ const NotificationConfiguration: React.FC = () => {
               <table className="nc-table">
                 <thead>
                   <tr>
-                    <th className="nc-col-id">#</th>
                     <th className="nc-col-name">Notification Name</th>
                     <th className="nc-col-trigger">Event Trigger</th>
                     <th className="nc-col-category">Category</th>
@@ -533,13 +545,12 @@ const NotificationConfiguration: React.FC = () => {
                 <tbody>
                   {paginatedNotifications.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
                         No notifications found matching the criteria.
                       </td>
                     </tr>
                   ) : (
-                    paginatedNotifications.map((item, index) => {
-                      const rowNumber = (currentPage - 1) * pageSize + index + 1;
+                    paginatedNotifications.map((item) => {
                       const isSelected = selectedNotifId === item.id;
 
                       return (
@@ -548,7 +559,6 @@ const NotificationConfiguration: React.FC = () => {
                           className={isSelected ? 'selected' : ''}
                           onClick={() => setSelectedNotifId(item.id)}
                         >
-                          <td className="nc-col-id">{rowNumber}</td>
                           <td className="nc-col-name">
                             <span className="nc-name-cell">{item.name}</span>
                           </td>
@@ -557,12 +567,17 @@ const NotificationConfiguration: React.FC = () => {
                           </td>
                           <td className="nc-col-category">
                             <span className={`nc-cat-badge ${getCategoryBadgeClass(item.category)}`}>
-                              {item.category}
+                              {(item.category || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\B\w+/g, s => s.toLowerCase())}
                             </span>
                           </td>
                           <td className="nc-col-channels">
                             <span className={`nc-channel-badge ${getChannelBadgeClass(item.channels)}`}>
-                              {item.channels}
+                              {(item.channels || '').split(',').map(c => {
+                                const t = c.trim();
+                                if (t.toUpperCase() === 'IN_APP') return 'In-App';
+                                if (t.toUpperCase() === 'SMS') return 'SMS';
+                                return t.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\B\w+/g, s => s.toLowerCase());
+                              }).join(', ')}
                             </span>
                           </td>
                           <td className="nc-col-status">
@@ -953,174 +968,117 @@ const NotificationConfiguration: React.FC = () => {
         {/* Row 5: Bottom 3 Analytics Cards */}
         <div className="nc-bottom-grid">
           {/* Card 1: Notifications by Category (Donut Chart) */}
-          <div className="nc-card">
-            <div className="nc-card-header">
-              <span className="nc-card-title">
-                <PieChartIcon size={14} color="#2563eb" />
-                <span>Notifications by Category</span>
-              </span>
-            </div>
-            
-            <div className="nc-donut-wrapper">
-              <div className="nc-donut-chart-container">
-                <svg width="115" height="115" viewBox="0 0 100 100">
-                  {/* Total: 28. Circumference = 2 * PI * 38 = 238.76 */}
-                  {/* Trade: 8 (28.6%) -> 68.3 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#ef4444"
-                    strokeWidth="15"
-                    strokeDasharray="68.3 170.5"
-                    strokeDashoffset="0"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Settlement: 6 (21.4%) -> 51.1 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#3b82f6"
-                    strokeWidth="15"
-                    strokeDasharray="51.1 187.7"
-                    strokeDashoffset="-68.3"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* User: 5 (17.9%) -> 42.7 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#f59e0b"
-                    strokeWidth="15"
-                    strokeDasharray="42.7 196.1"
-                    strokeDashoffset="-119.4"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Compliance: 4 (14.3%) -> 34.1 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#8b5cf6"
-                    strokeWidth="15"
-                    strokeDasharray="34.1 204.7"
-                    strokeDashoffset="-162.1"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* System: 3 (10.7%) -> 25.5 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#6366f1"
-                    strokeWidth="15"
-                    strokeDasharray="25.5 213.3"
-                    strokeDashoffset="-196.2"
-                    transform="rotate(-90 50 50)"
-                  />
-                  {/* Others: 2 (7.1%) -> 17.0 */}
-                  <circle
-                    cx="50" cy="50" r="38"
-                    fill="transparent"
-                    stroke="#94a3b8"
-                    strokeWidth="15"
-                    strokeDasharray="17.0 221.8"
-                    strokeDashoffset="-221.7"
-                    transform="rotate(-90 50 50)"
-                  />
-                </svg>
+          {(() => {
+            const total = notifications.length || 1;
+            const catCounts: Record<string, number> = {};
+            notifications.forEach(n => {
+              const key = n.category || 'Others';
+              catCounts[key] = (catCounts[key] || 0) + 1;
+            });
+            const palette = ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#6366f1', '#94a3b8'];
+            const entries = Object.entries(catCounts).slice(0, 6);
+            const circumference = 238.76;
+            let offset = 0;
 
-                <div className="nc-donut-center-text">
-                  <span className="total">28</span>
-                  <span className="label">Total</span>
+            return (
+              <div className="nc-card">
+                <div className="nc-card-header">
+                  <span className="nc-card-title">
+                    <PieChartIcon size={14} color="#2563eb" />
+                    <span>Notifications by Category</span>
+                  </span>
+                </div>
+
+                <div className="nc-donut-wrapper">
+                  <div className="nc-donut-chart-container">
+                    <svg width="115" height="115" viewBox="0 0 100 100">
+                      {entries.length === 0 ? (
+                        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#e2e8f0" strokeWidth="15" />
+                      ) : entries.map(([name, count], idx) => {
+                        const dash = (count / total) * circumference;
+                        const currentOffset = offset;
+                        offset -= dash;
+                        return (
+                          <circle
+                            key={name}
+                            cx="50" cy="50" r="38"
+                            fill="transparent"
+                            stroke={palette[idx % palette.length]}
+                            strokeWidth="15"
+                            strokeDasharray={`${dash} ${circumference - dash}`}
+                            strokeDashoffset={currentOffset}
+                            transform="rotate(-90 50 50)"
+                          />
+                        );
+                      })}
+                    </svg>
+
+                    <div className="nc-donut-center-text">
+                      <span className="total">{notifications.length}</span>
+                      <span className="label">Total</span>
+                    </div>
+                  </div>
+
+                  {/* Legend */}
+                  <div className="nc-donut-legend">
+                    {entries.map(([name, count], idx) => (
+                      <div key={name} className="nc-legend-item">
+                        <div className="nc-legend-left">
+                          <span className="nc-legend-dot" style={{ backgroundColor: palette[idx % palette.length] }}></span>
+                          <span className="nc-legend-label">
+                            {name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\B\w+/g, s => s.toLowerCase())}
+                          </span>
+                        </div>
+                        <span className="nc-legend-val">
+                          {count} ({notifications.length > 0 ? ((count / notifications.length) * 100).toFixed(1) : '0.0'}%)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-
-              {/* Legend */}
-              <div className="nc-donut-legend">
-                <div className="nc-legend-item">
-                  <div className="nc-legend-left">
-                    <span className="nc-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                    <span className="nc-legend-label">Trade</span>
-                  </div>
-                  <span className="nc-legend-val">8 (28.6%)</span>
-                </div>
-
-                <div className="nc-legend-item">
-                  <div className="nc-legend-left">
-                    <span className="nc-legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                    <span className="nc-legend-label">Settlement</span>
-                  </div>
-                  <span className="nc-legend-val">6 (21.4%)</span>
-                </div>
-
-                <div className="nc-legend-item">
-                  <div className="nc-legend-left">
-                    <span className="nc-legend-dot" style={{ backgroundColor: '#f59e0b' }}></span>
-                    <span className="nc-legend-label">User</span>
-                  </div>
-                  <span className="nc-legend-val">5 (17.9%)</span>
-                </div>
-
-                <div className="nc-legend-item">
-                  <div className="nc-legend-left">
-                    <span className="nc-legend-dot" style={{ backgroundColor: '#8b5cf6' }}></span>
-                    <span className="nc-legend-label">Compliance</span>
-                  </div>
-                  <span className="nc-legend-val">4 (14.3%)</span>
-                </div>
-
-                <div className="nc-legend-item">
-                  <div className="nc-legend-left">
-                    <span className="nc-legend-dot" style={{ backgroundColor: '#6366f1' }}></span>
-                    <span className="nc-legend-label">System</span>
-                  </div>
-                  <span className="nc-legend-val">3 (10.7%)</span>
-                </div>
-
-                <div className="nc-legend-item">
-                  <div className="nc-legend-left">
-                    <span className="nc-legend-dot" style={{ backgroundColor: '#94a3b8' }}></span>
-                    <span className="nc-legend-label">Others</span>
-                  </div>
-                  <span className="nc-legend-val">2 (7.1%)</span>
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 2: Notifications by Channel (Bar Chart) */}
-          <div className="nc-card">
-            <div className="nc-card-header">
-              <span className="nc-card-title">
-                <BarChart2 size={14} color="#2563eb" />
-                <span>Notifications by Channel</span>
-              </span>
-            </div>
+          {(() => {
+            const total = notifications.length || 1;
+            const channels = [
+              { label: 'In-App', match: 'IN_APP', color: '#2563eb' },
+              { label: 'Email', match: 'EMAIL', color: '#0d9488' },
+              { label: 'SMS', match: 'SMS', color: '#a855f7' }
+            ];
 
-            <div className="nc-bar-chart-list">
-              <div className="nc-bar-item">
-                <span className="nc-bar-name">In-App</span>
-                <div className="nc-bar-track">
-                  <div className="nc-bar-fill" style={{ width: '78.6%', backgroundColor: '#2563eb' }}></div>
+            return (
+              <div className="nc-card">
+                <div className="nc-card-header">
+                  <span className="nc-card-title">
+                    <BarChart2 size={14} color="#2563eb" />
+                    <span>Notifications by Channel</span>
+                  </span>
                 </div>
-                <span className="nc-bar-val">22 (78.6%)</span>
-              </div>
 
-              <div className="nc-bar-item">
-                <span className="nc-bar-name">Email</span>
-                <div className="nc-bar-track">
-                  <div className="nc-bar-fill" style={{ width: '64.3%', backgroundColor: '#0d9488' }}></div>
+                <div className="nc-bar-chart-list">
+                  {channels.map(ch => {
+                    const count = notifications.filter(n => {
+                      const list = Array.isArray(n.channels) ? n.channels : typeof n.channels === 'string' ? (n.channels as string).split(',').map(s => s.trim()).filter(Boolean) : [];
+                      return list.some(c => c.toUpperCase() === ch.match || c.toLowerCase() === ch.label.toLowerCase());
+                    }).length;
+                    const pct = notifications.length > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div key={ch.label} className="nc-bar-item">
+                        <span className="nc-bar-name">{ch.label}</span>
+                        <div className="nc-bar-track">
+                          <div className="nc-bar-fill" style={{ width: `${pct}%`, backgroundColor: ch.color }}></div>
+                        </div>
+                        <span className="nc-bar-val">{count} ({pct}%)</span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <span className="nc-bar-val">18 (64.3%)</span>
               </div>
-
-              <div className="nc-bar-item">
-                <span className="nc-bar-name">SMS</span>
-                <div className="nc-bar-track">
-                  <div className="nc-bar-fill" style={{ width: '21.4%', backgroundColor: '#a855f7' }}></div>
-                </div>
-                <span className="nc-bar-val">6 (21.4%)</span>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 3: Notification Trend (Line Chart) */}
           <div className="nc-card">
@@ -1200,48 +1158,150 @@ const NotificationConfiguration: React.FC = () => {
 
       {/* Modal: Create Notification */}
       {isCreateModalOpen && (
-        <div className="nc-modal-overlay" onClick={() => setIsCreateModalOpen(false)}>
-          <div className="nc-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="nc-modal-header">
-              <h3>Create Notification</h3>
-              <button 
-                type="button" 
-                className="nc-details-close-btn"
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setIsCreateModalOpen(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '660px',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 20px',
+                borderBottom: '1px solid #f1f5f9'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <Bell size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                    Create Notification
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Configure event trigger, delivery channels, and message template
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
                 onClick={() => setIsCreateModalOpen(false)}
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  background: '#f8fafc',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
               >
-                <X size={14} />
+                <X size={15} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveCreate}>
-              <div className="nc-modal-body">
-                <div className="nc-form-group full-width">
-                  <label>Notification Name *</label>
-                  <input 
-                    type="text" 
+            <form onSubmit={handleSaveCreate} style={{ padding: '14px 20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Notification Name *
+                  </label>
+                  <input
+                    type="text"
                     required
                     placeholder="e.g. Dividend Distribution Notice"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="nc-form-group">
-                  <label>Event Trigger *</label>
-                  <input 
-                    type="text" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Event Trigger *
+                  </label>
+                  <input
+                    type="text"
                     required
                     placeholder="e.g. Dividend payment completed"
                     value={formData.trigger}
                     onChange={(e) => setFormData({ ...formData, trigger: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="nc-form-group">
-                  <label>Category</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Category
+                  </label>
+                  <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Trade">Trade</option>
                     <option value="Settlement">Settlement</option>
@@ -1251,11 +1311,24 @@ const NotificationConfiguration: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="nc-form-group">
-                  <label>Delivery Channel(s)</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Delivery Channel(s)
+                  </label>
+                  <select
                     value={formData.channels}
                     onChange={(e) => setFormData({ ...formData, channels: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="In-App">In-App</option>
                     <option value="Email + In-App">Email + In-App</option>
@@ -1264,45 +1337,116 @@ const NotificationConfiguration: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="nc-form-group">
-                  <label>Recipients</label>
-                  <input 
-                    type="text" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Recipients *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Assigned Users, Approvers"
                     value={formData.recipients}
                     onChange={(e) => setFormData({ ...formData, recipients: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="nc-form-group full-width">
-                  <label>Subject</label>
-                  <input 
-                    type="text" 
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Subject *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     placeholder="Email/Notification subject line..."
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="nc-form-group full-width">
-                  <label>Message Template</label>
-                  <textarea 
-                    rows={3}
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Message Template *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
                     placeholder="Write notification text with {placeholders}..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      resize: 'vertical'
+                    }}
                   />
                 </div>
               </div>
 
-              <div className="nc-modal-footer">
-                <button 
-                  type="button" 
-                  className="nc-btn-cancel"
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                  marginTop: '14px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid #f1f5f9'
+                }}
+              >
+                <button
+                  type="button"
                   onClick={() => setIsCreateModalOpen(false)}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="nc-btn-submit">
+                <button
+                  type="submit"
+                  style={{
+                    padding: '8px 20px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
                   Create Notification
                 </button>
               </div>

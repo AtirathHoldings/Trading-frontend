@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Plus, 
   ChevronDown, 
@@ -12,10 +12,11 @@ import {
   PieChart as PieChartIcon,
   Edit2,
   Copy,
-  Clock
+  Clock,
+  Shield
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminSubsidiaryApi } from '../adminApi';
+import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/subsidarystyle/ShareTransferRules.css';
 
 interface TransferRuleItem {
@@ -34,15 +35,173 @@ interface TransferRuleItem {
   lastUpdated: string;
 }
 
+const StrSolidPie: React.FC<{
+  data: { label: string; count: number; percent: number; color: string }[];
+}> = ({ data }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const size = 112;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 48;
+
+  const validSlices = data.filter((d) => d.percent > 0);
+  const totalPct = validSlices.reduce((sum, d) => sum + d.percent, 0);
+  let currentAngle = -Math.PI / 2;
+
+  const slices = validSlices.map((item, idx) => {
+    const fraction = totalPct > 0 ? item.percent / totalPct : 0;
+    const sliceAngle = fraction * Math.PI * 2;
+    const startAngle = currentAngle;
+    const endAngle = currentAngle + sliceAngle;
+    const midAngle = startAngle + sliceAngle / 2;
+    currentAngle = endAngle;
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+    return {
+      ...item,
+      idx,
+      sliceAngle,
+      midAngle,
+      pathD: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`,
+      labelX: cx + r * 0.6 * Math.cos(midAngle),
+      labelY: cy + r * 0.6 * Math.sin(midAngle),
+      isFullCircle: sliceAngle >= Math.PI * 2 - 0.001,
+    };
+  });
+
+  const hoveredSlice = hoveredIdx !== null ? slices.find((s) => s.idx === hoveredIdx) : null;
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      {hoveredSlice && (
+        <div
+          style={{
+            position: 'absolute',
+            left: '0px',
+            bottom: 'calc(100% + 4px)',
+            maxWidth: '240px',
+            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+            color: '#ffffff',
+            fontSize: '10px',
+            fontWeight: 600,
+            padding: '4px 8px',
+            borderRadius: '6px',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 4px 10px rgba(15, 23, 42, 0.2)',
+            pointerEvents: 'none',
+            zIndex: 30,
+          }}
+        >
+          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {hoveredSlice.label}: {hoveredSlice.percent.toFixed(1)}% ({hoveredSlice.count})
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              top: '100%',
+              left: '51px',
+              width: 0,
+              height: 0,
+              borderLeft: '5px solid transparent',
+              borderRight: '5px solid transparent',
+              borderTop: '5px solid rgba(15, 23, 42, 0.94)',
+            }}
+          />
+        </div>
+      )}
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ overflow: 'visible' }}
+        onMouseLeave={() => setHoveredIdx(null)}
+      >
+        {slices.length === 0 ? (
+          <circle cx={cx} cy={cy} r={r} fill="#e2e8f0" />
+        ) : (
+          slices.map((slice) => {
+            const isHovered = hoveredIdx === slice.idx;
+            const offset = isHovered ? 3 : 0;
+            const tx = offset * Math.cos(slice.midAngle);
+            const ty = offset * Math.sin(slice.midAngle);
+            return (
+              <g
+                key={slice.idx}
+                style={{
+                  transform: `translate(${tx}px, ${ty}px)`,
+                  transition: 'transform 0.18s ease',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={() => setHoveredIdx(slice.idx)}
+              >
+                {slice.isFullCircle ? (
+                  <circle cx={cx} cy={cy} r={r} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                ) : (
+                  <path d={slice.pathD} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                )}
+                {slice.sliceAngle > 0.35 && (
+                  <text
+                    x={slice.isFullCircle ? cx : slice.labelX}
+                    y={slice.isFullCircle ? cy : slice.labelY}
+                    fill="#ffffff"
+                    fontSize="9"
+                    fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    {slice.percent.toFixed(0)}%
+                  </text>
+                )}
+              </g>
+            );
+          })
+        )}
+      </svg>
+    </div>
+  );
+};
+
 const ShareTransferRules: React.FC = () => {
   const [selectedSubsidiary, setSelectedSubsidiary] = useState('Atirath Holdings');
   const [activeTab, setActiveTab] = useState<'All Rules' | 'Transfer Restrictions' | 'Approval Workflow' | 'Pre-emptive Rights' | 'Other Rules'>('All Rules');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRuleId, setSelectedRuleId] = useState<number>(1);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
+  const [selectedRuleId, setSelectedRuleId] = useState<string | number>(1);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [activeDetailsTab, setActiveDetailsTab] = useState<'Details' | 'Conditions' | 'Approval Flow' | 'History'>('Details');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All');
+  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
+  const [subsidiaryOptions, setSubsidiaryOptions] = useState<string[]>(['Atirath Holdings']);
+  const [isSubsidiaryMenuOpen, setIsSubsidiaryMenuOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) {
+        setIsSubsidiaryMenuOpen(false);
+        setIsStatusMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (isMounted && Array.isArray(data?.subsidiaries) && data.subsidiaries.length > 0) {
+        const names = data.subsidiaries.map((s: any) => s.name || s.companyName).filter(Boolean);
+        if (names.length > 0) setSubsidiaryOptions(names);
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
 
   // New Rule Form State
   const [newRuleName, setNewRuleName] = useState('');
@@ -51,6 +210,8 @@ const ShareTransferRules: React.FC = () => {
   const [newCondition, setNewCondition] = useState('');
   const [newApproval, setNewApproval] = useState('Yes (Board)');
   const [newDescription, setNewDescription] = useState('');
+  const [editingRuleId, setEditingRuleId] = useState<string | number | null>(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const [rulesList, setRulesList] = useState<TransferRuleItem[]>([]);
 
@@ -81,6 +242,8 @@ const ShareTransferRules: React.FC = () => {
 
   // Tab Filtering
   const filteredRules = (rulesList || []).filter(rule => {
+    if (statusFilter !== 'All' && (rule.status || 'Active') !== statusFilter) return false;
+
     // Tab match
     if (activeTab === 'Transfer Restrictions' && rule.type !== 'Restriction') return false;
     if (activeTab === 'Approval Workflow' && rule.type !== 'Approval Workflow') return false;
@@ -100,6 +263,64 @@ const ShareTransferRules: React.FC = () => {
     return true;
   });
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery, selectedSubsidiary, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRules.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIdx = (safeCurrentPage - 1) * pageSize;
+  const paginatedRules = filteredRules.slice(startIdx, startIdx + pageSize);
+
+  const rulesByTypePie = useMemo(() => {
+    const palette = ['#3b82f6', '#f87171', '#c084fc', '#10b981'];
+    const total = rulesList.length;
+    if (total === 0) return [];
+    const grouped = new Map<string, number>();
+    rulesList.forEach((r) => {
+      const k = r.type || 'General Rule';
+      grouped.set(k, (grouped.get(k) || 0) + 1);
+    });
+    const sorted = Array.from(grouped.entries()).sort((a, b) => b[1] - a[1]);
+    const topThree = sorted.slice(0, 3);
+    const rest = sorted.slice(3);
+    const restCount = rest.reduce((sum, [, c]) => sum + c, 0);
+    return [
+      ...topThree.map(([label, count], idx) => ({
+        label,
+        count,
+        percent: (count / total) * 100,
+        color: palette[idx % palette.length],
+      })),
+      ...(restCount > 0
+        ? [{ label: `Others (${rest.length})`, count: restCount, percent: (restCount / total) * 100, color: palette[3] }]
+        : []),
+    ];
+  }, [rulesList]);
+
+  const shareClassesBarData = useMemo(() => {
+    const grouped = new Map<string, number>();
+    rulesList.forEach((r) => {
+      const k = r.shareClasses || 'All Classes';
+      grouped.set(k, (grouped.get(k) || 0) + 1);
+    });
+    return Array.from(grouped.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [rulesList]);
+
+  const statusPieData = useMemo(() => {
+    const total = rulesList.length;
+    if (total === 0) return [];
+    const activeCount = rulesList.filter((r) => (r.status || 'Active') === 'Active').length;
+    const inactiveCount = total - activeCount;
+    return [
+      { label: 'Active', count: activeCount, percent: (activeCount / total) * 100, color: '#10b981' },
+      { label: 'Inactive', count: inactiveCount, percent: (inactiveCount / total) * 100, color: '#ef4444' },
+    ].filter((d) => d.count > 0);
+  }, [rulesList]);
+
   const selectedRule = rulesList.find(r => r.id === selectedRuleId) || rulesList[0];
 
   const handleAddRuleSubmit = (e: React.FormEvent) => {
@@ -111,26 +332,48 @@ const ShareTransferRules: React.FC = () => {
     if (newRuleType === 'Restriction') badgeType = 'restriction';
     if (newRuleType === 'General Rule') badgeType = 'general';
 
-    const newRule: TransferRuleItem = {
-      id: rulesList.length + 1,
-      name: newRuleName,
-      type: newRuleType,
-      typeBadge: badgeType,
-      shareClasses: newShareClass,
-      conditions: newCondition || 'Standard terms apply',
-      approvalRequired: newApproval,
-      status: 'Active',
-      description: newDescription || `${newRuleName} defined for subsidiary administration.`,
-      effectiveFrom: 'Today',
-      createdBy: 'Admin User',
-      createdOn: 'Just now',
-      lastUpdated: 'Just now'
-    };
+    if (editingRuleId !== null) {
+      setRulesList((prev) =>
+        prev.map((r) =>
+          r.id === editingRuleId
+            ? {
+                ...r,
+                name: newRuleName,
+                type: newRuleType,
+                typeBadge: badgeType,
+                shareClasses: newShareClass,
+                conditions: newCondition || 'Standard terms apply',
+                approvalRequired: newApproval,
+                description: newDescription || `${newRuleName} defined for subsidiary administration.`,
+                lastUpdated: 'Just now'
+              }
+            : r
+        )
+      );
+      setEditingRuleId(null);
+      setIsAddRuleModalOpen(false);
+    } else {
+      const newRule: TransferRuleItem = {
+        id: rulesList.length + 1,
+        name: newRuleName,
+        type: newRuleType,
+        typeBadge: badgeType,
+        shareClasses: newShareClass,
+        conditions: newCondition || 'Standard terms apply',
+        approvalRequired: newApproval,
+        status: 'Active',
+        description: newDescription || `${newRuleName} defined for subsidiary administration.`,
+        effectiveFrom: 'Today',
+        createdBy: 'Admin User',
+        createdOn: 'Just now',
+        lastUpdated: 'Just now'
+      };
 
-    setRulesList([...rulesList, newRule]);
-    setSelectedRuleId(newRule.id);
-    setIsDetailsOpen(true);
-    setIsAddRuleModalOpen(false);
+      setRulesList([...rulesList, newRule]);
+      setSelectedRuleId(newRule.id);
+      setIsDetailsOpen(true);
+      setIsAddRuleModalOpen(false);
+    }
 
     // Reset
     setNewRuleName('');
@@ -155,16 +398,146 @@ const ShareTransferRules: React.FC = () => {
             <p>Define and manage rules for transfer of shares, approvals, restrictions and compliance checks.</p>
           </div>
 
-          <div className="str-actions-area">
-            <button className="str-select-btn" type="button">
-              <span>{selectedSubsidiary}</span>
-              <ChevronDown size={14} color="#64748b" />
-            </button>
+          <div className="str-actions-area" ref={actionsRef}>
+            <div style={{ position: 'relative' }}>
+              <button
+                className="str-select-btn"
+                type="button"
+                onClick={() => {
+                  setIsStatusMenuOpen(false);
+                  setIsSubsidiaryMenuOpen((o) => !o);
+                }}
+              >
+                <span>{selectedSubsidiary}</span>
+                <ChevronDown size={14} color="#64748b" />
+              </button>
+              {isSubsidiaryMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '210px',
+                    maxHeight: '240px',
+                    overflowY: 'auto',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '4px',
+                    zIndex: 50,
+                  }}
+                >
+                  {subsidiaryOptions.map((subName) => (
+                    <button
+                      key={subName}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSubsidiary(subName);
+                        setIsSubsidiaryMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '7px 10px',
+                        border: 'none',
+                        borderRadius: '6px',
+                        backgroundColor: selectedSubsidiary === subName ? '#eff6ff' : 'transparent',
+                        color: selectedSubsidiary === subName ? '#2563eb' : '#334155',
+                        fontSize: '12px',
+                        fontWeight: selectedSubsidiary === subName ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      {subName}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-            <div className="str-status-pill">
-              <span className="str-dot-green"></span>
-              <span>Active</span>
-              <ChevronDown size={12} color="#15803d" />
+            <div style={{ position: 'relative' }}>
+              <button
+                className="str-status-pill"
+                type="button"
+                onClick={() => {
+                  setIsSubsidiaryMenuOpen(false);
+                  setIsStatusMenuOpen((o) => !o);
+                }}
+                style={{
+                  cursor: 'pointer',
+                  ...(statusFilter === 'Inactive'
+                    ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }
+                    : statusFilter === 'All'
+                    ? { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' }
+                    : {}),
+                }}
+              >
+                <span
+                  className="str-dot-green"
+                  style={{
+                    backgroundColor:
+                      statusFilter === 'Inactive' ? '#dc2626' : statusFilter === 'All' ? '#2563eb' : undefined,
+                  }}
+                ></span>
+                <span>{statusFilter === 'All' ? 'All Status' : statusFilter}</span>
+                <ChevronDown
+                  size={12}
+                  color={statusFilter === 'Inactive' ? '#dc2626' : statusFilter === 'All' ? '#475569' : '#15803d'}
+                />
+              </button>
+              {isStatusMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '140px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '4px',
+                    zIndex: 50,
+                  }}
+                >
+                  {(['All', 'Active', 'Inactive'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt);
+                        setIsStatusMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '7px 10px',
+                        border: 'none',
+                        borderRadius: '6px',
+                        backgroundColor: statusFilter === opt ? '#eff6ff' : 'transparent',
+                        color: statusFilter === opt ? '#2563eb' : '#334155',
+                        fontSize: '12px',
+                        fontWeight: statusFilter === opt ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '7px',
+                          height: '7px',
+                          borderRadius: '50%',
+                          backgroundColor: opt === 'Active' ? '#22c55e' : opt === 'Inactive' ? '#ef4444' : '#3b82f6',
+                        }}
+                      />
+                      <span>{opt === 'All' ? 'All Status' : opt}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button 
@@ -172,7 +545,7 @@ const ShareTransferRules: React.FC = () => {
               type="button"
               onClick={() => setIsAddRuleModalOpen(true)}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <Shield size={14} strokeWidth={2.5} />
               <span>Add Rule</span>
             </button>
           </div>
@@ -192,10 +565,10 @@ const ShareTransferRules: React.FC = () => {
             </div>
             <div className="str-kpi-info">
               <span className="str-kpi-title">Total Rules</span>
-              <span className="str-kpi-value">8</span>
+              <span className="str-kpi-value">{rulesList.length}</span>
               <div className="str-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+14%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -212,7 +585,7 @@ const ShareTransferRules: React.FC = () => {
             </div>
             <div className="str-kpi-info">
               <span className="str-kpi-title">Applicable Share Classes</span>
-              <span className="str-kpi-value">4</span>
+              <span className="str-kpi-value">{new Set(rulesList.map(r => r.shareClasses).filter(Boolean)).size}</span>
               <div className="str-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
                 <span>+0%</span>
@@ -232,10 +605,10 @@ const ShareTransferRules: React.FC = () => {
             </div>
             <div className="str-kpi-info">
               <span className="str-kpi-title">Restricted Transfers</span>
-              <span className="str-kpi-value">2</span>
+              <span className="str-kpi-value">{rulesList.filter(r => r.type === 'Restriction').length}</span>
               <div className="str-kpi-trend negative">
                 <ArrowDown size={11} strokeWidth={2.8} />
-                <span>-33%</span>
+                <span>0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -251,10 +624,10 @@ const ShareTransferRules: React.FC = () => {
             </div>
             <div className="str-kpi-info">
               <span className="str-kpi-title">Auto Approved Transfers</span>
-              <span className="str-kpi-value">3</span>
+              <span className="str-kpi-value">{rulesList.filter(r => (r.approvalRequired || '').toLowerCase() === 'no').length}</span>
               <div className="str-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+50%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -272,11 +645,11 @@ const ShareTransferRules: React.FC = () => {
                 <div className="str-tabs-nav">
                   {(['All Rules', 'Transfer Restrictions', 'Approval Workflow', 'Pre-emptive Rights', 'Other Rules'] as const).map(tab => {
                     let count = 0;
-                    if (tab === 'All Rules') count = 8;
-                    if (tab === 'Transfer Restrictions') count = 3;
-                    if (tab === 'Approval Workflow') count = 2;
-                    if (tab === 'Pre-emptive Rights') count = 1;
-                    if (tab === 'Other Rules') count = 2;
+                    if (tab === 'All Rules') count = rulesList.length;
+                    if (tab === 'Transfer Restrictions') count = rulesList.filter(r => r.type === 'Restriction').length;
+                    if (tab === 'Approval Workflow') count = rulesList.filter(r => r.type === 'Approval Workflow').length;
+                    if (tab === 'Pre-emptive Rights') count = rulesList.filter(r => r.type === 'Pre-emptive Right').length;
+                    if (tab === 'Other Rules') count = rulesList.filter(r => r.type === 'General Rule').length;
 
                     return (
                       <button
@@ -309,14 +682,13 @@ const ShareTransferRules: React.FC = () => {
                 <table className="str-data-table">
                   <thead>
                     <tr>
-                      <th style={{ width: '28px' }}>#</th>
-                      <th>Rule Name</th>
-                      <th>Rule Type</th>
-                      <th>Applicable Share Classes</th>
-                      <th>Conditions</th>
-                      <th>Approval Required</th>
-                      <th>Status</th>
-                      <th style={{ width: '26px', textAlign: 'center' }}>Actions</th>
+                      <th style={{ width: '20%' }}>Rule Name</th>
+                      <th style={{ width: '11%' }}>Rule Type</th>
+                      <th style={{ width: '14%' }}>Applicable Share Classes</th>
+                      <th style={{ width: '24%' }}>Conditions</th>
+                      <th style={{ width: '12%' }}>Approval Required</th>
+                      <th style={{ width: '10%' }}>Status</th>
+                      <th style={{ width: '44px', textAlign: 'center' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -327,7 +699,7 @@ const ShareTransferRules: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      filteredRules.map((rule) => {
+                      paginatedRules.map((rule, idx) => {
                         const isSelected = selectedRuleId === rule.id && isDetailsOpen;
                         return (
                           <tr 
@@ -338,7 +710,6 @@ const ShareTransferRules: React.FC = () => {
                               setIsDetailsOpen(true);
                             }}
                           >
-                            <td className="str-col-num">{rule.id}</td>
                             <td className="str-rule-name-cell">{rule.name}</td>
                             <td>
                               <span className={`str-badge-type ${rule.typeBadge}`}>
@@ -368,274 +739,50 @@ const ShareTransferRules: React.FC = () => {
 
               {/* Table Footer */}
               <div className="str-table-footer">
-                <span>Showing {filteredRules.length === 0 ? 0 : 1} to {filteredRules.length} of {rulesList.length} rules</span>
+                <span>
+                  Showing {filteredRules.length === 0 ? 0 : startIdx + 1} to{' '}
+                  {Math.min(startIdx + pageSize, filteredRules.length)} of {filteredRules.length} rules
+                </span>
                 <div className="str-pagination-group">
                   <div className="str-pagination-controls">
                     <button 
                       className="str-page-btn" 
                       type="button" 
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage(1)}
+                      disabled={safeCurrentPage === 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     >
                       &lt;
                     </button>
-                    <button className="str-page-btn active" type="button">
-                      1
-                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`str-page-btn ${safeCurrentPage === page ? 'active' : ''}`}
+                        type="button"
+                        onClick={() => setCurrentPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ))}
                     <button 
                       className="str-page-btn" 
                       type="button" 
-                      disabled={true}
+                      disabled={safeCurrentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     >
                       &gt;
                     </button>
                   </div>
-                  <select className="str-page-size-select">
-                    <option value="10">10 / page</option>
-                    <option value="25">25 / page</option>
+                  <select
+                    className="str-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
                   </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom 3 Analytics Cards in a Row */}
-            <div className="str-analytics-row">
-              {/* Card 1: Rules by Type */}
-              <div className="str-card str-chart-card">
-                <div className="str-chart-header">
-                  <BarChart2 size={13} color="#2563eb" />
-                  <h3>Rules by Type</h3>
-                </div>
-                <div className="str-donut-container">
-                  <div className="str-donut-svg-wrapper">
-                    <svg viewBox="0 0 120 120">
-                      {/* Circumference = 2 * PI * 40 ≈ 251.327 */}
-                      {/* 1. Blue: Approval Workflow 25.0% (12 to 3 o'clock) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#3b82f6"
-                        strokeWidth="18"
-                        strokeDasharray="62.83 188.5"
-                        strokeDashoffset="0"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 2. Salmon: Restriction 25.0% (3 to 6 o'clock) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#f87171"
-                        strokeWidth="18"
-                        strokeDasharray="62.83 188.5"
-                        strokeDashoffset="-62.83"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 3. Purple: Pre-emptive Right 25.0% (6 to 9 o'clock) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#c084fc"
-                        strokeWidth="18"
-                        strokeDasharray="62.83 188.5"
-                        strokeDashoffset="-125.66"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 4. Green: General Rule 25.0% (9 to 12 o'clock) */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#10b981"
-                        strokeWidth="18"
-                        strokeDasharray="62.83 188.5"
-                        strokeDashoffset="-188.5"
-                        transform="rotate(-90 60 60)"
-                      />
-                      <text x="60" y="58" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">
-                        8
-                      </text>
-                      <text x="60" y="70" textAnchor="middle" fontSize="8" fill="#64748b">
-                        Total Rules
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="str-donut-legend-col">
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                        <span>Approval Workflow</span>
-                      </div>
-                      <span className="str-legend-val">25.0% (2)</span>
-                    </div>
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#f87171' }}></span>
-                        <span>Restriction</span>
-                      </div>
-                      <span className="str-legend-val">25.0% (2)</span>
-                    </div>
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#c084fc' }}></span>
-                        <span>Pre-emptive Right</span>
-                      </div>
-                      <span className="str-legend-val">25.0% (2)</span>
-                    </div>
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                        <span>General Rule</span>
-                      </div>
-                      <span className="str-legend-val">25.0% (2)</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Applicable Share Classes Bar Chart */}
-              <div className="str-card str-chart-card">
-                <div className="str-chart-header">
-                  <BarChart2 size={13} color="#2563eb" />
-                  <h3>Applicable Share Classes</h3>
-                </div>
-                <div className="str-bar-chart-wrapper">
-                  <svg className="str-bar-chart-svg" viewBox="0 0 320 120">
-                    {/* Grid Lines */}
-                    <line x1="28" y1="18" x2="295" y2="18" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="36" x2="295" y2="36" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="54" x2="295" y2="54" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="72" x2="295" y2="72" stroke="#f1f5f9" strokeDasharray="3 3" />
-                    <line x1="28" y1="90" x2="295" y2="90" stroke="#e2e8f0" />
-
-                    {/* Y-axis Labels */}
-                    <text x="22" y="21" textAnchor="end" fontSize="7.5" fill="#94a3b8">5</text>
-                    <text x="22" y="39" textAnchor="end" fontSize="7.5" fill="#94a3b8">4</text>
-                    <text x="22" y="57" textAnchor="end" fontSize="7.5" fill="#94a3b8">3</text>
-                    <text x="22" y="75" textAnchor="end" fontSize="7.5" fill="#94a3b8">2</text>
-                    <text x="22" y="93" textAnchor="end" fontSize="7.5" fill="#94a3b8">1</text>
-
-                    {/* Bars */}
-                    {/* Bar 1: Equity Shares (ES) = 4 */}
-                    <rect x="52" y="36" width="22" height="54" rx="2" fill="#60a5fa" />
-                    <text x="63" y="30" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">4</text>
-
-                    {/* Bar 2: Preference Shares (PS) = 2 */}
-                    <rect x="122" y="72" width="22" height="18" rx="2" fill="#60a5fa" />
-                    <text x="133" y="66" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">2</text>
-
-                    {/* Bar 3: ESOP (ESOP) = 2 */}
-                    <rect x="192" y="72" width="22" height="18" rx="2" fill="#60a5fa" />
-                    <text x="203" y="66" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">2</text>
-
-                    {/* Bar 4: Series A Preference (A1) = 1 */}
-                    <rect x="262" y="81" width="22" height="9" rx="2" fill="#60a5fa" />
-                    <text x="273" y="75" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">1</text>
-
-                    {/* X-axis Category Labels */}
-                    <text x="63" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">Equity</text>
-                    <text x="63" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">Shares (ES)</text>
-
-                    <text x="133" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">Preference</text>
-                    <text x="133" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">Shares (PS)</text>
-
-                    <text x="203" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">ESOP</text>
-                    <text x="203" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">(ESOP)</text>
-
-                    <text x="273" y="103" textAnchor="middle" fontSize="7.5" fill="#64748b">Series A</text>
-                    <text x="273" y="112" textAnchor="middle" fontSize="7.5" fill="#64748b">Preference (A1)</text>
-                  </svg>
-                </div>
-              </div>
-
-              {/* Card 3: Transfer Approval Status (YTD) */}
-              <div className="str-card str-chart-card">
-                <div className="str-chart-header">
-                  <BarChart2 size={13} color="#2563eb" />
-                  <h3>Transfer Approval Status (YTD)</h3>
-                </div>
-                <div className="str-donut-container">
-                  <div className="str-donut-svg-wrapper">
-                    <svg viewBox="0 0 120 120">
-                      {/* Circumference = 2 * PI * 40 ≈ 251.327 */}
-                      {/* Approved: 70/120 = 58.33% = 146.6 */}
-                      {/* Pending: 30/120 = 25.0% = 62.83 */}
-                      {/* Rejected: 20/120 = 16.67% = 41.89 */}
-                      {/* 1. Green: Approved 58.3% */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#10b981"
-                        strokeWidth="18"
-                        strokeDasharray="146.6 104.7"
-                        strokeDashoffset="0"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 2. Orange: Pending 25.0% */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#f59e0b"
-                        strokeWidth="18"
-                        strokeDasharray="62.83 188.5"
-                        strokeDashoffset="-146.6"
-                        transform="rotate(-90 60 60)"
-                      />
-                      {/* 3. Red: Rejected 16.7% */}
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="40"
-                        fill="transparent"
-                        stroke="#ef4444"
-                        strokeWidth="18"
-                        strokeDasharray="41.89 209.4"
-                        strokeDashoffset="-209.43"
-                        transform="rotate(-90 60 60)"
-                      />
-                      <text x="60" y="58" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f172a">
-                        120
-                      </text>
-                      <text x="60" y="70" textAnchor="middle" fontSize="7.5" fill="#64748b">
-                        Transfer Requests
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="str-donut-legend-col">
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                        <span>Approved</span>
-                      </div>
-                      <span className="str-legend-val">70 (58.3%)</span>
-                    </div>
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#f59e0b' }}></span>
-                        <span>Pending</span>
-                      </div>
-                      <span className="str-legend-val">30 (25.0%)</span>
-                    </div>
-                    <div className="str-legend-row">
-                      <div className="str-legend-label">
-                        <span className="str-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                        <span>Rejected</span>
-                      </div>
-                      <span className="str-legend-val">20 (16.7%)</span>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -666,8 +813,18 @@ const ShareTransferRules: React.FC = () => {
                     <div className="str-banner-info">
                       <div className="str-banner-title-row">
                         <span className="str-banner-title">{selectedRule.name}</span>
-                        <span className="str-pill-active">
-                          <span className="str-dot-green"></span>
+                        <span
+                          className="str-pill-active"
+                          style={
+                            selectedRule.status === 'Inactive'
+                              ? { backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fecaca' }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className="str-dot-green"
+                            style={selectedRule.status === 'Inactive' ? { backgroundColor: '#ef4444' } : undefined}
+                          ></span>
                           <span>{selectedRule.status}</span>
                         </span>
                       </div>
@@ -693,88 +850,338 @@ const ShareTransferRules: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Details List (2-column layout matching screenshot) */}
-                  <div className="str-details-list">
-                    <div className="str-details-row">
-                      <span className="str-details-label">Rule Name</span>
-                      <span className="str-details-val">{selectedRule.name}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Rule Type</span>
-                      <span className="str-details-val">{selectedRule.type}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Applicable Share Classes</span>
-                      <span className="str-details-val">{selectedRule.shareClasses}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Description</span>
-                      <span className="str-details-val">{selectedRule.description}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Conditions</span>
-                      <span className="str-details-val">{selectedRule.conditions}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Approval Required</span>
-                      <span className="str-details-val">{selectedRule.approvalRequired}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Effective From</span>
-                      <span className="str-details-val">{selectedRule.effectiveFrom}</span>
-                    </div>
-
-                    <div className="str-details-row">
-                      <span className="str-details-label">Status</span>
-                      <span className="str-details-val">
-                        <span className="str-pill-active">
-                          <span className="str-dot-green"></span>
-                          <span>{selectedRule.status}</span>
+                  {/* Filtered Sub-Tab Content */}
+                  {activeDetailsTab === 'Details' && (
+                    <div className="str-details-list">
+                      <div className="str-details-row">
+                        <span className="str-details-label">Rule Name</span>
+                        <span className="str-details-val">{selectedRule.name}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Rule Type</span>
+                        <span className="str-details-val">{selectedRule.type}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Applicable Share Classes</span>
+                        <span className="str-details-val">{selectedRule.shareClasses}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Description</span>
+                        <span className="str-details-val">{selectedRule.description}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Conditions</span>
+                        <span className="str-details-val">{selectedRule.conditions}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Approval Required</span>
+                        <span className="str-details-val">{selectedRule.approvalRequired}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Status</span>
+                        <span className="str-details-val">
+                          <span
+                            className="str-pill-active"
+                            style={
+                              selectedRule.status === 'Inactive'
+                                ? { backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fecaca' }
+                                : undefined
+                            }
+                          >
+                            <span
+                              className="str-dot-green"
+                              style={selectedRule.status === 'Inactive' ? { backgroundColor: '#ef4444' } : undefined}
+                            ></span>
+                            <span>{selectedRule.status}</span>
+                          </span>
                         </span>
-                      </span>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="str-details-row">
-                      <span className="str-details-label">Created By</span>
-                      <span className="str-details-val">{selectedRule.createdBy}</span>
+                  {activeDetailsTab === 'Conditions' && (
+                    <div className="str-details-list">
+                      <div className="str-details-row">
+                        <span className="str-details-label">Conditions</span>
+                        <span className="str-details-val">{selectedRule.conditions || 'Standard transfer conditions apply.'}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Applicable Share Classes</span>
+                        <span className="str-details-val">{selectedRule.shareClasses}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Rule Type</span>
+                        <span className="str-details-val">{selectedRule.type}</span>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="str-details-row">
-                      <span className="str-details-label">Created On</span>
-                      <span className="str-details-val">{selectedRule.createdOn}</span>
+                  {activeDetailsTab === 'Approval Flow' && (
+                    <div className="str-details-list">
+                      <div className="str-details-row">
+                        <span className="str-details-label">Approval Required</span>
+                        <span className="str-details-val">{selectedRule.approvalRequired}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Approving Authority</span>
+                        <span className="str-details-val">
+                          {(selectedRule.approvalRequired || '').toLowerCase() === 'no' ? 'Auto Approved' : 'Board / Compliance Head'}
+                        </span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Status</span>
+                        <span className="str-details-val">{selectedRule.status}</span>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="str-details-row">
-                      <span className="str-details-label">Last Updated</span>
-                      <span className="str-details-val">{selectedRule.lastUpdated}</span>
+                  {activeDetailsTab === 'History' && (
+                    <div className="str-details-list">
+                      <div className="str-details-row">
+                        <span className="str-details-label">Effective From</span>
+                        <span className="str-details-val">{selectedRule.effectiveFrom || '-'}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Created By</span>
+                        <span className="str-details-val">{selectedRule.createdBy || 'Compliance Head'}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Created On</span>
+                        <span className="str-details-val">{selectedRule.createdOn || selectedRule.effectiveFrom || '-'}</span>
+                      </div>
+                      <div className="str-details-row">
+                        <span className="str-details-label">Last Updated</span>
+                        <span className="str-details-val">{selectedRule.lastUpdated || 'Today'}</span>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="str-details-actions">
-                  <button className="btn-edit-rule" type="button">
+                <div className="str-details-actions" style={{ position: 'relative' }}>
+                  <button
+                    className="btn-edit-rule"
+                    type="button"
+                    onClick={() => {
+                      setEditingRuleId(selectedRule.id);
+                      setNewRuleName(selectedRule.name || '');
+                      setNewRuleType(selectedRule.type || 'Approval Workflow');
+                      setNewShareClass(selectedRule.shareClasses || 'Equity Shares (ES)');
+                      setNewCondition(selectedRule.conditions || '');
+                      setNewApproval(selectedRule.approvalRequired || 'Yes (Board)');
+                      setNewDescription(selectedRule.description || '');
+                      setIsAddRuleModalOpen(true);
+                    }}
+                  >
                     <Edit2 size={13} color="#ffffff" />
                     <span>Edit</span>
                   </button>
-                  <button className="btn-dup-rule" type="button">
+                  <button
+                    className="btn-dup-rule"
+                    type="button"
+                    onClick={() => {
+                      setEditingRuleId(null);
+                      setNewRuleName(`${selectedRule.name || ''} (Copy)`);
+                      setNewRuleType(selectedRule.type || 'Approval Workflow');
+                      setNewShareClass(selectedRule.shareClasses || 'Equity Shares (ES)');
+                      setNewCondition(selectedRule.conditions || '');
+                      setNewApproval(selectedRule.approvalRequired || 'Yes (Board)');
+                      setNewDescription(selectedRule.description || '');
+                      setIsAddRuleModalOpen(true);
+                    }}
+                  >
                     <Copy size={13} color="#2563eb" />
                     <span>Duplicate</span>
                   </button>
-                  <button className="btn-more-rule" type="button">
-                    <span>More</span>
-                    <ChevronDown size={12} color="#2563eb" />
-                  </button>
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      className="btn-more-rule"
+                      type="button"
+                      onClick={() => setIsMoreMenuOpen((o) => !o)}
+                    >
+                      <span>More</span>
+                      <ChevronDown size={12} color="#2563eb" />
+                    </button>
+                    {isMoreMenuOpen && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: 'calc(100% + 6px)',
+                          right: 0,
+                          minWidth: '160px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                          padding: '4px',
+                          zIndex: 40
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextStatus = selectedRule.status === 'Active' ? 'Inactive' : 'Active';
+                            setRulesList((prev) =>
+                              prev.map((r) =>
+                                r.id === selectedRule.id ? { ...r, status: nextStatus, lastUpdated: 'Just now' } : r
+                              )
+                            );
+                            setIsMoreMenuOpen(false);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '7px 10px',
+                            border: 'none',
+                            borderRadius: '6px',
+                            backgroundColor: 'transparent',
+                            color: '#334155',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left'
+                          }}
+                        >
+                          {selectedRule.status === 'Active' ? 'Mark Inactive' : 'Mark Active'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRulesList((prev) => prev.filter((r) => r.id !== selectedRule.id));
+                            setIsDetailsOpen(false);
+                            setIsMoreMenuOpen(false);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '7px 10px',
+                            border: 'none',
+                            borderRadius: '6px',
+                            backgroundColor: 'transparent',
+                            color: '#dc2626',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left'
+                          }}
+                        >
+                          Delete Rule
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           )}
+        </div>
+
+        {/* Bottom 3 Analytics Cards in a Row (Full Width, independent of Rule Details slide panel) */}
+        <div className="str-analytics-row">
+          {/* Card 1: Rules by Type (Solid Pie) */}
+          <div className="str-card str-chart-card">
+            <div className="str-chart-header">
+              <BarChart2 size={13} color="#2563eb" />
+              <h3>Rules by Type</h3>
+            </div>
+            <div className="str-donut-container">
+              <StrSolidPie data={rulesByTypePie} />
+
+              <div className="str-donut-legend-col">
+                {rulesByTypePie.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8' }}>No rules data</div>
+                ) : (
+                  rulesByTypePie.map((item, idx) => (
+                    <div className="str-legend-row" key={idx}>
+                      <div className="str-legend-label">
+                        <span className="str-legend-dot" style={{ backgroundColor: item.color }}></span>
+                        <span title={item.label}>{item.label}</span>
+                      </div>
+                      <span className="str-legend-val">{item.percent.toFixed(1)}% ({item.count})</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Applicable Share Classes Bar Chart */}
+          <div className="str-card str-chart-card">
+            <div className="str-chart-header">
+              <BarChart2 size={13} color="#2563eb" />
+              <h3>Applicable Share Classes</h3>
+            </div>
+            <div className="str-bar-chart-wrapper">
+              {shareClassesBarData.length === 0 ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                  No share class rules data
+                </div>
+              ) : (
+                (() => {
+                  const maxCount = Math.max(1, ...shareClassesBarData.map((d) => d.count));
+                  const plotLeft = 34;
+                  const plotRight = 300;
+                  const step = (plotRight - plotLeft) / Math.max(1, shareClassesBarData.length);
+                  return (
+                    <svg className="str-bar-chart-svg" viewBox="0 0 320 120">
+                      {[0, 0.25, 0.5, 0.75, 1].map((f, i) => {
+                        const y = 90 - f * 72;
+                        return (
+                          <g key={i}>
+                            <line x1="28" y1={y} x2="305" y2={y} stroke={i === 0 ? '#e2e8f0' : '#f1f5f9'} strokeDasharray={i === 0 ? undefined : '3 3'} />
+                            <text x="22" y={y + 3} textAnchor="end" fontSize="7.5" fill="#94a3b8">
+                              {Math.round(maxCount * f)}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {shareClassesBarData.map((d, idx) => {
+                        const x = plotLeft + step * idx + step / 2;
+                        const barH = Math.max(4, (d.count / maxCount) * 72);
+                        const y = 90 - barH;
+                        return (
+                          <g key={idx}>
+                            <rect x={x - 12} y={y} width="24" height={barH} rx="2" fill="#60a5fa" />
+                            <text x={x} y={y - 4} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">
+                              {d.count}
+                            </text>
+                            <text x={x} y="106" textAnchor="middle" fontSize="7.5" fill="#64748b">
+                              {d.name.length > 10 ? `${d.name.slice(0, 9)}..` : d.name}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  );
+                })()
+              )}
+            </div>
+          </div>
+
+          {/* Card 3: Rule Status Distribution (Solid Pie) */}
+          <div className="str-card str-chart-card">
+            <div className="str-chart-header">
+              <BarChart2 size={13} color="#2563eb" />
+              <h3>Transfer Approval Status (YTD)</h3>
+            </div>
+            <div className="str-donut-container">
+              <StrSolidPie data={statusPieData} />
+
+              <div className="str-donut-legend-col">
+                {statusPieData.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8' }}>No status data</div>
+                ) : (
+                  statusPieData.map((item, idx) => (
+                    <div className="str-legend-row" key={idx}>
+                      <div className="str-legend-label">
+                        <span className="str-legend-dot" style={{ backgroundColor: item.color }}></span>
+                        <span>{item.label}</span>
+                      </div>
+                      <span className="str-legend-val">{item.count} ({item.percent.toFixed(1)}%)</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -783,11 +1190,42 @@ const ShareTransferRules: React.FC = () => {
         <div className="str-modal-backdrop" onClick={() => setIsAddRuleModalOpen(false)}>
           <div className="str-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="str-modal-header">
-              <h3>Add Share Transfer Rule</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+                    {editingRuleId !== null ? 'Edit Share Transfer Rule' : 'Add Share Transfer Rule'}
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Define governance, lock-in, and approval rules for share transfers
+                  </p>
+                </div>
+              </div>
               <button 
                 className="str-modal-close" 
                 type="button" 
-                onClick={() => setIsAddRuleModalOpen(false)}
+                onClick={() => {
+                  setEditingRuleId(null);
+                  setIsAddRuleModalOpen(false);
+                }}
               >
                 <X size={18} />
               </button>
@@ -878,7 +1316,7 @@ const ShareTransferRules: React.FC = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn-add-rule">
-                  Save Rule
+                  {editingRuleId !== null ? 'Save Changes' : 'Save Rule'}
                 </button>
               </div>
             </form>

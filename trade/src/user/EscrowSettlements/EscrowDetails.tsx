@@ -87,6 +87,16 @@ const EscrowDetails: React.FC = () => {
   const acc = detail?.escrowAccountDetails;
   const buyer = detail?.buyer;
   const seller = detail?.seller;
+  const isBuyer = Boolean(buyer?.isCurrentUser);
+  const normalizedStatus = (detail?.status || '').toUpperCase();
+  const areFundsTransferred =
+    normalizedStatus.includes('FUNDED') ||
+    normalizedStatus.includes('FUNDS_DEPOSITED') ||
+    normalizedStatus.includes('DEPOSITED') ||
+    normalizedStatus.includes('SHARES') ||
+    normalizedStatus.includes('COMPLETED') ||
+    normalizedStatus.includes('SETTLED') ||
+    normalizedStatus.includes('RELEASED');
   const compLogoSrc = resolveApiAssetUrl(detail?.company?.logoUrl) || companyLogo;
 
   return (
@@ -552,22 +562,33 @@ const EscrowDetails: React.FC = () => {
                 Actions
               </h3>
               <div className="ed-action-buttons">
-                <button
-                  className="ed-action-btn ed-action-primary"
-                  onClick={() => navigate('/escrow/funds', { state: { escrowId } })}
-                >
-                  <Building2 size={16} /> Transfer Funds to Escrow
-                </button>
-                <button
-                  className="ed-action-btn ed-action-secondary"
-                  onClick={() =>
-                    navigate('/dashboard/negotiations/details/agreement', {
-                      state: { negotiationNo: detail?.negotiationId },
-                    })
-                  }
-                >
-                  <FileText size={16} /> View Trade Agreement
-                </button>
+                {isBuyer && !areFundsTransferred ? (
+                  <button
+                    className="ed-action-btn ed-action-primary"
+                    onClick={() => navigate('/escrow/funds', { state: { escrowId } })}
+                  >
+                    <Building2 size={16} /> Transfer Funds to Escrow
+                  </button>
+                ) : (
+                  <button
+                    className="ed-action-btn ed-action-primary"
+                    onClick={() => navigate('/escrow/status', { state: { escrowId } })}
+                  >
+                    <CheckCircle size={16} /> Track Escrow Status
+                  </button>
+                )}
+                {detail?.negotiationId && (
+                  <button
+                    className="ed-action-btn ed-action-secondary"
+                    onClick={() =>
+                      navigate('/dashboard/negotiations/details/agreement', {
+                        state: { negotiationNo: detail?.negotiationId },
+                      })
+                    }
+                  >
+                    <FileText size={16} /> View Trade Agreement
+                  </button>
+                )}
                 <button
                   className="ed-action-btn ed-action-outline"
                   onClick={() =>

@@ -58,6 +58,7 @@ export default function Login() {
     return '';
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [deviceLimitData, setDeviceLimitData] = useState<any>(null);
   const [showDeviceLimitModal, setShowDeviceLimitModal] = useState(false);
   const [disconnectingDeviceId, setDisconnectingDeviceId] = useState<string | null>(null);
@@ -131,8 +132,9 @@ export default function Login() {
       isValid = false;
     }
 
-    if (!isValid) return;
+    if (!isValid || isSigningIn) return;
 
+    setIsSigningIn(true);
     try {
       const deviceId = getOrCreateDeviceId();
       const deviceName = getDeviceName();
@@ -226,6 +228,8 @@ export default function Login() {
       navigate('/verify');
     } catch (err: any) {
       setApiError(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
@@ -453,8 +457,14 @@ export default function Login() {
             </div>
           )}
 
-          <button type="button" className="btn-primary" style={{ marginBottom: '2rem' }} onClick={handleSignIn}>
-            Sign In <ArrowRight size={18} />
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ marginBottom: '2rem' }}
+            onClick={handleSignIn}
+            disabled={isSigningIn}
+          >
+            {isSigningIn ? 'Signing In...' : <>Sign In <ArrowRight size={18} /></>}
           </button>
 
           <div className="divider">or continue with</div>

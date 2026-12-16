@@ -39,7 +39,10 @@
 .compliance-date-filter {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  max-width: 100%;
+  box-sizing: border-box;
   background-color: #ffffff;
   border: 1px solid #bfdbfe;
   border-radius: 8px;
@@ -70,6 +73,12 @@
   color: #1d4ed8;
   cursor: pointer;
   padding-right: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .compliance-title-group h1 {
@@ -191,10 +200,10 @@
   font-weight: 500;
 }
 
-/* Charts Section: 3-column row matching image 2 */
+/* Charts Section: 2-column row below Compliance Status by Subsidiary */
 .compliance-charts-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -222,7 +231,7 @@
   gap: 8px;
   font-size: 14px;
   font-weight: 800;
-  color: #0010a0;
+  color: #0f172a;
 }
 
 .chart-header-badge {
@@ -489,6 +498,7 @@
 .compliance-table-container {
   overflow-x: auto;
   min-width: 0;
+  min-height: 360px;
   max-width: 100%;
   box-sizing: border-box;
   scrollbar-width: none; /* Firefox */
@@ -510,22 +520,53 @@
 
 .compliance-custom-table th {
   background-color: transparent;
-  color: #1d4ed8;
+  color: #475569;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 10.5px;
   text-align: left;
-  padding: 6px 7px;
+  padding: 6px 5px;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
 }
 
 .compliance-custom-table td {
-  padding: 7px 7px;
+  padding: 7px 5px;
   color: #1e40af;
-  font-size: 10.5px;
+  font-size: 10px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+  white-space: nowrap;
 }
+
+.compliance-bottom-tables-grid {
+  grid-template-columns: 1fr !important;
+  gap: 16px;
+}
+
+.compliance-bottom-tables-grid .compliance-custom-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+
+.compliance-bottom-tables-grid .compliance-custom-table th,
+.compliance-bottom-tables-grid .compliance-custom-table td {
+  padding: 6px 3px;
+  font-size: 9.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compliance-bottom-tables-grid .compliance-custom-table th:nth-child(1),
+.compliance-bottom-tables-grid .compliance-custom-table td:nth-child(1) { width: 17%; }
+.compliance-bottom-tables-grid .compliance-custom-table th:nth-child(2),
+.compliance-bottom-tables-grid .compliance-custom-table td:nth-child(2) { width: 27%; }
+.compliance-bottom-tables-grid .compliance-custom-table th:nth-child(3),
+.compliance-bottom-tables-grid .compliance-custom-table td:nth-child(3) { width: 22%; }
+.compliance-bottom-tables-grid .compliance-custom-table th:nth-child(4),
+.compliance-bottom-tables-grid .compliance-custom-table td:nth-child(4) { width: 18%; }
+.compliance-bottom-tables-grid .compliance-custom-table th:nth-child(5),
+.compliance-bottom-tables-grid .compliance-custom-table td:nth-child(5) { width: 16%; overflow: visible; }
 
 .compliance-custom-table tr:last-child td {
   border-bottom: none;
@@ -667,8 +708,9 @@
   .compliance-dropdown,
   .compliance-date-filter {
     flex: 1 !important;
-    min-width: 130px !important;
-    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: space-between !important;
   }
   .compliance-dropdown select {
     width: 100%;

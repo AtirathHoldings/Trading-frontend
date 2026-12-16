@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  ChevronDown, 
-  Search, 
-  MoreVertical, 
-  Calendar, 
-  Minus, 
+import {
+  Plus,
+  ChevronDown,
+  Search,
+  MoreVertical,
+  Calendar,
+  Minus,
   X,
-  BarChart2, 
-  PieChart as PieChartIcon, 
-  Building2, 
-  BookOpen, 
-  ArrowUp, 
+  BarChart2,
+  PieChart as PieChartIcon,
+  Building2,
+  BookOpen,
+  ArrowUp,
   ArrowDown,
   FileText,
   Edit3,
@@ -19,102 +19,191 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminSubsidiaryApi } from '../adminApi';
+import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/subsidarystyle/ShareIssuance.css';
 
-// Reusable Donut Chart Component
-const IssuanceDonut = ({ isFormOpen = true }: { isFormOpen?: boolean }) => {
-  const data = [
-    { label: 'Equity Shares (ES)', percent: 60.0, count: '(30,00,000)', color: '#2563eb' },
-    { label: 'Preference Shares (PS)', percent: 20.0, count: '(10,00,000)', color: '#10b981' },
-    { label: 'ESOP (ESOP)', percent: 10.0, count: '(5,00,000)', color: '#06b6d4' },
-    { label: 'Series A Preference (A1)', percent: 10.0, count: '(5,00,000)', color: '#c084fc' }
-  ];
+// Reusable Solid Pie Chart Component
+const IssuanceDonut = ({
+  data,
+  isFormOpen = true
+}: {
+  data: { label: string; percent: number; count: string; color: string }[];
+  isFormOpen?: boolean;
+}) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const size = isFormOpen ? 108 : 132;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = isFormOpen ? 46 : 56;
 
-  const size = isFormOpen ? 96 : 100;
-  const strokeWidth = 14;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  let accumulated = 0;
+  const validSlices = data.filter((item) => item.percent > 0);
+  const totalPct = validSlices.reduce((sum, item) => sum + item.percent, 0);
+  let currentAngle = -Math.PI / 2;
+
+  const slices = validSlices.map((item, idx) => {
+    const fraction = totalPct > 0 ? item.percent / totalPct : 0;
+    const sliceAngle = fraction * Math.PI * 2;
+    const startAngle = currentAngle;
+    const endAngle = currentAngle + sliceAngle;
+    const midAngle = startAngle + sliceAngle / 2;
+    currentAngle = endAngle;
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+    return {
+      ...item,
+      idx,
+      sliceAngle,
+      midAngle,
+      pathD: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`,
+      labelX: cx + r * 0.6 * Math.cos(midAngle),
+      labelY: cy + r * 0.6 * Math.sin(midAngle),
+      isFullCircle: sliceAngle >= Math.PI * 2 - 0.001
+    };
+  });
+
+  const hoveredSlice = hoveredIdx !== null ? slices.find((s) => s.idx === hoveredIdx) : null;
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: isFormOpen ? '8px' : '16px', flex: 1, minWidth: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: isFormOpen ? '10px' : '20px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
       <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          {data.map((item, index) => {
-            const sliceFraction = item.percent / 100;
-            const strokeDasharray = `${sliceFraction * circumference} ${circumference}`;
-            const strokeDashoffset = -accumulated * circumference;
-            accumulated += sliceFraction;
-
-            return (
-              <circle
-                key={index}
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="transparent"
-                stroke={item.color}
-                strokeWidth={strokeWidth}
-                strokeDasharray={strokeDasharray}
-                strokeDashoffset={strokeDashoffset}
-                transform={`rotate(-90 ${size / 2} ${size / 2})`}
-              />
-            );
-          })}
-        </svg>
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            textAlign: 'center',
-            padding: '2px'
-          }}
+        {hoveredSlice && (
+          <div
+            style={{
+              position: 'absolute',
+              left: '0px',
+              bottom: 'calc(100% + 4px)',
+              maxWidth: '240px',
+              backgroundColor: 'rgba(15, 23, 42, 0.94)',
+              color: '#ffffff',
+              fontSize: '10px',
+              fontWeight: 600,
+              padding: '4px 8px',
+              borderRadius: '6px',
+              whiteSpace: 'nowrap',
+              boxShadow: '0 4px 10px rgba(15, 23, 42, 0.2)',
+              pointerEvents: 'none',
+              zIndex: 30
+            }}
+          >
+            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {hoveredSlice.label}: {hoveredSlice.percent.toFixed(1)}% {hoveredSlice.count}
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                top: '100%',
+                left: `${Math.round(size / 2) - 5}px`,
+                width: 0,
+                height: 0,
+                borderLeft: '5px solid transparent',
+                borderRight: '5px solid transparent',
+                borderTop: '5px solid rgba(15, 23, 42, 0.94)'
+              }}
+            />
+          </div>
+        )}
+        <svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          style={{ overflow: 'visible' }}
+          onMouseLeave={() => setHoveredIdx(null)}
         >
-          <span style={{ fontSize: '10px', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
-            50,00,000
-          </span>
-          <span style={{ fontSize: '7px', color: '#64748b', fontWeight: 500, marginTop: '2px' }}>
-            Total Shares
-          </span>
-        </div>
+          {slices.length === 0 ? (
+            <circle cx={cx} cy={cy} r={r} fill="#e2e8f0" />
+          ) : (
+            slices.map((slice) => {
+              const isHovered = hoveredIdx === slice.idx;
+              const offset = isHovered ? 3 : 0;
+              const tx = offset * Math.cos(slice.midAngle);
+              const ty = offset * Math.sin(slice.midAngle);
+              return (
+                <g
+                  key={slice.idx}
+                  style={{
+                    transform: `translate(${tx}px, ${ty}px)`,
+                    transition: 'transform 0.18s ease',
+                    cursor: 'pointer'
+                  }}
+                  onMouseEnter={() => setHoveredIdx(slice.idx)}
+                >
+                  {slice.isFullCircle ? (
+                    <circle cx={cx} cy={cy} r={r} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                  ) : (
+                    <path d={slice.pathD} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                  )}
+                  {slice.sliceAngle > 0.35 && (
+                    <text
+                      x={slice.isFullCircle ? cx : slice.labelX}
+                      y={slice.isFullCircle ? cy : slice.labelY}
+                      fill="#ffffff"
+                      fontSize="9.5"
+                      fontWeight={700}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      style={{ pointerEvents: 'none' }}
+                    >
+                      {slice.percent.toFixed(0)}%
+                    </text>
+                  )}
+                </g>
+              );
+            })
+          )}
+        </svg>
       </div>
 
       {/* Legend with counts */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: isFormOpen ? '4px' : '6px', flex: 1, minWidth: 0 }}>
-        {data.map((item, idx) => (
-          <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10px', color: '#475569', minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '9.5px' }} title={item.label}>
-                {item.label}
-              </span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: isFormOpen ? '6px' : '9px', flex: 1, minWidth: '140px' }}>
+        {data.length === 0 ? (
+          <div style={{ fontSize: '12px', color: '#94a3b8' }}>No share class issuance data</div>
+        ) : (
+          data.map((item, idx) => (
+            <div
+              key={idx}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#475569', minWidth: 0, cursor: 'pointer' }}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '12px' }} title={item.label}>
+                  {item.label}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, marginLeft: '6px' }}>
+                <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '12px' }}>{item.percent.toFixed(1)}%</span>
+                {item.count && <span style={{ color: '#64748b', fontSize: '11px' }}>{item.count}</span>}
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0, marginLeft: '4px' }}>
-              <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '9.5px' }}>{item.percent.toFixed(1)}%</span>
-              <span style={{ color: '#64748b', fontSize: '9px' }}>{item.count}</span>
-            </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );
 };
 
 const ShareIssuance = () => {
-  const [selectedSubsidiary, setSelectedSubsidiary] = useState('Atirath Holdings');
+  const [selectedSubsidiary, setSelectedSubsidiary] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => {});
+    return () => { isMounted = false; };
+  }, []);
   const [activeFilterTab, setActiveFilterTab] = useState<'Requests' | 'Approved' | 'All'>('Requests');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRowId, setSelectedRowId] = useState<number | null>(1);
-  const [isFormOpen, setIsFormOpen] = useState(true);
+  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -153,11 +242,16 @@ const ShareIssuance = () => {
   });
 
   const [issuanceRequestsList, setIssuanceRequestsList] = useState<any[]>([]);
+  const [recentApprovals, setRecentApprovals] = useState<any[]>([]);
+  const [activityLogs, setActivityLogs] = useState<any[]>([]);
+  const [trendData, setTrendData] = useState<any[]>([]);
+  const [apiShareClassSlices, setApiShareClassSlices] = useState<any[]>([]);
 
   useEffect(() => {
     let isMounted = true;
     adminSubsidiaryApi.getShareIssuance(selectedSubsidiary).then((data: any) => {
-      if (isMounted && data?.requests) {
+      if (!isMounted || !data) return;
+      if (Array.isArray(data.requests)) {
         const mapped = data.requests.map((r: any, idx: number) => ({
           id: r.id || r.number || idx + 1,
           requestId: r.requestId || `SI-2026-${String(idx + 1).padStart(3, '0')}`,
@@ -168,14 +262,79 @@ const ShareIssuance = () => {
           totalAmount: typeof r.totalAmount === 'number' ? r.totalAmount.toLocaleString('en-IN') : (r.totalAmount || '0'),
           investor: r.investor || '',
           status: r.status || 'Pending Approval',
-          statusClass: r.statusClass || (r.statusTheme ? `badge-status-${r.statusTheme}` : 'badge-status-pending-approval'),
+          statusClass:
+            r.statusClass ||
+            (r.statusTheme
+              ? `badge-status-${r.statusTheme}`
+              : `badge-status-${(r.status || 'Pending Approval').toLowerCase().trim().replace(/\s+/g, '-')}`),
           requestedOn: r.requestedOn || ''
         }));
         setIssuanceRequestsList(mapped);
+      } else {
+        setIssuanceRequestsList([]);
       }
+      setRecentApprovals(Array.isArray(data.recentApprovals) ? data.recentApprovals : []);
+      setActivityLogs(Array.isArray(data.activityLog) ? data.activityLog : []);
+      setTrendData(Array.isArray(data.issuanceTrend) ? data.issuanceTrend : []);
+      setApiShareClassSlices(Array.isArray(data.shareClassWiseIssuance?.slices) ? data.shareClassWiseIssuance.slices : []);
     });
     return () => { isMounted = false; };
   }, [selectedSubsidiary]);
+
+  const shareClassPieData = (() => {
+    const palette = ['#2563eb', '#10b981', '#06b6d4', '#c084fc'];
+    const parseNum = (v: any) => Number(String(v ?? '0').replace(/[^0-9.]/g, '')) || 0;
+    let items: { label: string; shares: number; percent?: number }[] = [];
+
+    if (apiShareClassSlices.length > 0) {
+      items = apiShareClassSlices.map((s: any, idx: number) => ({
+        label: s.label || s.name || s.shareClass || `Class ${idx + 1}`,
+        shares: parseNum(s.shares ?? s.count ?? s.value),
+        percent: typeof s.percent === 'number' ? s.percent : undefined
+      }));
+    } else if (issuanceRequestsList.length > 0) {
+      const grouped = new Map<string, number>();
+      issuanceRequestsList.forEach((r: any) => {
+        const key = r.shareClass || 'Equity Shares';
+        grouped.set(key, (grouped.get(key) || 0) + parseNum(r.noOfShares));
+      });
+      items = Array.from(grouped.entries()).map(([label, shares]) => ({ label, shares }));
+    }
+
+    const totalShares = items.reduce((sum, i) => sum + i.shares, 0);
+    const sorted = [...items]
+      .map((i) => ({
+        label: i.label,
+        shares: i.shares,
+        percent: i.percent ?? (totalShares > 0 ? (i.shares / totalShares) * 100 : 0)
+      }))
+      .filter((i) => i.percent > 0)
+      .sort((a, b) => b.percent - a.percent);
+
+    const topThree = sorted.slice(0, 3);
+    const rest = sorted.slice(3);
+    const restPct = rest.reduce((sum, i) => sum + i.percent, 0);
+    const restShares = rest.reduce((sum, i) => sum + i.shares, 0);
+
+    return [
+      ...topThree.map((i, idx) => ({
+        label: i.label,
+        percent: i.percent,
+        count: i.shares > 0 ? `(${i.shares.toLocaleString('en-IN')})` : '',
+        color: palette[idx % palette.length]
+      })),
+      ...(restPct > 0
+        ? [
+          {
+            label: `Others (${rest.length})`,
+            percent: restPct,
+            count: restShares > 0 ? `(${restShares.toLocaleString('en-IN')})` : '',
+            color: palette[3]
+          }
+        ]
+        : [])
+    ];
+  })();
 
   const filteredRequests = (issuanceRequestsList || []).filter((row: any) => {
     if (activeFilterTab === 'Requests' && (row.status || '').toLowerCase().includes('approved')) return false;
@@ -192,91 +351,11 @@ const ShareIssuance = () => {
     return true;
   });
 
-  // Recent Approvals Data
-  const recentApprovals = [
-    {
-      id: 1,
-      requestId: 'SI-2026-003',
-      shareClass: 'Equity Shares (ES)',
-      noOfShares: '8,00,000',
-      investor: 'Global Energy Partners',
-      approvedOn: '10 Sep 2026',
-      approvedBy: 'Ramesh Kumar'
-    },
-    {
-      id: 2,
-      requestId: 'SI-2026-002',
-      shareClass: 'Series A Preference (A1)',
-      noOfShares: '5,00,000',
-      investor: 'Nexus Capital',
-      approvedOn: '05 Sep 2026',
-      approvedBy: 'Priya Verma'
-    },
-    {
-      id: 3,
-      requestId: 'SI-2026-001',
-      shareClass: 'Equity Shares (ES)',
-      noOfShares: '20,00,000',
-      investor: 'Strategic Investors',
-      approvedOn: '01 Sep 2026',
-      approvedBy: 'Amit Singh'
-    }
-  ];
-
-  // Activity Log Data
-  const activityLogs = [
-    {
-      time: '16 Sep 2026, 11:30 AM',
-      activity: 'New issuance request created (SI-2026-006)',
-      user: 'Ramesh Kumar',
-      badgeClass: 'blue',
-      icon: <FileText size={10} color="#2563eb" />
-    },
-    {
-      time: '14 Sep 2026, 04:20 PM',
-      activity: 'Documents uploaded for SI-2026-005',
-      user: 'Priya Verma',
-      badgeClass: 'orange',
-      icon: <ArrowUp size={10} color="#ea580c" />
-    },
-    {
-      time: '12 Sep 2026, 02:15 PM',
-      activity: 'Issuance request updated',
-      user: 'Amit Singh',
-      badgeClass: 'pink',
-      icon: <Edit3 size={10} color="#db2777" />
-    },
-    {
-      time: '10 Sep 2026, 10:45 AM',
-      activity: 'Request approved (SI-2026-003)',
-      user: 'Meera Reddy',
-      badgeClass: 'tan',
-      icon: <Check size={10} color="#b45309" />
-    },
-    {
-      time: '05 Sep 2026, 03:10 PM',
-      activity: 'Shares allotted (SI-2026-002)',
-      user: 'Karthik R',
-      badgeClass: 'green',
-      icon: <CheckCircle2 size={10} color="#16a34a" />
-    }
-  ];
-
-  // Combo Chart Data for Issuance Trend (Months Apr to Sep)
-  const trendData = [
-    { month: 'Apr', shares: 5, capital: 5 },
-    { month: 'May', shares: 8, capital: 8 },
-    { month: 'Jun', shares: 12, capital: 15 },
-    { month: 'Jul', shares: 15, capital: 22 },
-    { month: 'Aug', shares: 18, capital: 35 },
-    { month: 'Sep', shares: 22, capital: 45 }
-  ];
-
   return (
     <div className="share-issuance-container">
       {/* Top Navbar */}
-      <Header 
-        placeholder="Search companies, subsidiaries, trades, members, reports..." 
+      <Header
+        placeholder="Search companies, subsidiaries, trades, members, reports..."
         userSubtitle="Subsidiary Administration"
       />
 
@@ -289,19 +368,94 @@ const ShareIssuance = () => {
           </div>
 
           <div className="si-actions-area">
-            <button className="si-select-btn" type="button">
-              <span>{selectedSubsidiary}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </button>
+            <div className="si-select-btn">
+              <select
+                value={selectedSubsidiary}
+                onChange={(e) => setSelectedSubsidiary(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+            </div>
 
-            <button className="si-status-pill" type="button">
-              <span className="si-dot-green" />
-              <span>Active</span>
-              <ChevronDown size={13} color="#15803d" />
-            </button>
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="si-status-pill"
+                onClick={() => setShowStatusDropdown(prev => !prev)}
+                style={{
+                  backgroundColor: statusFilter === 'Inactive' ? '#fef2f2' : statusFilter === 'All Status' ? '#eff6ff' : '#f0fdf4',
+                  borderColor: statusFilter === 'Inactive' ? '#fecaca' : statusFilter === 'All Status' ? '#bfdbfe' : '#bbf7d0',
+                  color: statusFilter === 'Inactive' ? '#dc2626' : statusFilter === 'All Status' ? '#1d4ed8' : '#15803d',
+                  cursor: 'pointer'
+                }}
+              >
+                <span
+                  className="si-dot-green"
+                  style={{
+                    backgroundColor: statusFilter === 'Inactive' ? '#ef4444' : statusFilter === 'All Status' ? '#2563eb' : '#22c55e'
+                  }}
+                />
+                <span>{statusFilter}</span>
+                <ChevronDown size={12} />
+              </button>
 
-            <button 
-              className="btn-issue-new-shares" 
+              {showStatusDropdown && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '150px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '6px',
+                    zIndex: 50
+                  }}
+                >
+                  {[
+                    { label: 'All Status', color: '#2563eb' },
+                    { label: 'Active', color: '#22c55e' },
+                    { label: 'Inactive', color: '#ef4444' }
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt.label);
+                        setShowStatusDropdown(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 10px',
+                        border: 'none',
+                        borderRadius: '7px',
+                        backgroundColor: statusFilter === opt.label ? '#eff6ff' : 'transparent',
+                        color: statusFilter === opt.label ? '#2563eb' : '#334155',
+                        fontSize: '13px',
+                        fontWeight: statusFilter === opt.label ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: opt.color, flexShrink: 0 }} />
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              className="btn-issue-new-shares"
               type="button"
               onClick={() => {
                 setSelectedRowId(null);
@@ -318,7 +472,7 @@ const ShareIssuance = () => {
                 });
               }}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <FileText size={14} strokeWidth={2.5} />
               <span>Issue New Shares</span>
             </button>
           </div>
@@ -330,12 +484,14 @@ const ShareIssuance = () => {
           <div className="si-kpi-card card-blue">
             <div className="si-kpi-icon-box blue">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="#2563eb">
-                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 14h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z"/>
+                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 14h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z" />
               </svg>
             </div>
             <div className="si-kpi-info">
               <span className="si-kpi-title">Total Shares Issued</span>
-              <span className="si-kpi-value">50,00,000</span>
+              <span className="si-kpi-value">
+                {issuanceRequestsList.reduce((sum, r) => sum + (parseInt(String(r.shares).replace(/[^0-9]/g, ''), 10) || 0), 0).toLocaleString('en-IN')}
+              </span>
               <div className="si-kpi-trend green">
                 <ArrowUp size={11} strokeWidth={2.5} />
                 <span>+12%</span>
@@ -353,7 +509,9 @@ const ShareIssuance = () => {
             </div>
             <div className="si-kpi-info">
               <span className="si-kpi-title">Total Capital Raised</span>
-              <span className="si-kpi-value">₹ 50.0 Cr</span>
+              <span className="si-kpi-value">
+                ₹ {(issuanceRequestsList.reduce((sum, r) => sum + (parseFloat(String(r.amount || r.totalValue || 0).replace(/[^0-9.]/g, '')) || 0), 0) / 10000000).toFixed(1)} Cr
+              </span>
               <div className="si-kpi-trend green">
                 <ArrowUp size={11} strokeWidth={2.5} />
                 <span>+18%</span>
@@ -373,7 +531,7 @@ const ShareIssuance = () => {
             </div>
             <div className="si-kpi-info">
               <span className="si-kpi-title">Total Investors</span>
-              <span className="si-kpi-value">12</span>
+              <span className="si-kpi-value">{new Set(issuanceRequestsList.map(r => r.investor).filter(Boolean)).size}</span>
               <div className="si-kpi-trend green">
                 <ArrowUp size={11} strokeWidth={2.5} />
                 <span>+33%</span>
@@ -386,12 +544,12 @@ const ShareIssuance = () => {
           <div className="si-kpi-card card-purple">
             <div className="si-kpi-icon-box purple">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="#9333ea">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
               </svg>
             </div>
             <div className="si-kpi-info">
               <span className="si-kpi-title">Pending Issuances</span>
-              <span className="si-kpi-value">2</span>
+              <span className="si-kpi-value">{issuanceRequestsList.filter(r => r.status === 'Pending').length}</span>
               <div className="si-kpi-trend red">
                 <ArrowDown size={11} strokeWidth={2.5} />
                 <span>-50%</span>
@@ -415,30 +573,30 @@ const ShareIssuance = () => {
                     className={`si-tab-btn ${activeFilterTab === 'Requests' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('Requests')}
                   >
-                    Issuance Requests (6)
+                    Issuance Requests ({issuanceRequestsList.filter((r: any) => !(r.status || '').toLowerCase().includes('approved')).length})
                   </button>
                   <button
                     type="button"
                     className={`si-tab-btn ${activeFilterTab === 'Approved' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('Approved')}
                   >
-                    Approved Issuances (10)
+                    Approved Issuances ({issuanceRequestsList.filter((r: any) => (r.status || '').toLowerCase().includes('approved') || (r.status || '').toLowerCase().includes('issued')).length})
                   </button>
                   <button
                     type="button"
                     className={`si-tab-btn ${activeFilterTab === 'All' ? 'active' : ''}`}
                     onClick={() => setActiveFilterTab('All')}
                   >
-                    All Issuances (16)
+                    All Issuances ({issuanceRequestsList.length})
                   </button>
                 </div>
 
                 <div className="si-search-filter-wrap">
                   <div className="si-search-box">
                     <Search size={13} color="#94a3b8" />
-                    <input 
-                      type="text" 
-                      placeholder="Search by request ID, investor, share class..." 
+                    <input
+                      type="text"
+                      placeholder="Search by request ID, investor, share class..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -451,7 +609,6 @@ const ShareIssuance = () => {
                 <table className="si-table">
                   <thead>
                     <tr>
-                      <th style={{ width: '24px', textAlign: 'center' }}>#</th>
                       <th>Request ID</th>
                       <th>Share Class</th>
                       <th style={{ textAlign: 'right' }}>No. of Shares</th>
@@ -473,13 +630,12 @@ const ShareIssuance = () => {
                       </tr>
                     ) : (
                       filteredRequests.map((row: any) => (
-                        <tr 
+                        <tr
                           key={row.id}
                           className={`si-table-clickable-row ${selectedRowId === row.id && isFormOpen ? 'selected-row' : ''}`}
                           onClick={() => handleRowClick(row)}
                           title="Click to view and edit in Issue New Shares slide panel"
                         >
-                          <td style={{ color: '#64748b', textAlign: 'center' }}>{row.id}</td>
                           <td style={{ fontWeight: 600, color: '#1e40af' }}>{row.requestId}</td>
                           <td style={{ fontWeight: 500 }}>{row.shareClass}</td>
                           <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.noOfShares}</td>
@@ -488,12 +644,33 @@ const ShareIssuance = () => {
                           <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{row.totalAmount}</td>
                           <td>{row.investor}</td>
                           <td style={{ textAlign: 'center' }}>
-                            <span className={row.statusClass || 'badge-status-pending-approval'}>{row.status}</span>
+                            <span
+                              className={row.statusClass || `badge-status-${(row.status || 'Pending Approval').toLowerCase().trim().replace(/\s+/g, '-')}`}
+                              style={{
+                                display: 'inline-block',
+                                padding: '3px 10px',
+                                borderRadius: '999px',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                backgroundColor: (row.status || '').toLowerCase().includes('approved') || (row.status || '').toLowerCase().includes('issued')
+                                  ? '#dcfce7'
+                                  : (row.status || '').toLowerCase().includes('reject')
+                                    ? '#fee2e2'
+                                    : '#fef3c7',
+                                color: (row.status || '').toLowerCase().includes('approved') || (row.status || '').toLowerCase().includes('issued')
+                                  ? '#15803d'
+                                  : (row.status || '').toLowerCase().includes('reject')
+                                    ? '#b91c1c'
+                                    : '#b45309'
+                              }}
+                            >
+                              {row.status}
+                            </span>
                           </td>
                           <td style={{ color: '#475569' }}>{row.requestedOn}</td>
                           <td style={{ textAlign: 'center' }}>
-                            <button 
-                              style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '2px' }} 
+                            <button
+                              style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '2px' }}
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -536,8 +713,14 @@ const ShareIssuance = () => {
                     <h3>Issuance Trend</h3>
                   </div>
                   <div className="si-dropdown-pill">
-                    <span>Last 6 Months</span>
-                    <ChevronDown size={11} />
+                    <select
+                      defaultValue="Last 6 Months"
+                      style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+                    >
+                      <option value="Last 6 Months">Last 6 Months</option>
+                      <option value="Last 1 Year">Last 1 Year</option>
+                      <option value="All Time">All Time</option>
+                    </select>
                   </div>
                 </div>
 
@@ -649,7 +832,7 @@ const ShareIssuance = () => {
                   </div>
                 </div>
 
-                <IssuanceDonut isFormOpen={isFormOpen} />
+                <IssuanceDonut data={shareClassPieData} isFormOpen={isFormOpen} />
               </div>
             </div>
           </div>
@@ -659,9 +842,9 @@ const ShareIssuance = () => {
             <div className="si-form-right" key={selectedRowId ?? 'new'}>
               <div className="si-form-header">
                 <h3>Issue New Shares</h3>
-                <button 
-                  className="si-btn-minimize" 
-                  type="button" 
+                <button
+                  className="si-btn-minimize"
+                  type="button"
                   title="Close panel"
                   onClick={() => setIsFormOpen(false)}
                 >
@@ -669,149 +852,149 @@ const ShareIssuance = () => {
                 </button>
               </div>
 
-            {/* Field 1: Share Class */}
-            <div className="si-form-group">
-              <label className="si-label">Share Class <span className="req">*</span></label>
-              <select 
-                className="si-select"
-                value={formData.shareClass}
-                onChange={(e) => setFormData({ ...formData, shareClass: e.target.value })}
-              >
-                <option value="">Select Share Class</option>
-                <option value="Equity Shares (ES)">Equity Shares (ES)</option>
-                <option value="Preference Shares (PS)">Preference Shares (PS)</option>
-                <option value="ESOP (ESOP)">ESOP (ESOP)</option>
-                <option value="Series A Preference (A1)">Series A Preference (A1)</option>
-              </select>
-            </div>
-
-            {/* Field 2: Number of Shares */}
-            <div className="si-form-group">
-              <label className="si-label">Number of Shares <span className="req">*</span></label>
-              <input 
-                type="number"
-                className="si-input"
-                placeholder="Enter number of shares"
-                value={formData.numberOfShares}
-                onChange={(e) => setFormData({ ...formData, numberOfShares: e.target.value })}
-              />
-            </div>
-
-            {/* Field 3 & 4: Face Value & Issue Price */}
-            <div className="si-form-row-2">
+              {/* Field 1: Share Class */}
               <div className="si-form-group">
-                <label className="si-label">Face Value (₹) <span className="req">*</span></label>
-                <input 
+                <label className="si-label">Share Class <span className="req">*</span></label>
+                <select
+                  className="si-select"
+                  value={formData.shareClass}
+                  onChange={(e) => setFormData({ ...formData, shareClass: e.target.value })}
+                >
+                  <option value="">Select Share Class</option>
+                  <option value="Equity Shares (ES)">Equity Shares (ES)</option>
+                  <option value="Preference Shares (PS)">Preference Shares (PS)</option>
+                  <option value="ESOP (ESOP)">ESOP (ESOP)</option>
+                  <option value="Series A Preference (A1)">Series A Preference (A1)</option>
+                </select>
+              </div>
+
+              {/* Field 2: Number of Shares */}
+              <div className="si-form-group">
+                <label className="si-label">Number of Shares <span className="req">*</span></label>
+                <input
                   type="number"
                   className="si-input"
-                  placeholder="Enter face value"
-                  value={formData.faceValue}
-                  onChange={(e) => setFormData({ ...formData, faceValue: e.target.value })}
+                  placeholder="Enter number of shares"
+                  value={formData.numberOfShares}
+                  onChange={(e) => setFormData({ ...formData, numberOfShares: e.target.value })}
                 />
               </div>
 
-              <div className="si-form-group">
-                <label className="si-label">Issue Price (₹) <span className="req">*</span></label>
-                <input 
-                  type="number"
-                  className="si-input"
-                  placeholder="Enter issue price"
-                  value={formData.issuePrice}
-                  onChange={(e) => setFormData({ ...formData, issuePrice: e.target.value })}
-                />
-              </div>
-            </div>
-
-            {/* Field 5: Total Amount (Readonly) */}
-            <div className="si-form-group">
-              <label className="si-label">Total Amount (₹)</label>
-              <input 
-                type="text"
-                className="si-input readonly"
-                readOnly
-                value={totalAmount === '0.00' ? '0.00' : totalAmount}
-              />
-            </div>
-
-            {/* Field 6: Investor */}
-            <div className="si-form-group">
-              <label className="si-label">Investor <span className="req">*</span></label>
-              <select 
-                className="si-select"
-                value={formData.investor}
-                onChange={(e) => setFormData({ ...formData, investor: e.target.value })}
-              >
-                <option value="">Select Investor</option>
-                <option value="Green Future Fund">Green Future Fund</option>
-                <option value="Sunrise Ventures">Sunrise Ventures</option>
-                <option value="Atirath Holdings">Atirath Holdings</option>
-                <option value="Global Energy Partners">Global Energy Partners</option>
-                <option value="Nexus Capital">Nexus Capital</option>
-                <option value="Strategic Investors">Strategic Investors</option>
-              </select>
-            </div>
-
-            {/* Field 7 & 8: Issue Date & Allotment Type */}
-            <div className="si-form-row-2">
-              <div className="si-form-group">
-                <label className="si-label">Issue Date <span className="req">*</span></label>
-                <div className="si-input-date-wrap">
-                  <input 
-                    type="date"
+              {/* Field 3 & 4: Face Value & Issue Price */}
+              <div className="si-form-row-2">
+                <div className="si-form-group">
+                  <label className="si-label">Face Value (₹) <span className="req">*</span></label>
+                  <input
+                    type="number"
                     className="si-input"
-                    value={formData.issueDate}
-                    onChange={(e) => setFormData({ ...formData, issueDate: e.target.value })}
+                    placeholder="Enter face value"
+                    value={formData.faceValue}
+                    onChange={(e) => setFormData({ ...formData, faceValue: e.target.value })}
+                  />
+                </div>
+
+                <div className="si-form-group">
+                  <label className="si-label">Issue Price (₹) <span className="req">*</span></label>
+                  <input
+                    type="number"
+                    className="si-input"
+                    placeholder="Enter issue price"
+                    value={formData.issuePrice}
+                    onChange={(e) => setFormData({ ...formData, issuePrice: e.target.value })}
                   />
                 </div>
               </div>
 
+              {/* Field 5: Total Amount (Readonly) */}
               <div className="si-form-group">
-                <label className="si-label">Allotment Type</label>
-                <select 
+                <label className="si-label">Total Amount (₹)</label>
+                <input
+                  type="text"
+                  className="si-input readonly"
+                  readOnly
+                  value={totalAmount === '0.00' ? '0.00' : totalAmount}
+                />
+              </div>
+
+              {/* Field 6: Investor */}
+              <div className="si-form-group">
+                <label className="si-label">Investor <span className="req">*</span></label>
+                <select
                   className="si-select"
-                  value={formData.allotmentType}
-                  onChange={(e) => setFormData({ ...formData, allotmentType: e.target.value })}
+                  value={formData.investor}
+                  onChange={(e) => setFormData({ ...formData, investor: e.target.value })}
                 >
-                  <option value="">Select Type</option>
-                  <option value="Direct Allotment">Direct Allotment</option>
-                  <option value="Rights Issue">Rights Issue</option>
-                  <option value="Private Placement">Private Placement</option>
-                  <option value="Preferential Allotment">Preferential Allotment</option>
+                  <option value="">Select Investor</option>
+                  <option value="Green Future Fund">Green Future Fund</option>
+                  <option value="Sunrise Ventures">Sunrise Ventures</option>
+                  <option value="Atirath Holdings">Atirath Holdings</option>
+                  <option value="Global Energy Partners">Global Energy Partners</option>
+                  <option value="Nexus Capital">Nexus Capital</option>
+                  <option value="Strategic Investors">Strategic Investors</option>
                 </select>
               </div>
-            </div>
 
-            {/* Field 9: Remarks */}
-            <div className="si-form-group si-remarks-group">
-              <label className="si-label">Remarks</label>
-              <div className="si-textarea-wrap">
-                <textarea 
-                  className="si-textarea"
-                  placeholder="Enter remarks (optional)"
-                  maxLength={500}
-                  value={formData.remarks}
-                  onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
-                />
-                <div className="si-char-counter">{formData.remarks.length}/500</div>
+              {/* Field 7 & 8: Issue Date & Allotment Type */}
+              <div className="si-form-row-2">
+                <div className="si-form-group">
+                  <label className="si-label">Issue Date <span className="req">*</span></label>
+                  <div className="si-input-date-wrap">
+                    <input
+                      type="date"
+                      className="si-input"
+                      value={formData.issueDate}
+                      onChange={(e) => setFormData({ ...formData, issueDate: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="si-form-group">
+                  <label className="si-label">Allotment Type</label>
+                  <select
+                    className="si-select"
+                    value={formData.allotmentType}
+                    onChange={(e) => setFormData({ ...formData, allotmentType: e.target.value })}
+                  >
+                    <option value="">Select Type</option>
+                    <option value="Direct Allotment">Direct Allotment</option>
+                    <option value="Rights Issue">Rights Issue</option>
+                    <option value="Private Placement">Private Placement</option>
+                    <option value="Preferential Allotment">Preferential Allotment</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Field 9: Remarks */}
+              <div className="si-form-group si-remarks-group">
+                <label className="si-label">Remarks</label>
+                <div className="si-textarea-wrap">
+                  <textarea
+                    className="si-textarea"
+                    placeholder="Enter remarks (optional)"
+                    maxLength={500}
+                    value={formData.remarks}
+                    onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
+                  />
+                  <div className="si-char-counter">{formData.remarks.length}/500</div>
+                </div>
+              </div>
+
+              {/* Buttons */}
+              <div className="si-form-actions">
+                <button
+                  className="si-btn-cancel"
+                  type="button"
+                  onClick={() => setIsFormOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button className="si-btn-submit" type="button">
+                  Submit Request
+                </button>
               </div>
             </div>
-
-            {/* Buttons */}
-            <div className="si-form-actions">
-              <button 
-                className="si-btn-cancel" 
-                type="button"
-                onClick={() => setIsFormOpen(false)}
-              >
-                Cancel
-              </button>
-              <button className="si-btn-submit" type="button">
-                Submit Request
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
         {/* Full-Width Bottom Row: Recent Approvals & Activity Log (50% each) */}
         <div className="si-bottom-full-row">
@@ -859,7 +1042,6 @@ const ShareIssuance = () => {
                 <span style={{ color: '#2563eb', display: 'flex' }}><BookOpen size={13} /></span>
                 <h3>Activity Log</h3>
               </div>
-              <button className="si-link-view-all" type="button">View All</button>
             </div>
 
             <div className="si-card-table-wrap">

@@ -10,7 +10,7 @@ import {
   PieChart, Pie, Cell, LabelList, CartesianGrid
 } from 'recharts';
 import Header from '../../components/Header';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/Compliancestyle/transcationmonitoring.css';
 
 interface TransactionItem {
@@ -36,33 +36,28 @@ interface TransactionItem {
 }
 
 
-// Bar Chart Data: Monthly Transaction Volume Trend
-const volumeTrendData = [
-  { month: 'Apr', total: 120, flagged: 12 },
-  { month: 'May', total: 150, flagged: 18 },
-  { month: 'Jun', total: 180, flagged: 25 },
-  { month: 'Jul', total: 165, flagged: 22 },
-  { month: 'Aug', total: 140, flagged: 16 },
-  { month: 'Sep', total: 170, flagged: 20 },
-];
-
-// Donut Chart Data: Transaction Types Breakdown
-const transactionTypeData = [
-  { name: 'Share Transfer', value: 499, percent: '40.0%', color: '#3b82f6' },
-  { name: 'Share Issuance', value: 250, percent: '20.0%', color: '#10b981' },
-  { name: 'Share Buyback', value: 187, percent: '15.0%', color: '#f59e0b' },
-  { name: 'Pledge / Encumbrance', value: 125, percent: '10.0%', color: '#f97316' },
-  { name: 'Corporate Action', value: 100, percent: '8.0%', color: '#34d399' },
-  { name: 'Others', value: 87, percent: '7.0%', color: '#a855f7' }
-];
+const TX_TYPE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#f97316', '#34d399', '#a855f7', '#64748b'];
 
 const TransactionMonitoring: React.FC = () => {
   const navigate = useNavigate();
 
   // Control states
-  const [selectedEntity] = useState('Atirath Holdings');
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+  const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [screeningRunning, setScreeningRunning] = useState(false);
+  const [screeningMessage, setScreeningMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('All Transactions');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [entityFilter, setEntityFilter] = useState('All Entities');
   const [typeFilter, setTypeFilter] = useState('All Transaction Types');
@@ -129,6 +124,7 @@ const TransactionMonitoring: React.FC = () => {
       if (!matchId && !matchInvestor && !matchEntity && !matchType) return false;
     }
 
+    if (selectedEntity !== 'All Subsidiaries' && item.entity !== selectedEntity) return false;
     if (entityFilter !== 'All Entities' && item.entity !== entityFilter) return false;
     if (typeFilter !== 'All Transaction Types' && item.type !== typeFilter) return false;
     if (riskFilter !== 'All Risk Levels' && item.riskLevel !== riskFilter) return false;
@@ -136,6 +132,36 @@ const TransactionMonitoring: React.FC = () => {
 
     return true;
   });
+
+  const volumeTrendData = React.useMemo(() => {
+    if (transactionList.length === 0) return [];
+    const byMonth: Record<string, { month: string; total: number; flagged: number }> = {};
+    transactionList.forEach((t) => {
+      const parsed = t.dateTime ? new Date(t.dateTime) : null;
+      const month = parsed && !isNaN(parsed.getTime())
+        ? parsed.toLocaleString('en-US', { month: 'short' })
+        : 'Current';
+      if (!byMonth[month]) byMonth[month] = { month, total: 0, flagged: 0 };
+      byMonth[month].total += 1;
+      if (t.status === 'Flagged') byMonth[month].flagged += 1;
+    });
+    return Object.values(byMonth);
+  }, [transactionList]);
+
+  const transactionTypeData = React.useMemo(() => {
+    if (transactionList.length === 0) return [];
+    const counts: Record<string, number> = {};
+    transactionList.forEach((t) => {
+      const key = t.type || 'Others';
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value], idx) => ({
+      name,
+      value,
+      percent: `${((value / transactionList.length) * 100).toFixed(1)}%`,
+      color: TX_TYPE_COLORS[idx % TX_TYPE_COLORS.length]
+    }));
+  }, [transactionList]);
 
   const selectedTxn = transactionList.find(t => t.id === selectedTxnId) || transactionList[0];
 
@@ -164,22 +190,73 @@ const TransactionMonitoring: React.FC = () => {
 
           <div className="tm-header-controls">
             <div className="tm-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={13} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => setSelectedEntity(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="tm-date-btn">
-              <Calendar size={13} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </div>
-
-            <button className="tm-screen-btn">
-              <Plus size={15} color="#ffffff" strokeWidth={2.5} />
-              <span>Run Screening</span>
+            <button
+              className="tm-screen-btn"
+              disabled={screeningRunning}
+              onClick={() => {
+                setScreeningRunning(true);
+                setScreeningMessage(null);
+                adminComplianceApi.getTransactionMonitoring(activeTab, searchQuery, typeFilter, riskFilter, statusFilter)
+                  .then((data: any) => {
+                    const list = data?.transactions || [];
+                    const flagged = list.filter((t: any) => t.status === 'Flagged').length;
+                    if (list.length === 0) {
+                      setScreeningMessage('Screening complete: No transactions found to scan.');
+                    } else {
+                      setScreeningMessage(`Screening complete: ${list.length} transactions scanned (${flagged} flagged).`);
+                    }
+                  })
+                  .catch(() => setScreeningMessage('Screening failed: Unable to reach API.'))
+                  .finally(() => setScreeningRunning(false));
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span>{screeningRunning ? 'Screening...' : 'Run Screening'}</span>
             </button>
           </div>
         </div>
+
+        {screeningMessage && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '10px 14px',
+              marginBottom: '12px',
+              borderRadius: '8px',
+              backgroundColor: '#eff6ff',
+              border: '1px solid #bfdbfe',
+              color: '#1e40af',
+              fontSize: '13px',
+              fontWeight: 500
+            }}
+          >
+            <span>{screeningMessage}</span>
+            <button
+              type="button"
+              onClick={() => setScreeningMessage(null)}
+              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#1e40af', fontWeight: 700 }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* 4 KPI Summary Cards */}
         <div className="tm-kpi-grid">
@@ -192,7 +269,7 @@ const TransactionMonitoring: React.FC = () => {
               <span className="tm-kpi-label">Total Transactions</span>
               <div className="tm-kpi-value">{transactionList.length}</div>
               <div className="tm-kpi-trend positive-green">
-                <span>↑ +18%</span>
+                <span>↑ +0%</span>
                 <span className="tm-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -207,7 +284,7 @@ const TransactionMonitoring: React.FC = () => {
               <span className="tm-kpi-label">Flagged Transactions</span>
               <div className="tm-kpi-value">{transactionList.filter(t => t.status === 'Flagged').length}</div>
               <div className="tm-kpi-trend negative-red">
-                <span>↓ +45%</span>
+                <span>↓ +0%</span>
                 <span className="tm-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -222,7 +299,7 @@ const TransactionMonitoring: React.FC = () => {
               <span className="tm-kpi-label">Under Review</span>
               <div className="tm-kpi-value">{transactionList.filter(t => t.status === 'Under Review' || t.riskLevel === 'High').length}</div>
               <div className="tm-kpi-trend negative-red">
-                <span>↑ +28%</span>
+                <span>↑ +0%</span>
                 <span className="tm-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -237,7 +314,7 @@ const TransactionMonitoring: React.FC = () => {
               <span className="tm-kpi-label">Cleared Transactions</span>
               <div className="tm-kpi-value">{transactionList.filter(t => t.status === 'Cleared').length}</div>
               <div className="tm-kpi-trend positive-green">
-                <span>↑ +16%</span>
+                <span>↑ +0%</span>
                 <span className="tm-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -247,7 +324,7 @@ const TransactionMonitoring: React.FC = () => {
         {/* Box 1: Category Tabs (Separate Box - 100% Full Width) */}
         <div className="tm-tabs-box">
           <div className="tm-category-tabs">
-            <button 
+            <button
               className={`tm-tab-btn ${activeTab === 'All Transactions' ? 'active' : ''}`}
               onClick={() => setActiveTab('All Transactions')}
             >
@@ -255,7 +332,7 @@ const TransactionMonitoring: React.FC = () => {
               <span>All Transactions ({transactionList.length})</span>
             </button>
 
-            <button 
+            <button
               className={`tm-tab-btn ${activeTab === 'Flagged' ? 'active' : ''}`}
               onClick={() => setActiveTab('Flagged')}
             >
@@ -263,7 +340,7 @@ const TransactionMonitoring: React.FC = () => {
               <span>Flagged ({transactionList.filter(t => t.status === 'Flagged').length})</span>
             </button>
 
-            <button 
+            <button
               className={`tm-tab-btn ${activeTab === 'Under Review' ? 'active' : ''}`}
               onClick={() => setActiveTab('Under Review')}
             >
@@ -271,7 +348,7 @@ const TransactionMonitoring: React.FC = () => {
               <span>Under Review ({transactionList.filter(t => t.status === 'Under Review').length})</span>
             </button>
 
-            <button 
+            <button
               className={`tm-tab-btn ${activeTab === 'Cleared' ? 'active' : ''}`}
               onClick={() => setActiveTab('Cleared')}
             >
@@ -279,7 +356,7 @@ const TransactionMonitoring: React.FC = () => {
               <span>Cleared ({transactionList.filter(t => t.status === 'Cleared').length})</span>
             </button>
 
-            <button 
+            <button
               className={`tm-tab-btn ${activeTab === 'High Risk' ? 'active' : ''}`}
               onClick={() => setActiveTab('High Risk')}
             >
@@ -287,7 +364,7 @@ const TransactionMonitoring: React.FC = () => {
               <span>High Risk ({transactionList.filter(t => t.riskLevel === 'High').length})</span>
             </button>
 
-            <button 
+            <button
               className={`tm-tab-btn ${activeTab === 'Search & Screening' ? 'active' : ''}`}
               onClick={() => setActiveTab('Search & Screening')}
             >
@@ -310,34 +387,29 @@ const TransactionMonitoring: React.FC = () => {
           </div>
 
           <div className="tm-filter-controls-group">
-            <select 
+            <select
               className="tm-filter-select"
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
             >
               <option value="All Entities">All Entities</option>
-              <option value="Atirath Traders">Atirath Traders</option>
-              <option value="Farm Vantara">Farm Vantara</option>
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Technologies">Atirath Technologies</option>
-              <option value="Sunrise Ventures">Sunrise Ventures</option>
-              <option value="Others">Others</option>
+              {entityOptions.map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
             </select>
 
-            <select 
+            <select
               className="tm-filter-select"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
             >
               <option value="All Transaction Types">All Transaction Types</option>
-              <option value="Share Transfer">Share Transfer</option>
-              <option value="Share Issuance">Share Issuance</option>
-              <option value="Pledge Creation">Pledge Creation</option>
-              <option value="Share Buyback">Share Buyback</option>
-              <option value="Corporate Action">Corporate Action</option>
+              {Array.from(new Set(transactionList.map((t: any) => t.transactionType || t.type).filter(Boolean))).map((t: any) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
             </select>
 
-            <select 
+            <select
               className="tm-filter-select"
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
@@ -348,7 +420,7 @@ const TransactionMonitoring: React.FC = () => {
               <option value="Low">Low</option>
             </select>
 
-            <select 
+            <select
               className="tm-filter-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -358,26 +430,6 @@ const TransactionMonitoring: React.FC = () => {
               <option value="Under Review">Under Review</option>
               <option value="Cleared">Cleared</option>
             </select>
-
-            <div className="tm-filter-date-wrapper">
-              <button 
-                className={`tm-filter-btn ${showDatePicker ? 'active' : ''}`}
-                onClick={() => setShowDatePicker(prev => !prev)}
-                title="Select Date Range"
-              >
-                <Calendar size={13} color="#64748b" />
-                <span>Date Range</span>
-              </button>
-
-              {showDatePicker && (
-                <div className="tm-date-popup">
-                  <div className="tm-date-preset" onClick={() => setShowDatePicker(false)}>Last 7 Days</div>
-                  <div className="tm-date-preset" onClick={() => setShowDatePicker(false)}>Last 30 Days</div>
-                  <div className="tm-date-preset" onClick={() => setShowDatePicker(false)}>This Month</div>
-                  <div className="tm-date-preset" onClick={() => setShowDatePicker(false)}>Default (Apr - Sep 2026)</div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -390,7 +442,6 @@ const TransactionMonitoring: React.FC = () => {
                 <table className="tm-table">
                   <thead>
                     <tr>
-                      <th>#</th>
                       <th>Transaction ID</th>
                       <th>Date & Time</th>
                       <th>Entity</th>
@@ -411,88 +462,101 @@ const TransactionMonitoring: React.FC = () => {
                       </tr>
                     ) : (
                       filteredData.map((row) => {
-                      const isSelected = row.id === selectedTxnId;
+                        const isSelected = row.id === selectedTxnId;
 
-                      let riskClass = 'risk-low';
-                      if (row.riskLevel === 'High') riskClass = 'risk-high';
-                      else if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
+                        let riskClass = 'risk-low';
+                        if (row.riskLevel === 'High') riskClass = 'risk-high';
+                        else if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
 
-                      let statusClass = 'status-cleared';
-                      if (row.status === 'Flagged') statusClass = 'status-flagged';
-                      else if (row.status === 'Under Review') statusClass = 'status-review';
+                        let statusClass = 'status-cleared';
+                        if (row.status === 'Flagged') statusClass = 'status-flagged';
+                        else if (row.status === 'Under Review') statusClass = 'status-review';
 
-                      return (
-                        <tr 
-                          key={row.id}
-                          className={`tm-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedTxnId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td>{row.id}</td>
-                          <td 
-                            className="tm-id-cell clickable"
-                            title="Click Transaction ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`tm-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedTxnId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.txnId}
-                          </td>
-                          <td>{row.dateTime}</td>
-                          <td>{row.entity}</td>
-                          <td>{row.type}</td>
-                          <td className="tm-name-cell">{row.investor}</td>
-                          <td style={{ fontWeight: 600 }}>{row.amount}</td>
-                          <td>
-                            <span className={`tm-badge ${riskClass}`}>{row.riskLevel}</span>
-                          </td>
-                          <td>
-                            <span className={`tm-badge ${statusClass}`}>{row.status}</span>
-                          </td>
-                          <td>
-                            <button 
-                              className="tm-action-eye-btn" 
-                              title="View Details"
+                            <td
+                              className="tm-id-cell clickable"
+                              title="Click Transaction ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedTxnId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.txnId}
+                            </td>
+                            <td>{row.dateTime}</td>
+                            <td>{row.entity}</td>
+                            <td>{row.type}</td>
+                            <td className="tm-name-cell">{row.investor}</td>
+                            <td style={{ fontWeight: 600 }}>{row.amount}</td>
+                            <td>
+                              <span className={`tm-badge ${riskClass}`}>{row.riskLevel}</span>
+                            </td>
+                            <td>
+                              <span className={`tm-badge ${statusClass}`}>{row.status}</span>
+                            </td>
+                            <td>
+                              <button
+                                className="tm-action-eye-btn"
+                                title="View Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedTxnId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="tm-pagination-footer">
-                <span className="tm-pagination-info">Showing {filteredData.length > 0 ? 1 : 0} to {Math.min(filteredData.length, 10)} of {transactionList.length} transactions</span>
+                <span className="tm-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize + 1} to {Math.min(Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize, filteredData.length)} of {filteredData.length} transactions
+                </span>
                 <div className="tm-pagination-controls">
                   <div className="tm-page-numbers">
-                    <button className="tm-page-btn">&lt;</button>
-                    <button className="tm-page-btn active">1</button>
-                    <button className="tm-page-btn">2</button>
-                    <button className="tm-page-btn">3</button>
-                    <button className="tm-page-btn">4</button>
-                    <button className="tm-page-btn">5</button>
-                    <span>...</span>
-                    <button className="tm-page-btn">125</button>
-                    <button className="tm-page-btn">&gt;</button>
+                    <button
+                      className={`tm-page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: Math.max(1, Math.ceil(filteredData.length / pageSize)) }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`tm-page-btn ${Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`tm-page-btn ${currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize)) ? 'disabled' : ''}`}
+                      disabled={currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize))}
+                      onClick={() => setCurrentPage(p => Math.min(Math.max(1, Math.ceil(filteredData.length / pageSize)), p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="tm-page-size-select" defaultValue="10 / page">
-                    <option value="10 / page">10 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="tm-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
@@ -512,39 +576,39 @@ const TransactionMonitoring: React.FC = () => {
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={volumeTrendData} margin={{ top: 22, right: 15, left: -10, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis 
-                        dataKey="month" 
-                        tick={{ fontSize: 11, fill: '#1e40af', fontWeight: 600 }} 
-                        axisLine={{ stroke: '#cbd5e1' }} 
-                        tickLine={false} 
-                      />
-                      <YAxis 
-                        domain={[0, 200]} 
-                        ticks={[0, 50, 100, 150, 200]} 
-                        tick={{ fontSize: 10, fill: '#1e40af', fontWeight: 600 }} 
-                        axisLine={false} 
+                      <XAxis
+                        dataKey="month"
+                        tick={{ fontSize: 11, fill: '#1e40af', fontWeight: 600 }}
+                        axisLine={{ stroke: '#cbd5e1' }}
                         tickLine={false}
-                        label={{ 
-                          value: 'Transactions', 
-                          angle: -90, 
-                          position: 'insideLeft', 
-                          offset: 0, 
-                          style: { fontSize: 11, fill: '#1e40af', fontWeight: 700, textAnchor: 'middle' } 
-                        }} 
                       />
-                      <Tooltip 
+                      <YAxis
+                        domain={[0, 200]}
+                        ticks={[0, 50, 100, 150, 200]}
+                        tick={{ fontSize: 10, fill: '#1e40af', fontWeight: 600 }}
+                        axisLine={false}
+                        tickLine={false}
+                        label={{
+                          value: 'Transactions',
+                          angle: -90,
+                          position: 'insideLeft',
+                          offset: 0,
+                          style: { fontSize: 11, fill: '#1e40af', fontWeight: 700, textAnchor: 'middle' }
+                        }}
+                      />
+                      <Tooltip
                         contentStyle={{ fontSize: 11, borderRadius: 6, borderColor: '#e2e8f0' }}
                         formatter={(value: any, name: any) => [value, name === 'total' ? 'Total Transactions' : 'Flagged Transactions']}
                       />
                       <Bar dataKey="total" fill="#2563eb" radius={[3, 3, 0, 0]} barSize={34}>
                         <LabelList dataKey="total" position="top" fill="#1e40af" fontSize={11} fontWeight={700} offset={4} />
                       </Bar>
-                      <Line 
-                        type="linear" 
-                        dataKey="flagged" 
-                        stroke="#f59e0b" 
-                        strokeWidth={2.5} 
-                        dot={{ r: 4.5, fill: '#f59e0b', stroke: '#f59e0b' }} 
+                      <Line
+                        type="linear"
+                        dataKey="flagged"
+                        stroke="#f59e0b"
+                        strokeWidth={2.5}
+                        dot={{ r: 4.5, fill: '#f59e0b', stroke: '#f59e0b' }}
                         activeDot={{ r: 6 }}
                       >
                         <LabelList dataKey="flagged" position="top" fill="#f59e0b" fontSize={10.5} fontWeight={700} offset={6} />
@@ -573,50 +637,49 @@ const TransactionMonitoring: React.FC = () => {
                   <span>Transaction Types</span>
                 </div>
                 <div className="tm-donut-container">
-                  <div style={{ width: 155, height: 155, position: 'relative' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={transactionTypeData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={46}
-                          outerRadius={72}
-                          paddingAngle={2}
-                        >
-                          {transactionTypeData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      textAlign: 'center'
-                    }}>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#1e40af' }}>1,248</div>
-                      <div style={{ fontSize: 9.5, color: '#1e40af', whiteSpace: 'nowrap', fontWeight: 600 }}>Total Transactions</div>
+                  {transactionTypeData.length === 0 ? (
+                    <div style={{ width: '100%', textAlign: 'center', padding: '40px 0', color: '#64748b', fontSize: 13 }}>
+                      No transaction data available
                     </div>
-                  </div>
-
-                  <div className="tm-donut-legend">
-                    {transactionTypeData.map((item, idx) => (
-                      <div className="tm-donut-legend-row" key={idx}>
-                        <div className="tm-donut-legend-label">
-                          <span className="tm-legend-dot" style={{ backgroundColor: item.color }}></span>
-                          <span style={{ color: '#1e40af', fontSize: '11.5px', fontWeight: 500 }}>{item.name}</span>
-                        </div>
-                        <span className="tm-donut-legend-val" style={{ color: '#1e40af', fontSize: '11.5px', fontWeight: 700 }}>
-                          {item.percent} ({item.value})
-                        </span>
+                  ) : (
+                    <>
+                      <div style={{ width: 155, height: 155, position: 'relative' }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={transactionTypeData}
+                              dataKey="value"
+                              nameKey="name"
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={0}
+                              outerRadius={72}
+                              paddingAngle={1}
+                            >
+                              {transactionTypeData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <Tooltip contentStyle={{ fontSize: 11, borderRadius: 6, borderColor: '#e2e8f0' }} />
+                          </PieChart>
+                        </ResponsiveContainer>
                       </div>
-                    ))}
-                  </div>
+
+                      <div className="tm-donut-legend">
+                        {transactionTypeData.map((item, idx) => (
+                          <div className="tm-donut-legend-row" key={idx}>
+                            <div className="tm-donut-legend-label">
+                              <span className="tm-legend-dot" style={{ backgroundColor: item.color }}></span>
+                              <span style={{ color: '#1e40af', fontSize: '11.5px', fontWeight: 500 }}>{item.name}</span>
+                            </div>
+                            <span className="tm-donut-legend-val" style={{ color: '#1e40af', fontSize: '11.5px', fontWeight: 700 }}>
+                              {item.percent} ({item.value})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -628,8 +691,8 @@ const TransactionMonitoring: React.FC = () => {
               {/* Header */}
               <div className="tm-details-header">
                 <h2>Transaction Details</h2>
-                <button 
-                  className="tm-close-btn" 
+                <button
+                  className="tm-close-btn"
                   onClick={() => setShowRightPanel(false)}
                   title="Close"
                 >
@@ -649,10 +712,9 @@ const TransactionMonitoring: React.FC = () => {
                       <div className="tm-banner-type">{selectedTxn.type}</div>
                       <div className="tm-banner-date">{selectedTxn.dateTime}</div>
                     </div>
-                    <span className={`tm-badge ${
-                      selectedTxn.status === 'Flagged' ? 'status-flagged' :
-                      selectedTxn.status === 'Under Review' ? 'status-review' : 'status-cleared'
-                    }`}>
+                    <span className={`tm-badge ${selectedTxn.status === 'Flagged' ? 'status-flagged' :
+                        selectedTxn.status === 'Under Review' ? 'status-review' : 'status-cleared'
+                      }`}>
                       {selectedTxn.status}
                     </span>
                   </div>
@@ -724,19 +786,17 @@ const TransactionMonitoring: React.FC = () => {
                       <div className="tm-info-row">
                         <span className="tm-info-label">Status</span>
                         <span className="tm-info-val">
-                          <span className={`tm-badge ${
-                            selectedTxn.status === 'Flagged' ? 'status-flagged' :
-                            selectedTxn.status === 'Under Review' ? 'status-review' : 'status-cleared'
-                          }`}>{selectedTxn.status}</span>
+                          <span className={`tm-badge ${selectedTxn.status === 'Flagged' ? 'status-flagged' :
+                              selectedTxn.status === 'Under Review' ? 'status-review' : 'status-cleared'
+                            }`}>{selectedTxn.status}</span>
                         </span>
                       </div>
                       <div className="tm-info-row">
                         <span className="tm-info-label">Risk Level</span>
                         <span className="tm-info-val">
-                          <span className={`tm-badge ${
-                            selectedTxn.riskLevel === 'High' ? 'risk-high' :
-                            selectedTxn.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
-                          }`}>{selectedTxn.riskLevel}</span>
+                          <span className={`tm-badge ${selectedTxn.riskLevel === 'High' ? 'risk-high' :
+                              selectedTxn.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
+                            }`}>{selectedTxn.riskLevel}</span>
                         </span>
                       </div>
                     </div>
@@ -811,7 +871,7 @@ const TransactionMonitoring: React.FC = () => {
                   <Search size={12} />
                   <span>Investigate</span>
                 </button>
-                <button 
+                <button
                   className="tm-btn-note"
                   onClick={() => navigate('/suspicious-transactions')}
                 >

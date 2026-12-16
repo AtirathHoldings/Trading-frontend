@@ -213,7 +213,7 @@
   border-radius: 7px;
   padding: 8px 12px;
   flex: 1;
-  min-width: 220px;
+  min-width: 160px;
   max-width: 340px;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -276,16 +276,16 @@
 .th-btn-reset {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 1px solid #DBEAFE;
   border-radius: 7px;
   background: #EFF6FF;
   color: #1A56DB;
-  font-size: 12px;
-  font-weight: 600;
   cursor: pointer;
-  margin-left: auto;
   transition: background-color 0.15s ease;
 }
 

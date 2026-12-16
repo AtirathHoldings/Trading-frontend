@@ -10,6 +10,7 @@ import {
   FileText,
   BarChart2,
   TrendingUp,
+  TrendingDown,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
@@ -25,57 +26,36 @@ import { adminOperationsApi } from '../adminApi';
 import '../../adminstyle/operationstyle/Reconsiliation.css';
 
 interface ReconciliationRecord {
-  id: number | string;
+  id: number;
   recordId: string;
-  recordType: 'Trade' | 'Settlement' | 'Transfer' | 'Payment' | '';
+  recordType: 'Trade' | 'Settlement' | 'Transfer' | 'Payment';
   referenceId: string;
   company: string;
   expectedAmount: string;
   actualAmount: string;
   variance: number;
-  status: 'Matched' | 'Unmatched' | 'Under Review' | 'Exceptions' | '';
+  status: 'Matched' | 'Unmatched' | 'Under Review' | 'Exceptions';
   reconciledOn: string;
+  reconciledBy?: string;
   reason?: string;
-  dataSources: string;
-  startedOn: string;
-  reconciledBy: string;
 }
 
-// ---------- helpers ----------
-const toNum = (v: any): number => {
-  if (typeof v === 'number') return v;
-  const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, ''));
-  return isNaN(n) ? 0 : n;
-};
-
-const niceMax = (v: number): number => {
-  if (v <= 0) return 4;
-  const step = Math.pow(10, Math.floor(Math.log10(v)));
-  return Math.ceil(v / step) * step;
-};
-
-const smoothPath = (pts: { x: number; y: number }[]): string =>
-  pts
-    .map((p, i) =>
-      i === 0
-        ? `M ${p.x} ${p.y}`
-        : `C ${(pts[i - 1].x + p.x) / 2} ${pts[i - 1].y}, ${(pts[i - 1].x + p.x) / 2} ${p.y}, ${p.x} ${p.y}`
-    )
-    .join(' ');
-
-const compactRupees = (v: number): string => {
-  if (v >= 1e5) return `₹${(v / 1e5).toFixed(1)}L`;
-  if (v >= 1e3) return `₹${(v / 1e3).toFixed(1)}K`;
-  return `₹${v.toLocaleString('en-IN')}`;
-};
-
-const statusCls = (s: string) =>
-  s === 'Matched' ? 'matched' : s === 'Unmatched' ? 'unmatched' : s === 'Under Review' ? 'under-review' : 'exceptions';
+interface TopExceptionItem {
+  id: number;
+  recordId: string;
+  type: 'Trade' | 'Settlement' | 'Transfer' | 'Payment';
+  referenceId: string;
+  variance: number;
+  reason: string;
+  status: 'Under Review' | 'Unmatched' | 'Exceptions';
+}
 
 const Reconsiliation: React.FC = () => {
-  const [selectedCompany, setSelectedCompany] = useState('All Companies');
+  const [selectedCompany, setSelectedCompany] = useState('Atirath Holdings');
   const [showCompanyMenu, setShowCompanyMenu] = useState(false);
-  const [dateRange] = useState('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
   const [activeTab, setActiveTab] = useState<'all' | 'matched' | 'unmatched' | 'under_review' | 'exceptions'>('all');
   const [detailTab, setDetailTab] = useState<'details' | 'differences' | 'logs' | 'notes'>('details');
   const [selectedRecordId, setSelectedRecordId] = useState<string>('');
@@ -86,43 +66,78 @@ const Reconsiliation: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [showStatusMenu, setShowStatusMenu] = useState<boolean>(false);
 
+  const companies = [
+    'All Companies',
+    'Atirath Holdings',
+    'Atirath Traders',
+    'Farm Vantara',
+    'Sunrise Ventures',
+    'Green Future Fund',
+    'Global Agri Fund',
+    'Atirath Technologies'
+  ];
+
+
   // Main Records Dataset
   const [recordsListState, setRecordsListState] = useState<ReconciliationRecord[]>([]);
-
-  // Company options derived from live data
-  const companies = ['All Companies', ...Array.from(new Set(recordsListState.map(r => r.company).filter(Boolean)))];
+  const [showRunModal, setShowRunModal] = useState<boolean>(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [runForm, setRunForm] = useState({
+    recordType: 'Settlement',
+    referenceId: '',
+    company: '',
+    expectedAmount: '',
+    actualAmount: '',
+    status: 'Matched',
+    reconciledOn: new Date().toISOString().split('T')[0]
+  });
 
   // Top 5 KPI Cards dynamically derived from recordsListState
   const kpiData = useMemo(() => [
     {
       label: 'Total Records',
       value: recordsListState.length.toString(),
+      change: '+0%',
+      compareText: 'vs last quarter',
       icon: <CheckCircle2 size={16} strokeWidth={2.4} />,
-      colorClass: 'green'
+      colorClass: 'green',
+      isPositive: true
     },
     {
       label: 'Matched',
       value: recordsListState.filter(r => r.status === 'Matched').length.toString(),
+      change: '+0%',
+      compareText: 'vs last quarter',
       icon: <AlertTriangle size={16} strokeWidth={2.4} />,
-      colorClass: 'red'
+      colorClass: 'red',
+      isPositive: true
     },
     {
       label: 'Unmatched',
       value: recordsListState.filter(r => r.status === 'Unmatched').length.toString(),
+      change: '+0%',
+      compareText: 'vs last quarter',
       icon: <Clock size={16} strokeWidth={2.4} />,
-      colorClass: 'amber'
+      colorClass: 'amber',
+      isPositive: false
     },
     {
       label: 'Under Review',
       value: recordsListState.filter(r => r.status === 'Under Review').length.toString(),
+      change: '+0%',
+      compareText: 'vs last quarter',
       icon: <RefreshCw size={16} strokeWidth={2.4} />,
-      colorClass: 'purple'
+      colorClass: 'purple',
+      isPositive: false
     },
     {
       label: 'Exceptions',
       value: recordsListState.filter(r => r.status !== 'Matched').length.toString(),
+      change: '+0%',
+      compareText: 'vs last quarter',
       icon: <AlertCircle size={16} strokeWidth={2.4} />,
-      colorClass: 'rose'
+      colorClass: 'rose',
+      isPositive: false
     }
   ], [recordsListState]);
 
@@ -135,8 +150,8 @@ const Reconsiliation: React.FC = () => {
         recordId: r.recordId,
         type: r.recordType,
         referenceId: r.referenceId,
-        variance: typeof r.variance === 'number' ? r.variance : toNum(r.variance),
-        reason: r.reason || '-',
+        variance: typeof r.variance === 'number' ? r.variance : (parseFloat(String(r.variance || '0').replace(/[^0-9.-]/g, '')) || 0),
+        reason: r.reason || 'Variance flagged',
         status: r.status
       }));
   }, [recordsListState]);
@@ -147,25 +162,19 @@ const Reconsiliation: React.FC = () => {
       const items = Array.isArray(data?.records) ? data.records : (Array.isArray(data) ? data : []);
       if (isMounted) {
         if (items.length > 0) {
-          const mapped = items.map((r: any, idx: number) => {
-            const id = r.id ?? r.number ?? idx + 1;
-            return {
-              id,
-              recordId: r.recordId || String(id),
-              recordType: r.recordType || '',
-              referenceId: r.referenceId || '-',
-              company: r.company || '',
-              expectedAmount: typeof r.expectedAmount === 'number' ? r.expectedAmount.toLocaleString('en-IN') : (r.expectedAmount || '-'),
-              actualAmount: typeof r.actualAmount === 'number' ? r.actualAmount.toLocaleString('en-IN') : (r.actualAmount || '-'),
-              variance: toNum(r.variance),
-              status: r.status || '',
-              reconciledOn: r.reconciledOn || '-',
-              reason: r.reason || '',
-              dataSources: r.dataSources || '-',
-              startedOn: r.startedOn || '',
-              reconciledBy: r.reconciledBy || r.createdBy || '-'
-            } as ReconciliationRecord;
-          });
+          const mapped = items.map((r: any, idx: number) => ({
+            id: r.id || r.number || idx + 1,
+            recordId: r.recordId || `RC-2026-${String(idx + 1).padStart(3, '0')}`,
+            recordType: r.recordType || 'Trade',
+            referenceId: r.referenceId || '-',
+            company: r.company || '',
+            expectedAmount: typeof r.expectedAmount === 'number' ? r.expectedAmount.toLocaleString('en-IN') : (r.expectedAmount || '0'),
+            actualAmount: typeof r.actualAmount === 'number' ? r.actualAmount.toLocaleString('en-IN') : (r.actualAmount || '0'),
+            variance: typeof r.variance === 'number' ? r.variance : (parseFloat(String(r.variance || '0').replace(/[^0-9.-]/g, '')) || 0),
+            status: r.status || 'Matched',
+            reconciledOn: r.reconciledOn || 'Today',
+            reason: r.reason || 'Normal'
+          }));
           setRecordsListState(mapped);
         } else {
           setRecordsListState([]);
@@ -225,7 +234,7 @@ const Reconsiliation: React.FC = () => {
     setSelectedRecordId('');
   };
 
-  // Donut chart status breakdown
+  // Donut chart status breakdown matching 1st image design
   const totalRecs = recordsListState.length;
   const matchedRecs = recordsListState.filter(r => r.status === 'Matched').length;
   const unmatchedRecs = recordsListState.filter(r => r.status === 'Unmatched').length;
@@ -238,53 +247,6 @@ const Reconsiliation: React.FC = () => {
     { label: 'Under Review', count: reviewRecs, pct: totalRecs ? `${((reviewRecs / totalRecs) * 100).toFixed(1)}%` : '0%', color: '#f59e0b', bg: '#fef3c7' },
     { label: 'Exceptions', count: exceptionRecs, pct: totalRecs ? `${((exceptionRecs / totalRecs) * 100).toFixed(1)}%` : '0%', color: '#a855f7', bg: '#f3e8ff' }
   ], [totalRecs, matchedRecs, unmatchedRecs, reviewRecs, exceptionRecs]);
-
-  // Monthly reconciliation trend computed from live data (by reconciledOn month)
-  const monthly = useMemo(() => {
-    const map = new Map<string, { key: string; label: string; ts: number; matched: number; unmatched: number; exceptions: number }>();
-    recordsListState.forEach(r => {
-      const d = new Date(r.reconciledOn);
-      if (isNaN(d.getTime())) return;
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          label: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }),
-          ts: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
-          matched: 0, unmatched: 0, exceptions: 0
-        });
-      }
-      const m = map.get(key)!;
-      if (r.status === 'Matched') m.matched += 1;
-      else if (r.status === 'Unmatched') m.unmatched += 1;
-      else if (r.status === 'Exceptions') m.exceptions += 1;
-    });
-    return Array.from(map.values()).sort((a, b) => a.ts - b.ts).slice(-6);
-  }, [recordsListState]);
-
-  const trendAxisMax = niceMax(monthly.reduce((mx, m) => Math.max(mx, m.matched, m.unmatched, m.exceptions), 0));
-  const trendX = (i: number) => 45 + i * 58;
-  const trendY = (v: number) => 92 - (v / trendAxisMax) * 72;
-  const matchedPts = monthly.map((m, i) => ({ x: trendX(i), y: trendY(m.matched) }));
-  const unmatchedPts = monthly.map((m, i) => ({ x: trendX(i), y: trendY(m.unmatched) }));
-  const exceptionPts = monthly.map((m, i) => ({ x: trendX(i), y: trendY(m.exceptions) }));
-
-  // Variance by record type computed from live data
-  const varianceByType = useMemo(() => {
-    const types = ['Trade', 'Transfer', 'Settlement', 'Payment'] as const;
-    return types.map(t => {
-      const recs = recordsListState.filter(r => r.recordType === t);
-      const positive = recs.filter(r => r.variance > 0).reduce((s, r) => s + r.variance, 0);
-      const negative = recs.filter(r => r.variance < 0).reduce((s, r) => s + Math.abs(r.variance), 0);
-      return { type: t, positive, negative };
-    });
-  }, [recordsListState]);
-
-  const totalPositive = varianceByType.reduce((s, v) => s + v.positive, 0);
-  const totalNegative = varianceByType.reduce((s, v) => s + v.negative, 0);
-  const totalDiscrepancy = totalPositive + totalNegative;
-  const varAxisMax = niceMax(varianceByType.reduce((mx, v) => Math.max(mx, v.positive, v.negative), 0));
-  const varH = (v: number) => (v / varAxisMax) * 80;
 
   return (
     <div className="reconciliation-screen-wrapper">
@@ -348,16 +310,9 @@ const Reconsiliation: React.FC = () => {
               )}
             </div>
 
-            {/* Date Range Selector */}
-            <div className="rc-select-box">
-              <Calendar size={13} color="#2563eb" />
-              <span>{dateRange || 'Select Date Range'}</span>
-              <ChevronDown size={12} color="#64748b" />
-            </div>
-
             {/* Run Reconciliation Button */}
-            <button className="rc-run-btn">
-              <Plus size={13} strokeWidth={2.5} />
+            <button className="rc-run-btn" onClick={() => { setFormErrors({}); setShowRunModal(true); }}>
+              <RefreshCw size={13} strokeWidth={2.5} />
               <span>Run Reconciliation</span>
             </button>
           </div>
@@ -376,15 +331,16 @@ const Reconsiliation: React.FC = () => {
                   <span className="rc-metric-val">{kpi.value}</span>
                 </div>
               </div>
+              <div className={`rc-metric-bottom-trend ${kpi.isPositive ? 'positive' : 'negative'}`}>
+                {kpi.isPositive ? <TrendingUp size={11} strokeWidth={2.5} /> : <TrendingDown size={11} strokeWidth={2.5} />}
+                <span>{kpi.change}</span>
+                <span className="comp-txt">{kpi.compareText}</span>
+              </div>
             </div>
           ))}
         </div>
 
-        {/* 4. TWO-PANEL SPLIT LAYOUT */}
-        <div className="rc-split-layout">
-          {/* LEFT CONTAINER */}
-          <div className="rc-left-container">
-            {/* Upper Two Charts Row */}
+        {/* 4. TWO-PANEL SPLIT LAYOUT (Matching Escrow Monitoring structure) */}
             <div className="rc-top-charts-row">
               {/* Left Chart: Reconciliation Trend */}
               <div className="rc-chart-card">
@@ -399,7 +355,7 @@ const Reconsiliation: React.FC = () => {
                     </div>
                   </div>
                   <div className="rc-chart-header-controls">
-                    <span className="rc-chart-count-badge">{monthly.length} {monthly.length === 1 ? 'Month' : 'Months'}</span>
+                    <span className="rc-chart-count-badge">6 Months</span>
                   </div>
                 </div>
 
@@ -420,7 +376,7 @@ const Reconsiliation: React.FC = () => {
 
                 {/* SVG Trend Line Chart */}
                 <div className="rc-trend-chart-box">
-                  {monthly.length === 0 ? (
+                  {recordsListState.length === 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '115px', color: '#94a3b8' }}>
                       <Clock size={24} strokeWidth={1.5} style={{ marginBottom: '6px', color: '#cbd5e1' }} />
                       <span style={{ fontSize: '12px', fontWeight: 500 }}>No monthly trajectory data</span>
@@ -435,49 +391,34 @@ const Reconsiliation: React.FC = () => {
                         </linearGradient>
                       </defs>
 
-                      {/* Y-axis ticks & lines (scaled from live data) */}
-                      {[4, 3, 2, 1, 0].map(step => {
-                        const y = 92 - (step / 4) * 72;
-                        return (
-                          <g key={step}>
-                            <line
-                              x1="28" y1={y} x2="350" y2={y}
-                              stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
-                              strokeWidth={step === 0 ? 1 : undefined}
-                              strokeDasharray={step === 0 ? undefined : '3 3'}
-                            />
-                            <text x="24" y={y + 3} fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">
-                              {Math.round((trendAxisMax * step) / 4).toLocaleString('en-IN')}
-                            </text>
-                          </g>
-                        );
-                      })}
+                      {/* Y-axis ticks & lines */}
+                      <line x1="28" y1="20" x2="350" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" />
+                      <text x="24" y="23" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">2,000</text>
 
-                      {monthly.length >= 2 && (
-                        <>
-                          <path
-                            d={`${smoothPath(matchedPts)} L ${matchedPts[matchedPts.length - 1].x} 92 L ${matchedPts[0].x} 92 Z`}
-                            fill="url(#rcGreenGrad)"
-                          />
-                          <path d={smoothPath(matchedPts)} fill="none" stroke="#10b981" strokeWidth="2.2" strokeLinecap="round" />
-                          <path d={smoothPath(unmatchedPts)} fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
-                          <path d={smoothPath(exceptionPts)} fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" />
-                        </>
-                      )}
+                      <line x1="28" y1="38" x2="350" y2="38" stroke="#f1f5f9" strokeDasharray="3 3" />
+                      <text x="24" y="41" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">1,500</text>
 
-                      {monthly.map((m, i) => (
-                        <g key={m.key}>
-                          <circle cx={matchedPts[i].x} cy={matchedPts[i].y} r="3.2" fill="#ffffff" stroke="#10b981" strokeWidth="1.8" />
-                          <circle cx={unmatchedPts[i].x} cy={unmatchedPts[i].y} r="3.2" fill="#ffffff" stroke="#ef4444" strokeWidth="1.8" />
-                          <circle cx={exceptionPts[i].x} cy={exceptionPts[i].y} r="3.2" fill="#ffffff" stroke="#f59e0b" strokeWidth="1.8" />
-                          <text x={trendX(i)} y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">{m.label}</text>
-                        </g>
-                      ))}
+                      <line x1="28" y1="56" x2="350" y2="56" stroke="#f1f5f9" strokeDasharray="3 3" />
+                      <text x="24" y="59" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">1,000</text>
+
+                      <line x1="28" y1="74" x2="350" y2="74" stroke="#f1f5f9" strokeDasharray="3 3" />
+                      <text x="24" y="77" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">500</text>
+
+                      <line x1="28" y1="92" x2="350" y2="92" stroke="#e2e8f0" strokeWidth="1" />
+                      <text x="24" y="94.5" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">0</text>
+
+                      {/* X-axis Month Labels */}
+                      <text x="45" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Apr 2026</text>
+                      <text x="103" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">May 2026</text>
+                      <text x="161" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jun 2026</text>
+                      <text x="219" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jul 2026</text>
+                      <text x="277" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Aug 2026</text>
+                      <text x="335" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Sep 2026</text>
                     </svg>
                   )}
                 </div>
 
-                {/* Micro Metric Stat Summary Strip */}
+                {/* Micro Metric Stat Summary Strip to utilize vertical gap */}
                 <div className="rc-trend-stats-strip">
                   <div className="rc-trend-stat-chip">
                     <span className="chip-label">Matched Rate:</span>
@@ -504,7 +445,7 @@ const Reconsiliation: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Chart: Donut Chart */}
+              {/* Right Chart: Donut Chart matching 1st image design */}
               <div className="rc-chart-card">
                 <div className="rc-chart-card-header">
                   <div className="rc-chart-card-title-wrap">
@@ -525,28 +466,23 @@ const Reconsiliation: React.FC = () => {
                     <svg viewBox="0 0 120 120">
                       <g transform="rotate(-90 60 60)">
                         <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                        {totalRecs > 0 && (() => {
+                        {totalRecs > 0 && donutBreakdown.map((item: any, idx: number) => {
+                          const pctVal = parseFloat(item.pct) || 0;
                           const circumference = 2 * Math.PI * 44;
-                          let offset = 0;
-                          return donutBreakdown.map((item: any, idx: number) => {
-                            const pctVal = parseFloat(item.pct) || 0;
-                            const dash = (pctVal / 100) * circumference;
-                            const currentOffset = offset;
-                            offset -= dash;
-                            return (
-                              <circle
-                                key={idx}
-                                cx="60" cy="60" r="44"
-                                fill="none"
-                                stroke={item.color}
-                                strokeWidth={11}
-                                strokeDasharray={`${dash} ${circumference}`}
-                                strokeDashoffset={currentOffset}
-                                className="rc-donut-slice"
-                              />
-                            );
-                          });
-                        })()}
+                          const dash = (pctVal / 100) * circumference;
+                          return (
+                            <circle
+                              key={idx}
+                              cx="60" cy="60" r="44"
+                              fill="none"
+                              stroke={item.color}
+                              strokeWidth={11}
+                              strokeDasharray={`${dash} ${circumference}`}
+                              strokeDashoffset={0}
+                              className="rc-donut-slice"
+                            />
+                          );
+                        })}
                       </g>
 
                       {/* SVG Centered Text */}
@@ -576,7 +512,7 @@ const Reconsiliation: React.FC = () => {
                     </svg>
                   </div>
 
-                  {/* Right: Category Breakdown Rows */}
+                  {/* Right: Modern Structured Category Breakdown Rows */}
                   <div className="rc-donut-legend-breakdown">
                     {donutBreakdown.map((item, idx) => (
                       <div key={idx} className="rc-breakdown-card-row">
@@ -592,6 +528,7 @@ const Reconsiliation: React.FC = () => {
                             <span className="rc-breakdown-pct">{item.pct}</span>
                           </div>
                         </div>
+                        {/* Visual Progress Bar beneath row */}
                         <div className="rc-breakdown-track">
                           <div
                             className="rc-breakdown-fill"
@@ -615,7 +552,225 @@ const Reconsiliation: React.FC = () => {
               </div>
             </div>
 
-            {/* Horizontal Tabs */}
+            {/* Horizontal Tabs matching Escrow Monitoring */}
+        <div className="rc-bottom-cards-row">
+          {/* Card 1: Variance by Record Type */}
+          <div className="rc-bottom-card" style={{ minHeight: '320px' }}>
+            <div className="rc-bottom-card-header">
+              <div className="rc-bottom-card-title-wrap">
+                <div className="rc-card-icon-badge">
+                  <BarChart2 size={13} color="#ffffff" />
+                </div>
+                <div>
+                  <span className="rc-bottom-card-title">Variance by Record Type</span>
+                  <p className="rc-bottom-card-subtitle">Distribution of positive vs. negative discrepancy amounts</p>
+                </div>
+              </div>
+
+              <div className="rc-variance-legend-top">
+                <div className="rc-legend-item">
+                  <span className="rc-legend-dot red" />
+                  <span>Positive</span>
+                </div>
+                <div className="rc-legend-item">
+                  <span className="rc-legend-dot green" />
+                  <span>Negative</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="rc-variance-bar-box">
+              <svg viewBox="0 0 420 126" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="varRedGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f87171" />
+                    <stop offset="100%" stopColor="#ef4444" />
+                  </linearGradient>
+                  <linearGradient id="varGreenGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#10b981" />
+                  </linearGradient>
+                  <linearGradient id="trackGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="#f1f5f9" stopOpacity="0.4" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal gridlines */}
+                <line x1="56" y1="18" x2="405" y2="18" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="50" y="21" fill="#94a3b8" fontSize="7.5" fontWeight="500" textAnchor="end">1,00,000</text>
+
+                <line x1="56" y1="38" x2="405" y2="38" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="50" y="41" fill="#94a3b8" fontSize="7.5" fontWeight="500" textAnchor="end">75,000</text>
+
+                <line x1="56" y1="58" x2="405" y2="58" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="50" y="61" fill="#94a3b8" fontSize="7.5" fontWeight="500" textAnchor="end">50,000</text>
+
+                <line x1="56" y1="78" x2="405" y2="78" stroke="#f1f5f9" strokeDasharray="3 3" />
+                <text x="50" y="81" fill="#94a3b8" fontSize="7.5" fontWeight="500" textAnchor="end">25,000</text>
+
+                <line x1="56" y1="98" x2="405" y2="98" stroke="#e2e8f0" strokeWidth="1" />
+                <text x="50" y="100.5" fill="#94a3b8" fontSize="7.5" fontWeight="500" textAnchor="end">0</text>
+
+                {/* Rotated Y-axis label */}
+                <text
+                  x="16"
+                  y="58"
+                  fontSize="8.5"
+                  fontWeight="700"
+                  fill="#2563eb"
+                  transform="rotate(-90 16,58)"
+                  textAnchor="middle"
+                >
+                  Variance (₹)
+                </text>
+
+                {(() => {
+                  const types: Array<'Trade' | 'Transfer' | 'Settlement' | 'Payment'> = ['Trade', 'Transfer', 'Settlement', 'Payment'];
+                  const trackXs = [86, 176, 266, 356];
+                  const stats = types.map((tp) => {
+                    let pos = 0;
+                    let neg = 0;
+                    recordsListState.forEach((r) => {
+                      if (r.recordType === tp) {
+                        if (r.variance > 0) pos += r.variance;
+                        else if (r.variance < 0) neg += Math.abs(r.variance);
+                      }
+                    });
+                    return { tp, pos, neg };
+                  });
+                  const maxVal = Math.max(100000, ...stats.map((s) => Math.max(s.pos, s.neg)));
+                  const fmtK = (v: number) => (v >= 1000 ? `₹${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : `₹${v}`);
+
+                  return stats.map((s, idx) => {
+                    const tx = trackXs[idx];
+                    const hPos = s.pos > 0 ? Math.max(4, (s.pos / maxVal) * 80) : 0;
+                    const hNeg = s.neg > 0 ? Math.max(4, (s.neg / maxVal) * 80) : 0;
+                    const yPos = 98 - hPos;
+                    const yNeg = 98 - hNeg;
+                    return (
+                      <React.Fragment key={s.tp}>
+                        <rect x={tx} y="18" width="38" height="80" rx="4" fill="url(#trackGrad)" />
+                        {hPos > 0 && (
+                          <>
+                            <rect x={tx + 3} y={yPos} width="14" height={hPos} fill="url(#varRedGrad)" rx="3" />
+                            <text x={tx + 10} y={Math.max(12, yPos - 4)} fill="#dc2626" fontSize="7.5" fontWeight="700" textAnchor="middle">
+                              {fmtK(s.pos)}
+                            </text>
+                          </>
+                        )}
+                        {hNeg > 0 && (
+                          <>
+                            <rect x={tx + 20} y={yNeg} width="14" height={hNeg} fill="url(#varGreenGrad)" rx="3" />
+                            <text x={tx + 27} y={Math.max(12, yNeg - 4)} fill="#059669" fontSize="7.5" fontWeight="700" textAnchor="middle">
+                              {fmtK(s.neg)}
+                            </text>
+                          </>
+                        )}
+                        <text x={tx + 19} y="113" fill="#1e293b" fontSize="8.5" fontWeight="700" textAnchor="middle">
+                          {s.tp}
+                        </text>
+                      </React.Fragment>
+                    );
+                  });
+                })()}
+              </svg>
+            </div>
+
+            {/* Micro Metric Stat Strip to utilize vertical gap */}
+            <div className="rc-variance-stats-strip">
+              <div className="rc-variance-stat-chip">
+                <span className="chip-label">Total Discrepancy:</span>
+                <span className="chip-val">₹2,58,500</span>
+              </div>
+              <div className="rc-variance-stat-chip">
+                <span className="chip-label">Positive:</span>
+                <span className="chip-val red">₹1,54,000 (59.6%)</span>
+              </div>
+              <div className="rc-variance-stat-chip">
+                <span className="chip-label">Negative:</span>
+                <span className="chip-val green">₹1,04,500 (40.4%)</span>
+              </div>
+            </div>
+
+            {/* Anchored Footer Insight Pill */}
+            <div className="rc-donut-footer-insight" style={{ marginTop: 'auto' }}>
+              <span className="rc-donut-insight-dot" />
+              {recordsListState.length > 0 ? (
+                <span>Reconciliation analysis tracks <strong>{recordsListState.length} records</strong> across active ledgers.</span>
+              ) : (
+                <span>No reconciliation exceptions recorded.</span>
+              )}
+            </div>
+          </div>
+
+          {/* Card 2: Top Reconciliation Exceptions */}
+          <div className="rc-bottom-card">
+            <div className="rc-bottom-card-header">
+              <div className="rc-bottom-card-title-wrap">
+                <div className="rc-card-icon-badge">
+                  <FileText size={13} color="#ffffff" />
+                </div>
+                <span className="rc-bottom-card-title">Top Reconciliation Exceptions</span>
+              </div>
+            </div>
+
+            <div className="rc-exceptions-table-wrap">
+              <table className="rc-exceptions-table">
+                <thead>
+                  <tr>
+                    <th>Record ID</th>
+                    <th>Type</th>
+                    <th>Reference ID</th>
+                    <th>Variance (₹)</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {topExceptionsData.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
+                        No reconciliation exceptions found.
+                      </td>
+                    </tr>
+                  ) : (
+                    topExceptionsData.map((exc) => (
+                      <tr key={exc.id}>
+                        <td className="col-id">{exc.recordId}</td>
+                        <td className="col-type">{exc.type}</td>
+                        <td className="col-ref">{exc.referenceId}</td>
+                        <td className="col-variance">
+                          {typeof exc.variance === 'number'
+                            ? (exc.variance === 0 ? '0' : exc.variance < 0 ? `-${Math.abs(exc.variance).toLocaleString('en-IN')}` : `+${exc.variance.toLocaleString('en-IN')}`)
+                            : (exc.variance || '0')}
+                        </td>
+                        <td className="col-reason">{exc.reason}</td>
+                        <td>
+                          <span
+                            className={`rc-status-pill ${exc.status === 'Under Review'
+                              ? 'under-review'
+                              : exc.status === 'Unmatched'
+                                ? 'unmatched'
+                                : 'exceptions'
+                              }`}
+                          >
+                            {exc.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="rc-split-layout">
+          {/* LEFT CONTAINER (Contains Upper Charts, Tabs, Table, and Bottom Cards) */}
+          <div className="rc-left-container">
+            {/* Upper Two Charts Row: 1.15fr : 1fr */}
             <div className="rc-tabs-bar">
               <button
                 className={`rc-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
@@ -667,13 +822,16 @@ const Reconsiliation: React.FC = () => {
               </div>
 
               {/* Companies */}
-              <button
+              <select
                 className="rc-filter-dropdown-btn"
-                onClick={() => setShowCompanyMenu(!showCompanyMenu)}
+                value={selectedCompany}
+                onChange={(e) => { setSelectedCompany(e.target.value); setCurrentPage(1); }}
               >
-                <span>{selectedCompany}</span>
-                <ChevronDown size={11} color="#64748b" />
-              </button>
+                <option value="All Companies">All Companies</option>
+                {Array.from(new Set(recordsListState.map((r) => r.company).filter(Boolean))).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
 
               {/* Record Types */}
               <div style={{ position: 'relative' }}>
@@ -779,13 +937,12 @@ const Reconsiliation: React.FC = () => {
               </button>
             </div>
 
-            {/* Main Data Table Card */}
+            {/* Main Data Table Card matching Escrow Monitoring .em-table-card */}
             <div className="rc-table-card">
               <div className="rc-table-responsive-wrapper">
                 <table className="rc-exact-table">
                   <thead>
                     <tr>
-                      <th>#</th>
                       <th>Record ID</th>
                       <th>Record Type</th>
                       <th>Reference ID</th>
@@ -806,7 +963,7 @@ const Reconsiliation: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      filteredRecords.map((rec) => {
+                      filteredRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((rec) => {
                         const isRowActive = selectedRecordId === rec.recordId && isDetailsOpen;
 
                         return (
@@ -816,7 +973,6 @@ const Reconsiliation: React.FC = () => {
                             onClick={() => handleRowClick(rec)}
                             style={{ cursor: 'pointer' }}
                           >
-                            <td style={{ color: '#64748b' }}>{rec.id}</td>
                             <td
                               className="rc-code-col"
                               style={{ cursor: 'pointer', fontWeight: 700, color: '#2563eb' }}
@@ -858,7 +1014,16 @@ const Reconsiliation: React.FC = () => {
                               )}
                             </td>
                             <td>
-                              <span className={`rc-status-pill ${statusCls(rec.status)}`}>
+                              <span
+                                className={`rc-status-pill ${rec.status === 'Matched'
+                                  ? 'matched'
+                                  : rec.status === 'Unmatched'
+                                    ? 'unmatched'
+                                    : rec.status === 'Under Review'
+                                      ? 'under-review'
+                                      : 'exceptions'
+                                  }`}
+                              >
                                 {rec.status}
                               </span>
                             </td>
@@ -879,29 +1044,39 @@ const Reconsiliation: React.FC = () => {
               </div>
 
               {/* Pagination Bar */}
-              <div className="rc-pagination-bar">
-                <div>Showing {filteredRecords.length > 0 ? 1 : 0} to {Math.min(filteredRecords.length, 10)} of {recordsListState.length} records</div>
-                <div className="rc-page-controls">
-                  <button className="rc-page-btn" disabled title="Previous page">
-                    <ChevronLeft size={13} />
-                  </button>
-                  <button className="rc-page-btn active">1</button>
-                  {filteredRecords.length > 10 && <button className="rc-page-btn">2</button>}
-                  <button className="rc-page-btn" disabled={filteredRecords.length <= 10} title="Next page">
-                    <ChevronRight size={13} />
-                  </button>
-
-                  <select className="rc-page-size-select" defaultValue="10">
-                    <option value="10">10 / page</option>
-                    <option value="25">25 / page</option>
-                    <option value="50">50 / page</option>
-                  </select>
-                </div>
-              </div>
+              {(() => {
+                const totalItems = filteredRecords.length;
+                const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+                const safePage = Math.min(currentPage, totalPages);
+                const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+                const endIdx = Math.min(safePage * pageSize, totalItems);
+                const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+                return (
+                  <div className="rc-pagination-bar">
+                    <div>Showing {startIdx} to {endIdx} of {totalItems} records</div>
+                    <div className="rc-page-controls">
+                      <button className="rc-page-btn" disabled={safePage <= 1} onClick={() => setCurrentPage(Math.max(1, safePage - 1))} title="Previous page">
+                        <ChevronLeft size={13} />
+                      </button>
+                      {pageNumbers.map((p) => (
+                        <button key={p} className={`rc-page-btn ${safePage === p ? 'active' : ''}`} onClick={() => setCurrentPage(p)}>{p}</button>
+                      ))}
+                      <button className="rc-page-btn" disabled={safePage >= totalPages} onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))} title="Next page">
+                        <ChevronRight size={13} />
+                      </button>
+                      <select className="rc-page-size-select" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}>
+                        <option value={10}>10 / page</option>
+                        <option value={25}>25 / page</option>
+                        <option value={50}>50 / page</option>
+                      </select>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
-          {/* RIGHT PANEL: RECONCILIATION DETAILS */}
+          {/* RIGHT PANEL: RECONCILIATION DETAILS (Matching Escrow Monitoring .em-details-panel) */}
           {isDetailsOpen && selectedRecord && selectedRecord.recordId && (
             <div className="rc-details-panel">
               {/* Header with Title and Close X */}
@@ -924,15 +1099,22 @@ const Reconsiliation: React.FC = () => {
                   <div>
                     <div className="rc-tx-id-title">{selectedRecord.recordId}</div>
                     <div className="rc-tx-type-subtitle">{selectedRecord.recordType} Reconciliation • {selectedRecord.company}</div>
-                    <div className="rc-created-time-text">Reconciled on {selectedRecord.reconciledOn}</div>
+                    <div className="rc-created-time-text">Reconciled on {selectedRecord.reconciledOn !== '-' ? selectedRecord.reconciledOn : '29 Sep 2026, 10:20 AM'}</div>
                   </div>
                 </div>
-                <span className={`rc-status-pill ${statusCls(selectedRecord.status)}`}>
+                <span className={`rc-status-pill ${selectedRecord.status === 'Matched'
+                  ? 'matched'
+                  : selectedRecord.status === 'Unmatched'
+                    ? 'unmatched'
+                    : selectedRecord.status === 'Under Review'
+                      ? 'under-review'
+                      : 'exceptions'
+                  }`}>
                   {selectedRecord.status}
                 </span>
               </div>
 
-              {/* Details Tabs */}
+              {/* Details Tabs matching Escrow Monitoring */}
               <div className="rc-details-tabs-bar">
                 <button
                   className={`rc-detail-tab ${detailTab === 'details' ? 'active' : ''}`}
@@ -1008,12 +1190,19 @@ const Reconsiliation: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Data Sources</td>
-                      <td className="value-td">{selectedRecord.dataSources}</td>
+                      <td className="value-td">Trading, Escrow & Banks</td>
                     </tr>
                     <tr>
                       <td className="label-td">Status</td>
                       <td className="value-td">
-                        <span className={`rc-status-pill ${statusCls(selectedRecord.status)}`} style={{ padding: '2px 7px', fontSize: '10px' }}>
+                        <span className={`rc-status-pill ${selectedRecord.status === 'Matched'
+                          ? 'matched'
+                          : selectedRecord.status === 'Unmatched'
+                            ? 'unmatched'
+                            : selectedRecord.status === 'Under Review'
+                              ? 'under-review'
+                              : 'exceptions'
+                          }`} style={{ padding: '2px 7px', fontSize: '10px' }}>
                           {selectedRecord.status}
                         </span>
                       </td>
@@ -1035,19 +1224,19 @@ const Reconsiliation: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Matched Records</td>
-                      <td className="value-td">{matchedRecs}</td>
+                      <td className="value-td">{recordsListState.filter((r: any) => r.status === 'Matched').length}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Unmatched Records</td>
-                      <td className="value-td">{unmatchedRecs}</td>
+                      <td className="value-td">{recordsListState.filter((r: any) => r.status === 'Unmatched').length}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Under Review</td>
-                      <td className="value-td">{reviewRecs}</td>
+                      <td className="value-td">{recordsListState.filter((r: any) => r.status === 'Under Review').length}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Exceptions</td>
-                      <td className="value-td">{exceptionRecs}</td>
+                      <td className="value-td">{recordsListState.filter((r: any) => r.status === 'Exceptions').length}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1062,7 +1251,7 @@ const Reconsiliation: React.FC = () => {
                   <tbody>
                     <tr>
                       <td className="label-td">Started On</td>
-                      <td className="value-td">{selectedRecord.startedOn || selectedRecord.reconciledOn}</td>
+                      <td className="value-td">{selectedRecord.reconciledOn !== '-' ? selectedRecord.reconciledOn : '29 Sep 2026, 10:20 AM'}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Completed On</td>
@@ -1070,19 +1259,19 @@ const Reconsiliation: React.FC = () => {
                     </tr>
                     <tr>
                       <td className="label-td">Created By</td>
-                      <td className="value-td">{selectedRecord.reconciledBy}</td>
+                      <td className="value-td">{selectedRecord?.reconciledBy || '-'}</td>
                     </tr>
                     <tr>
                       <td className="label-td">Remarks</td>
                       <td className="value-td" style={{ fontSize: '11px', color: '#64748b' }}>
-                        {selectedRecord.reason || '-'}
+                        {selectedRecord.reason || (selectedRecord.variance !== 0 ? 'Settlement amount variance' : 'Reconciliation verified')}
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              {/* Action Buttons Footer */}
+              {/* Action Buttons Footer matching Escrow Monitoring footer */}
               <div className="rc-action-buttons-footer">
                 <button className="rc-btn-primary">
                   <Check size={12} />
@@ -1101,196 +1290,130 @@ const Reconsiliation: React.FC = () => {
           )}
         </div>
 
-        {/* 5. BOTTOM 2 CARDS ROW */}
-        <div className="rc-bottom-cards-row">
-          {/* Card 1: Variance by Record Type */}
-          <div className="rc-bottom-card">
-            <div className="rc-bottom-card-header">
-              <div className="rc-bottom-card-title-wrap">
-                <div className="rc-card-icon-badge">
-                  <BarChart2 size={13} color="#ffffff" />
+        {/* 5. BOTTOM 2 CARDS ROW: FULL WIDTH ACROSS THE ENTIRE DASHBOARD (Replaces gap, matches Image 2) */}
+
+        {/* Run Reconciliation Modal */}
+        {showRunModal && (
+          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }}>
+            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', width: '100%', maxWidth: '580px', boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)', border: '1px solid #e2e8f0', maxHeight: '90vh', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 24px', background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)', borderBottom: '1px solid #e2e8f0', borderRadius: '16px 16px 0 0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#2563eb', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
+                    <RefreshCw size={18} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Run Reconciliation</h3>
+                    <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Match expected vs. actual ledger amounts</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowRunModal(false)} style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#ffffff', border: '1px solid #e2e8f0', fontSize: '16px', cursor: 'pointer', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+              </div>
+              <form
+                noValidate
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const errs: Record<string, string> = {};
+                  if (!runForm.referenceId.trim()) errs.referenceId = 'Reference ID is required';
+                  if (!runForm.company.trim()) errs.company = 'Company is required';
+                  if (runForm.expectedAmount === '' || Number(runForm.expectedAmount) < 0) errs.expectedAmount = 'Valid expected amount is required';
+                  if (runForm.actualAmount === '' || Number(runForm.actualAmount) < 0) errs.actualAmount = 'Valid actual amount is required';
+                  if (!runForm.reconciledOn) errs.reconciledOn = 'Reconciled date is required';
+                  if (Object.keys(errs).length > 0) {
+                    setFormErrors(errs);
+                    return;
+                  }
+                  const exp = Number(runForm.expectedAmount) || 0;
+                  const act = Number(runForm.actualAmount) || 0;
+                  const variance = act - exp;
+                  const newRec: any = {
+                    id: Date.now(),
+                    recordId: `REC-${Date.now().toString().slice(-4)}`,
+                    recordType: runForm.recordType,
+                    referenceId: runForm.referenceId.trim(),
+                    company: runForm.company.trim(),
+                    expectedAmount: exp.toLocaleString('en-IN', { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+                    actualAmount: act.toLocaleString('en-IN', { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+                    variance: variance === 0 ? '0' : variance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                    status: runForm.status,
+                    reconciledOn: runForm.reconciledOn,
+                  };
+                  try {
+                    await (adminOperationsApi as any).createReconciliation?.(newRec);
+                  } catch (err) {
+                    console.warn('Reconciliation API error:', err);
+                  }
+                  setRecordsListState((prev) => [newRec, ...prev]);
+                  setShowRunModal(false);
+                  setFormErrors({});
+                  setRunForm({
+                    recordType: 'Settlement',
+                    referenceId: '',
+                    company: '',
+                    expectedAmount: '',
+                    actualAmount: '',
+                    status: 'Matched',
+                    reconciledOn: new Date().toISOString().split('T')[0]
+                  });
+                }}
+                style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Record Type *</label>
+                    <select value={runForm.recordType} onChange={(e) => setRunForm({ ...runForm, recordType: e.target.value })} style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}>
+                      <option value="Settlement">Settlement</option>
+                      <option value="Trade">Trade</option>
+                      <option value="Transfer">Transfer</option>
+                      <option value="Escrow">Escrow</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Reference ID *</label>
+                    <input type="text" value={runForm.referenceId} onChange={(e) => { setRunForm({ ...runForm, referenceId: e.target.value }); setFormErrors({ ...formErrors, referenceId: '' }); }} placeholder="e.g. SET-2026-0006" style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: `1px solid ${formErrors.referenceId ? '#dc2626' : '#cbd5e1'}`, fontSize: '13px', boxSizing: 'border-box' }} />
+                    {formErrors.referenceId && <span style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', display: 'block' }}>{formErrors.referenceId}</span>}
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Company *</label>
+                    <input type="text" value={runForm.company} onChange={(e) => { setRunForm({ ...runForm, company: e.target.value }); setFormErrors({ ...formErrors, company: '' }); }} placeholder="e.g. IBM" style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: `1px solid ${formErrors.company ? '#dc2626' : '#cbd5e1'}`, fontSize: '13px', boxSizing: 'border-box' }} />
+                    {formErrors.company && <span style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', display: 'block' }}>{formErrors.company}</span>}
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Status *</label>
+                    <select value={runForm.status} onChange={(e) => setRunForm({ ...runForm, status: e.target.value })} style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}>
+                      <option value="Matched">Matched</option>
+                      <option value="Unmatched">Unmatched</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Exceptions">Exceptions</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Expected Amount (₹) *</label>
+                    <input type="number" min="0" step="0.01" value={runForm.expectedAmount} onChange={(e) => { setRunForm({ ...runForm, expectedAmount: e.target.value }); setFormErrors({ ...formErrors, expectedAmount: '' }); }} placeholder="e.g. 54875" style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: `1px solid ${formErrors.expectedAmount ? '#dc2626' : '#cbd5e1'}`, fontSize: '13px', boxSizing: 'border-box' }} />
+                    {formErrors.expectedAmount && <span style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', display: 'block' }}>{formErrors.expectedAmount}</span>}
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Actual Amount (₹) *</label>
+                    <input type="number" min="0" step="0.01" value={runForm.actualAmount} onChange={(e) => { setRunForm({ ...runForm, actualAmount: e.target.value }); setFormErrors({ ...formErrors, actualAmount: '' }); }} placeholder="e.g. 54875" style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: `1px solid ${formErrors.actualAmount ? '#dc2626' : '#cbd5e1'}`, fontSize: '13px', boxSizing: 'border-box' }} />
+                    {formErrors.actualAmount && <span style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', display: 'block' }}>{formErrors.actualAmount}</span>}
+                  </div>
                 </div>
                 <div>
-                  <span className="rc-bottom-card-title">Variance by Record Type</span>
-                  <p className="rc-bottom-card-subtitle">Distribution of positive vs. negative discrepancy amounts</p>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '5px' }}>Reconciled On *</label>
+                  <input type="date" value={runForm.reconciledOn} onChange={(e) => { setRunForm({ ...runForm, reconciledOn: e.target.value }); setFormErrors({ ...formErrors, reconciledOn: '' }); }} style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: `1px solid ${formErrors.reconciledOn ? '#dc2626' : '#cbd5e1'}`, fontSize: '13px', boxSizing: 'border-box' }} />
+                  {formErrors.reconciledOn && <span style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', display: 'block' }}>{formErrors.reconciledOn}</span>}
                 </div>
-              </div>
-
-              <div className="rc-variance-legend-top">
-                <div className="rc-legend-item">
-                  <span className="rc-legend-dot red" />
-                  <span>Positive</span>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+                  <button type="button" onClick={() => setShowRunModal(false)} style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+                  <button type="submit" style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>Run Reconciliation</button>
                 </div>
-                <div className="rc-legend-item">
-                  <span className="rc-legend-dot green" />
-                  <span>Negative</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="rc-variance-bar-box">
-              <svg viewBox="0 0 420 126" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="varRedGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f87171" />
-                    <stop offset="100%" stopColor="#ef4444" />
-                  </linearGradient>
-                  <linearGradient id="varGreenGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#34d399" />
-                    <stop offset="100%" stopColor="#10b981" />
-                  </linearGradient>
-                  <linearGradient id="trackGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="#f1f5f9" stopOpacity="0.4" />
-                  </linearGradient>
-                </defs>
-
-                {/* Horizontal gridlines (scaled from live data) */}
-                {[4, 3, 2, 1, 0].map(step => {
-                  const y = 98 - (step / 4) * 80;
-                  return (
-                    <g key={step}>
-                      <line
-                        x1="56" y1={y} x2="405" y2={y}
-                        stroke={step === 0 ? '#e2e8f0' : '#f1f5f9'}
-                        strokeWidth={step === 0 ? 1 : undefined}
-                        strokeDasharray={step === 0 ? undefined : '3 3'}
-                      />
-                      <text x="50" y={y + 3} fill="#94a3b8" fontSize="7.5" fontWeight="500" textAnchor="end">
-                        {Math.round((varAxisMax * step) / 4).toLocaleString('en-IN')}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {/* Rotated Y-axis label */}
-                <text
-                  x="16"
-                  y="58"
-                  fontSize="8.5"
-                  fontWeight="700"
-                  fill="#2563eb"
-                  transform="rotate(-90 16,58)"
-                  textAnchor="middle"
-                >
-                  Variance (₹)
-                </text>
-
-                {/* Grouped bars per record type */}
-                {varianceByType.map((v, i) => {
-                  const gx = 86 + i * 90;
-                  const posH = varH(v.positive);
-                  const negH = varH(v.negative);
-                  return (
-                    <g key={v.type}>
-                      <rect x={gx} y="18" width="38" height="80" rx="4" fill="url(#trackGrad)" />
-                      {v.positive > 0 && (
-                        <>
-                          <rect x={gx + 3} y={98 - posH} width="14" height={posH} fill="url(#varRedGrad)" rx="3" />
-                          <text x={gx + 10} y={98 - posH - 4} fill="#dc2626" fontSize="7.5" fontWeight="700" textAnchor="middle">{compactRupees(v.positive)}</text>
-                        </>
-                      )}
-                      {v.negative > 0 && (
-                        <>
-                          <rect x={gx + 20} y={98 - negH} width="14" height={negH} fill="url(#varGreenGrad)" rx="3" />
-                          <text x={gx + 27} y={98 - negH - 4} fill="#059669" fontSize="7.5" fontWeight="700" textAnchor="middle">{compactRupees(v.negative)}</text>
-                        </>
-                      )}
-                      <text x={gx + 19} y="113" fill="#1e293b" fontSize="8.5" fontWeight="700" textAnchor="middle">{v.type}</text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-
-            {/* Micro Metric Stat Strip */}
-            <div className="rc-variance-stats-strip">
-              <div className="rc-variance-stat-chip">
-                <span className="chip-label">Total Discrepancy:</span>
-                <span className="chip-val">₹{totalDiscrepancy.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="rc-variance-stat-chip">
-                <span className="chip-label">Positive:</span>
-                <span className="chip-val red">
-                  ₹{totalPositive.toLocaleString('en-IN')}
-                  {totalDiscrepancy > 0 && ` (${((totalPositive / totalDiscrepancy) * 100).toFixed(1)}%)`}
-                </span>
-              </div>
-              <div className="rc-variance-stat-chip">
-                <span className="chip-label">Negative:</span>
-                <span className="chip-val green">
-                  ₹{totalNegative.toLocaleString('en-IN')}
-                  {totalDiscrepancy > 0 && ` (${((totalNegative / totalDiscrepancy) * 100).toFixed(1)}%)`}
-                </span>
-              </div>
-            </div>
-
-            {/* Anchored Footer Insight Pill */}
-            <div className="rc-donut-footer-insight" style={{ marginTop: 'auto' }}>
-              <span className="rc-donut-insight-dot" />
-              {recordsListState.length > 0 ? (
-                <span>Reconciliation analysis tracks <strong>{recordsListState.length} records</strong> across active ledgers.</span>
-              ) : (
-                <span>No reconciliation exceptions recorded.</span>
-              )}
+              </form>
             </div>
           </div>
-
-          {/* Card 2: Top Reconciliation Exceptions */}
-          <div className="rc-bottom-card">
-            <div className="rc-bottom-card-header">
-              <div className="rc-bottom-card-title-wrap">
-                <div className="rc-card-icon-badge">
-                  <FileText size={13} color="#ffffff" />
-                </div>
-                <span className="rc-bottom-card-title">Top Reconciliation Exceptions</span>
-              </div>
-            </div>
-
-            <div className="rc-exceptions-table-wrap">
-              <table className="rc-exceptions-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Record ID</th>
-                    <th>Type</th>
-                    <th>Reference ID</th>
-                    <th>Variance (₹)</th>
-                    <th>Reason</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topExceptionsData.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
-                        No reconciliation exceptions found.
-                      </td>
-                    </tr>
-                  ) : (
-                    topExceptionsData.map((exc) => (
-                      <tr key={exc.id}>
-                        <td className="col-hash">{exc.id}</td>
-                        <td className="col-id">{exc.recordId}</td>
-                        <td className="col-type">{exc.type}</td>
-                        <td className="col-ref">{exc.referenceId}</td>
-                        <td className="col-variance">
-                          {exc.variance === 0 ? '0' : exc.variance < 0 ? `-${Math.abs(exc.variance).toLocaleString('en-IN')}` : `+${exc.variance.toLocaleString('en-IN')}`}
-                        </td>
-                        <td className="col-reason">{exc.reason}</td>
-                        <td>
-                          <span className={`rc-status-pill ${statusCls(exc.status)}`}>
-                            {exc.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        )}
       </main>
     </div>
   );

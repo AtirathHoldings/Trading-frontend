@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import {
   FileText, CheckCircle2, Clock, Hourglass, XCircle,
   Users, Building2, Landmark, User, Layers,
@@ -40,7 +40,7 @@ const KycReview: React.FC = () => {
   const navigate = useNavigate();
 
   // State
-  const [selectedEntity, setSelectedEntity] = useState('Atirath Holdings');
+  const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
   const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
   const [activeCategory, setActiveCategory] = useState('All Requests');
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,6 +55,26 @@ const KycReview: React.FC = () => {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [kycData, setKycData] = useState<KycRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [showNewKycModal, setShowNewKycModal] = useState(false);
+  const [newKycForm, setNewKycForm] = useState({
+    name: '',
+    entityType: 'Individual Investor',
+    panCin: '',
+    riskLevel: 'Low' as 'Low' | 'Medium' | 'High'
+  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [datePreset, setDatePreset] = useState('All Dates');
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
 
   // Fetch Live KYC Review Page data from Backend
   useEffect(() => {
@@ -198,18 +218,24 @@ const KycReview: React.FC = () => {
 
           <div className="kyc-header-controls">
             <div className="kyc-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={14} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => setSelectedEntity(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="kyc-date-btn">
-              <Calendar size={14} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={14} color="#64748b" />
-            </div>
-
-            <button className="kyc-new-request-btn">
-              <Plus size={16} color="#ffffff" strokeWidth={2.5} />
+            <button className="kyc-new-request-btn" onClick={() => setShowNewKycModal(true)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <polyline points="17 11 19 13 23 9" />
+              </svg>
               <span>New KYC Request</span>
             </button>
           </div>
@@ -232,67 +258,67 @@ const KycReview: React.FC = () => {
             </div>
           </div>
 
-        {/* Card 2: Verified */}
-        <div className="kyc-kpi-card">
-          <div className="kyc-kpi-icon-wrap green">
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="kyc-kpi-details">
-            <span className="kyc-kpi-label">Verified</span>
-            <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Verified').length}</div>
-            <div className="kyc-kpi-trend positive">
-              <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Verified').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+          {/* Card 2: Verified */}
+          <div className="kyc-kpi-card">
+            <div className="kyc-kpi-icon-wrap green">
+              <CheckCircle2 size={20} />
+            </div>
+            <div className="kyc-kpi-details">
+              <span className="kyc-kpi-label">Verified</span>
+              <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Verified').length}</div>
+              <div className="kyc-kpi-trend positive">
+                <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Verified').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Card 3: Under Review */}
-        <div className="kyc-kpi-card">
-          <div className="kyc-kpi-icon-wrap amber">
-            <Clock size={20} />
-          </div>
-          <div className="kyc-kpi-details">
-            <span className="kyc-kpi-label">Under Review</span>
-            <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Under Review').length}</div>
-            <div className="kyc-kpi-trend amber">
-              <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Under Review').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+          {/* Card 3: Under Review */}
+          <div className="kyc-kpi-card">
+            <div className="kyc-kpi-icon-wrap amber">
+              <Clock size={20} />
+            </div>
+            <div className="kyc-kpi-details">
+              <span className="kyc-kpi-label">Under Review</span>
+              <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Under Review').length}</div>
+              <div className="kyc-kpi-trend amber">
+                <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Under Review').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Card 4: Pending */}
-        <div className="kyc-kpi-card">
-          <div className="kyc-kpi-icon-wrap cyan">
-            <Hourglass size={20} />
-          </div>
-          <div className="kyc-kpi-details">
-            <span className="kyc-kpi-label">Pending</span>
-            <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Pending').length}</div>
-            <div className="kyc-kpi-trend cyan">
-              <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Pending').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+          {/* Card 4: Pending */}
+          <div className="kyc-kpi-card">
+            <div className="kyc-kpi-icon-wrap cyan">
+              <Hourglass size={20} />
+            </div>
+            <div className="kyc-kpi-details">
+              <span className="kyc-kpi-label">Pending</span>
+              <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Pending').length}</div>
+              <div className="kyc-kpi-trend cyan">
+                <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Pending').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Card 5: Rejected */}
-        <div className="kyc-kpi-card">
-          <div className="kyc-kpi-icon-wrap red">
-            <XCircle size={20} />
-          </div>
-          <div className="kyc-kpi-details">
-            <span className="kyc-kpi-label">Rejected</span>
-            <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Rejected').length}</div>
-            <div className="kyc-kpi-trend negative">
-              <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Rejected').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+          {/* Card 5: Rejected */}
+          <div className="kyc-kpi-card">
+            <div className="kyc-kpi-icon-wrap red">
+              <XCircle size={20} />
+            </div>
+            <div className="kyc-kpi-details">
+              <span className="kyc-kpi-label">Rejected</span>
+              <div className="kyc-kpi-value">{kycData.filter(k => k.status === 'Rejected').length}</div>
+              <div className="kyc-kpi-trend negative">
+                <span>{kycData.length > 0 ? ((kycData.filter(k => k.status === 'Rejected').length / kycData.length) * 100).toFixed(1) + '%' : '0%'}</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
         {/* Box 1: Category Tabs (Separate Box - 100% Full Width) */}
         <div className="kyc-tabs-box">
           <div className="kyc-category-tabs">
-            <button 
+            <button
               className={`kyc-tab-btn ${activeCategory === 'All Requests' ? 'active' : ''}`}
               onClick={() => setActiveCategory('All Requests')}
             >
@@ -300,7 +326,7 @@ const KycReview: React.FC = () => {
               <span>All Requests ({kycData.length})</span>
             </button>
 
-            <button 
+            <button
               className={`kyc-tab-btn ${activeCategory === 'Individual Investors' ? 'active' : ''}`}
               onClick={() => setActiveCategory('Individual Investors')}
             >
@@ -308,7 +334,7 @@ const KycReview: React.FC = () => {
               <span>Individual Investors ({kycData.filter(i => i.entityType === 'Individual Investor').length})</span>
             </button>
 
-            <button 
+            <button
               className={`kyc-tab-btn ${activeCategory === 'Corporate Investors' ? 'active' : ''}`}
               onClick={() => setActiveCategory('Corporate Investors')}
             >
@@ -316,7 +342,7 @@ const KycReview: React.FC = () => {
               <span>Corporate Investors ({kycData.filter(i => i.entityType === 'Corporate Investor').length})</span>
             </button>
 
-            <button 
+            <button
               className={`kyc-tab-btn ${activeCategory === 'Directors / KMP' ? 'active' : ''}`}
               onClick={() => setActiveCategory('Directors / KMP')}
             >
@@ -324,7 +350,7 @@ const KycReview: React.FC = () => {
               <span>Directors / KMP ({kycData.filter(i => i.entityType === 'Director / KMP').length})</span>
             </button>
 
-            <button 
+            <button
               className={`kyc-tab-btn ${activeCategory === 'Employees' ? 'active' : ''}`}
               onClick={() => setActiveCategory('Employees')}
             >
@@ -332,7 +358,7 @@ const KycReview: React.FC = () => {
               <span>Employees ({kycData.filter(i => i.entityType === 'Employee').length})</span>
             </button>
 
-            <button 
+            <button
               className={`kyc-tab-btn ${activeCategory === 'Others' ? 'active' : ''}`}
               onClick={() => setActiveCategory('Others')}
             >
@@ -343,7 +369,7 @@ const KycReview: React.FC = () => {
         </div>
 
         {/* Box 2: Filter Toolbar */}
-        <div className="kyc-filters-box">
+        <div className="kyc-filters-box" style={{ overflow: 'visible', flexWrap: 'wrap' }}>
           <div className="kyc-search-box">
             <Search size={14} color="#94a3b8" />
             <input
@@ -355,7 +381,7 @@ const KycReview: React.FC = () => {
           </div>
 
           <div className="kyc-filter-controls-group">
-            <select 
+            <select
               className="kyc-filter-select"
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
@@ -367,7 +393,7 @@ const KycReview: React.FC = () => {
               <option value="Employee">Employee</option>
             </select>
 
-            <select 
+            <select
               className="kyc-filter-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -379,7 +405,7 @@ const KycReview: React.FC = () => {
               <option value="Rejected">Rejected</option>
             </select>
 
-            <select 
+            <select
               className="kyc-filter-select"
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
@@ -391,21 +417,31 @@ const KycReview: React.FC = () => {
             </select>
 
             <div className="kyc-filter-date-wrapper">
-              <button 
-                className={`kyc-filter-btn ${showDatePicker ? 'active' : ''}`}
+              <button
+                className={`kyc-filter-btn ${showDatePicker || datePreset !== 'All Dates' ? 'active' : ''}`}
                 onClick={() => setShowDatePicker(prev => !prev)}
                 title="Select Request Date Range"
               >
                 <Calendar size={13} color="#64748b" />
-                <span>Request Date</span>
+                <span>{datePreset === 'All Dates' ? 'Request Date' : datePreset}</span>
               </button>
 
               {showDatePicker && (
                 <div className="kyc-date-popup">
-                  <div className="kyc-date-preset" onClick={() => setShowDatePicker(false)}>Last 7 Days</div>
-                  <div className="kyc-date-preset" onClick={() => setShowDatePicker(false)}>Last 30 Days</div>
-                  <div className="kyc-date-preset" onClick={() => setShowDatePicker(false)}>This Month</div>
-                  <div className="kyc-date-preset" onClick={() => setShowDatePicker(false)}>Default (Apr - Sep 2026)</div>
+                  {['All Dates', 'Last 7 Days', 'Last 30 Days', 'This Month'].map((preset) => (
+                    <div
+                      key={preset}
+                      className="kyc-date-preset"
+                      style={{ fontWeight: datePreset === preset ? 700 : 500, color: datePreset === preset ? '#1d4ed8' : undefined }}
+                      onClick={() => {
+                        setDatePreset(preset);
+                        setCurrentPage(1);
+                        setShowDatePicker(false);
+                      }}
+                    >
+                      {preset}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -421,7 +457,6 @@ const KycReview: React.FC = () => {
                 <table className="kyc-table">
                   <thead>
                     <tr>
-                      <th className="kyc-index-col">#</th>
                       <th>Request ID</th>
                       <th>Name / Entity</th>
                       <th>Entity Type</th>
@@ -441,304 +476,480 @@ const KycReview: React.FC = () => {
                       </tr>
                     ) : (
                       filteredData.map((row) => {
-                      const isSelected = row.id === selectedRecordId;
+                        const isSelected = row.id === selectedRecordId;
 
-                      let statusClass = 'status-verified';
-                      if (row.status === 'Under Review') statusClass = 'status-review';
-                      else if (row.status === 'Pending') statusClass = 'status-pending';
-                      else if (row.status === 'Rejected') statusClass = 'status-rejected';
+                        let statusClass = 'status-verified';
+                        if (row.status === 'Under Review') statusClass = 'status-review';
+                        else if (row.status === 'Pending') statusClass = 'status-pending';
+                        else if (row.status === 'Rejected') statusClass = 'status-rejected';
 
-                      let riskClass = 'risk-low';
-                      if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
-                      else if (row.riskLevel === 'High') riskClass = 'risk-high';
+                        let riskClass = 'risk-low';
+                        if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
+                        else if (row.riskLevel === 'High') riskClass = 'risk-high';
 
-                      return (
-                        <tr 
-                          key={row.id}
-                          className={`kyc-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedRecordId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td className="kyc-index-col">{row.id}</td>
-                          <td 
-                            className="kyc-req-id clickable"
-                            title="Click Request ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`kyc-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedRecordId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.reqId}
-                          </td>
-                          <td className="kyc-entity-name">{row.name}</td>
-                          <td className="kyc-entity-type">{row.entityType}</td>
-                          <td className="kyc-pan-cin">{row.panCin}</td>
-                          <td className="kyc-req-date">{row.reqDate}</td>
-                          <td>
-                            <span className={`comp-badge ${statusClass}`}>
-                              {row.status}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`comp-badge ${riskClass}`}>
-                              {row.riskLevel}
-                            </span>
-                          </td>
-                          <td>
-                            <button 
-                              className="kyc-action-eye-btn" 
-                              title="View Details"
+                            <td
+                              className="kyc-req-id clickable"
+                              title="Click Request ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedRecordId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.reqId}
+                            </td>
+                            <td className="kyc-entity-name">{row.name}</td>
+                            <td className="kyc-entity-type">{row.entityType}</td>
+                            <td className="kyc-pan-cin">{row.panCin}</td>
+                            <td className="kyc-req-date">{row.reqDate}</td>
+                            <td>
+                              <span className={`comp-badge ${statusClass}`}>
+                                {row.status}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`comp-badge ${riskClass}`}>
+                                {row.riskLevel}
+                              </span>
+                            </td>
+                            <td>
+                              <button
+                                className="kyc-action-eye-btn"
+                                title="View Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedRecordId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="kyc-pagination-footer">
-                <span className="kyc-pagination-info">Showing {filteredData.length > 0 ? 1 : 0} to {Math.min(filteredData.length, 10)} of {kycData.length} requests</span>
+                <span className="kyc-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize + 1} to {Math.min(Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize, filteredData.length)} of {filteredData.length} requests
+                </span>
                 <div className="kyc-pagination-controls">
                   <div className="kyc-page-numbers">
-                    <button className="kyc-page-btn disabled">&lt;</button>
-                    <button className="kyc-page-btn active">1</button>
-                    <button className="kyc-page-btn">2</button>
-                    <button className="kyc-page-btn">3</button>
-                    <button className="kyc-page-btn">4</button>
-                    <button className="kyc-page-btn">5</button>
-                    <span className="kyc-page-dots">...</span>
-                    <button className="kyc-page-btn">29</button>
-                    <button className="kyc-page-btn">&gt;</button>
+                    <button
+                      className={`kyc-page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: Math.max(1, Math.ceil(filteredData.length / pageSize)) }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`kyc-page-btn ${Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`kyc-page-btn ${currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize)) ? 'disabled' : ''}`}
+                      disabled={currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize))}
+                      onClick={() => setCurrentPage(p => Math.min(Math.max(1, Math.ceil(filteredData.length / pageSize)), p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="kyc-page-size-select" defaultValue="12 / page">
-                    <option value="12 / page">12 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="kyc-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
             </div>
           </div>
 
-        {/* Right Side: KYC Details Card */}
-        {showRightPanel && selectedRecord && (
-          <div className="kyc-details-card">
-            {/* Header */}
-            <div className="kyc-details-header">
-              <h2>KYC Details</h2>
-              <button 
-                className="kyc-close-btn" 
-                onClick={() => setShowRightPanel(false)}
-                title="Close"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Profile Info Row */}
-            <div className="kyc-profile-banner">
-              <div className="kyc-avatar">{selectedRecord.initials}</div>
-              <div className="kyc-profile-meta">
-                <div className="kyc-profile-meta-top">
-                  <div>
-                    <div className="kyc-profile-name">{selectedRecord.name}</div>
-                    <div className="kyc-profile-entity">{selectedRecord.entityType}</div>
-                  </div>
-                  <span className={`comp-badge ${
-                    selectedRecord.status === 'Verified' ? 'status-verified' :
-                    selectedRecord.status === 'Under Review' ? 'status-review' :
-                    selectedRecord.status === 'Pending' ? 'status-pending' : 'status-rejected'
-                  }`}>
-                    {selectedRecord.status}
-                  </span>
-                </div>
-                <div className="kyc-profile-subrow">
-                  <span className="kyc-profile-id-tag">{selectedRecord.reqId}</span>
-                  <span>Request Date: {selectedRecord.reqDate}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Sub Tabs */}
-            <div className="kyc-details-tabs">
-              {['Details', 'Documents', 'Verification', 'Remarks', 'History'].map(tab => (
+          {/* Right Side: KYC Details Card */}
+          {showRightPanel && selectedRecord && (
+            <div className="kyc-details-card">
+              {/* Header */}
+              <div className="kyc-details-header">
+                <h2>KYC Details</h2>
                 <button
-                  key={tab}
-                  className={`kyc-details-tab-btn ${activeDetailsTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveDetailsTab(tab)}
+                  className="kyc-close-btn"
+                  onClick={() => setShowRightPanel(false)}
+                  title="Close"
                 >
-                  {tab}
+                  <X size={16} />
                 </button>
-              ))}
-            </div>
-
-            {/* Tab Body: Details */}
-            {activeDetailsTab === 'Details' && (
-              <>
-                {/* 1. Basic Information */}
-                <div className="kyc-section-block">
-                  <div className="kyc-section-title">
-                    <User size={14} />
-                    <span>Basic Information</span>
-                  </div>
-                  <div className="kyc-info-table">
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Full Name</span>
-                      <span className="kyc-info-val">{selectedRecord.name}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Entity Type</span>
-                      <span className="kyc-info-val">{selectedRecord.entityType}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Date Of Birth</span>
-                      <span className="kyc-info-val">{selectedRecord.dob}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Email</span>
-                      <span className="kyc-info-val">{selectedRecord.email}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Phone</span>
-                      <span className="kyc-info-val">{selectedRecord.phone}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Address</span>
-                      <span className="kyc-info-val">{selectedRecord.address}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. Identity Information */}
-                <div className="kyc-section-block">
-                  <div className="kyc-section-title">
-                    <CreditCard size={14} />
-                    <span>Identity Information</span>
-                  </div>
-                  <div className="kyc-info-table">
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">PAN</span>
-                      <span className="kyc-info-val">{selectedRecord.panCin}</span>
-                    </div>
-                    {selectedRecord.aadhaar && (
-                      <div className="kyc-info-row">
-                        <span className="kyc-info-label">Aadhaar</span>
-                        <span className="kyc-info-val">{selectedRecord.aadhaar}</span>
-                      </div>
-                    )}
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Nationality</span>
-                      <span className="kyc-info-val">{selectedRecord.nationality}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Occupation</span>
-                      <span className="kyc-info-val">{selectedRecord.occupation}</span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Source of Funds</span>
-                      <span className="kyc-info-val">{selectedRecord.sourceOfFunds}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Risk Assessment */}
-                <div className="kyc-section-block">
-                  <div className="kyc-section-title">
-                    <ShieldAlert size={14} />
-                    <span>Risk Assessment</span>
-                  </div>
-                  <div className="kyc-info-table">
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Risk Level</span>
-                      <span className="kyc-info-val">
-                        <span className={`comp-badge ${
-                          selectedRecord.riskLevel === 'Low' ? 'risk-low' :
-                          selectedRecord.riskLevel === 'Medium' ? 'risk-medium' : 'risk-high'
-                        }`}>
-                          {selectedRecord.riskLevel}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">PEP Status</span>
-                      <span className={`kyc-info-val ${selectedRecord.pepStatus === 'No' ? 'kyc-val-green' : ''}`}>
-                        {selectedRecord.pepStatus}
-                      </span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Sanctions Check</span>
-                      <span className={`kyc-info-val ${selectedRecord.sanctionsCheck === 'Clear' ? 'kyc-val-green' : ''}`}>
-                        {selectedRecord.sanctionsCheck}
-                      </span>
-                    </div>
-                    <div className="kyc-info-row">
-                      <span className="kyc-info-label">Adverse Media</span>
-                      <span className={`kyc-info-val ${selectedRecord.adverseMedia === 'No issues found' ? 'kyc-val-green' : ''}`}>
-                        {selectedRecord.adverseMedia}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {activeDetailsTab !== 'Details' && (
-              <div style={{ padding: '24px 0', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                <p>No extra records for {activeDetailsTab}</p>
               </div>
-            )}
 
-            {/* Bottom Actions */}
-            <div className="kyc-details-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button 
-                className="kyc-btn-edit" 
-                style={{ background: '#10b981', color: '#fff', border: 'none' }}
-                onClick={handleVerifyKyc}
+              {/* Profile Info Row */}
+              <div className="kyc-profile-banner">
+                <div className="kyc-avatar">{selectedRecord.initials}</div>
+                <div className="kyc-profile-meta">
+                  <div className="kyc-profile-meta-top">
+                    <div>
+                      <div className="kyc-profile-name">{selectedRecord.name}</div>
+                      <div className="kyc-profile-entity">{selectedRecord.entityType}</div>
+                    </div>
+                    <span className={`comp-badge ${selectedRecord.status === 'Verified' ? 'status-verified' :
+                      selectedRecord.status === 'Under Review' ? 'status-review' :
+                        selectedRecord.status === 'Pending' ? 'status-pending' : 'status-rejected'
+                      }`}>
+                      {selectedRecord.status}
+                    </span>
+                  </div>
+                  <div className="kyc-profile-subrow">
+                    <span className="kyc-profile-id-tag">{selectedRecord.reqId}</span>
+                    <span>Request Date: {selectedRecord.reqDate}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sub Tabs */}
+              <div className="kyc-details-tabs">
+                {['Details', 'Documents', 'Verification', 'Remarks', 'History'].map(tab => (
+                  <button
+                    key={tab}
+                    className={`kyc-details-tab-btn ${activeDetailsTab === tab ? 'active' : ''}`}
+                    onClick={() => setActiveDetailsTab(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tab Body: Details */}
+              {activeDetailsTab === 'Details' && (
+                <>
+                  {/* 1. Basic Information */}
+                  <div className="kyc-section-block">
+                    <div className="kyc-section-title">
+                      <User size={14} />
+                      <span>Basic Information</span>
+                    </div>
+                    <div className="kyc-info-table">
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Full Name</span>
+                        <span className="kyc-info-val">{selectedRecord.name}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Entity Type</span>
+                        <span className="kyc-info-val">{selectedRecord.entityType}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Date Of Birth</span>
+                        <span className="kyc-info-val">{selectedRecord.dob}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Email</span>
+                        <span className="kyc-info-val">{selectedRecord.email}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Phone</span>
+                        <span className="kyc-info-val">{selectedRecord.phone}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Address</span>
+                        <span className="kyc-info-val">{selectedRecord.address}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2. Identity Information */}
+                  <div className="kyc-section-block">
+                    <div className="kyc-section-title">
+                      <CreditCard size={14} />
+                      <span>Identity Information</span>
+                    </div>
+                    <div className="kyc-info-table">
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">PAN</span>
+                        <span className="kyc-info-val">{selectedRecord.panCin}</span>
+                      </div>
+                      {selectedRecord.aadhaar && (
+                        <div className="kyc-info-row">
+                          <span className="kyc-info-label">Aadhaar</span>
+                          <span className="kyc-info-val">{selectedRecord.aadhaar}</span>
+                        </div>
+                      )}
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Nationality</span>
+                        <span className="kyc-info-val">{selectedRecord.nationality}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Occupation</span>
+                        <span className="kyc-info-val">{selectedRecord.occupation}</span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Source of Funds</span>
+                        <span className="kyc-info-val">{selectedRecord.sourceOfFunds}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. Risk Assessment */}
+                  <div className="kyc-section-block">
+                    <div className="kyc-section-title">
+                      <ShieldAlert size={14} />
+                      <span>Risk Assessment</span>
+                    </div>
+                    <div className="kyc-info-table">
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Risk Level</span>
+                        <span className="kyc-info-val">
+                          <span className={`comp-badge ${selectedRecord.riskLevel === 'Low' ? 'risk-low' :
+                            selectedRecord.riskLevel === 'Medium' ? 'risk-medium' : 'risk-high'
+                            }`}>
+                            {selectedRecord.riskLevel}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">PEP Status</span>
+                        <span className={`kyc-info-val ${selectedRecord.pepStatus === 'No' ? 'kyc-val-green' : ''}`}>
+                          {selectedRecord.pepStatus}
+                        </span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Sanctions Check</span>
+                        <span className={`kyc-info-val ${selectedRecord.sanctionsCheck === 'Clear' ? 'kyc-val-green' : ''}`}>
+                          {selectedRecord.sanctionsCheck}
+                        </span>
+                      </div>
+                      <div className="kyc-info-row">
+                        <span className="kyc-info-label">Adverse Media</span>
+                        <span className={`kyc-info-val ${selectedRecord.adverseMedia === 'No issues found' ? 'kyc-val-green' : ''}`}>
+                          {selectedRecord.adverseMedia}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeDetailsTab !== 'Details' && (
+                <div style={{ padding: '24px 0', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+                  <p>No extra records for {activeDetailsTab}</p>
+                </div>
+              )}
+
+              {/* Bottom Actions */}
+              <div className="kyc-details-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  className="kyc-btn-edit"
+                  style={{ background: '#10b981', color: '#fff', border: 'none' }}
+                  onClick={handleVerifyKyc}
+                >
+                  <CheckCircle2 size={13} />
+                  <span>Verify KYC</span>
+                </button>
+                <button
+                  className="kyc-btn-edit"
+                  style={{ background: '#ef4444', color: '#fff', border: 'none' }}
+                  onClick={handleRejectKyc}
+                >
+                  <XCircle size={13} />
+                  <span>Reject</span>
+                </button>
+                <button className="kyc-btn-edit">
+                  <Edit3 size={13} />
+                  <span>Edit</span>
+                </button>
+                <button
+                  className="kyc-btn-request-info"
+                  onClick={() => navigate('/compliance/alerts')}
+                >
+                  Request More Info
+                </button>
+                <button className="kyc-btn-view-docs">
+                  View Documents
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* New KYC Request Modal */}
+      {showNewKycModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowNewKycModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '420px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="8.5" cy="7" r="4" />
+                    <polyline points="17 11 19 13 23 9" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>New KYC Request</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Submit investor or entity KYC details for verification</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowNewKycModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
               >
-                <CheckCircle2 size={13} />
-                <span>Verify KYC</span>
-              </button>
-              <button 
-                className="kyc-btn-edit" 
-                style={{ background: '#ef4444', color: '#fff', border: 'none' }}
-                onClick={handleRejectKyc}
-              >
-                <XCircle size={13} />
-                <span>Reject</span>
-              </button>
-              <button className="kyc-btn-edit">
-                <Edit3 size={13} />
-                <span>Edit</span>
-              </button>
-              <button 
-                className="kyc-btn-request-info"
-                onClick={() => navigate('/compliance/alerts')}
-              >
-                Request More Info
-              </button>
-              <button className="kyc-btn-view-docs">
-                View Documents
+                <X size={18} />
               </button>
             </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newKycForm.name.trim() || !newKycForm.panCin.trim()) return;
+                const created: KycRecord = {
+                  id: Date.now(),
+                  reqId: `KYC-${String(kycData.length + 1).padStart(4, '0')}`,
+                  name: newKycForm.name.trim(),
+                  entityType: newKycForm.entityType,
+                  panCin: newKycForm.panCin.trim(),
+                  reqDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  status: 'Pending',
+                  riskLevel: newKycForm.riskLevel,
+                  initials: newKycForm.name.trim().slice(0, 2).toUpperCase(),
+                  dob: '-',
+                  email: '-',
+                  phone: '-',
+                  address: '-',
+                  nationality: 'Indian',
+                  occupation: '-',
+                  sourceOfFunds: '-',
+                  pepStatus: 'No',
+                  sanctionsCheck: 'Clear',
+                  adverseMedia: 'None'
+                };
+                setKycData(prev => [created, ...prev]);
+                setNewKycForm({ name: '', entityType: 'Individual Investor', panCin: '', riskLevel: 'Low' });
+                setShowNewKycModal(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Name / Entity *</label>
+                <input
+                  type="text"
+                  required
+                  value={newKycForm.name}
+                  onChange={(e) => setNewKycForm({ ...newKycForm, name: e.target.value })}
+                  placeholder="Enter investor or entity name..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity Type *</label>
+                <select
+                  required
+                  value={newKycForm.entityType}
+                  onChange={(e) => setNewKycForm({ ...newKycForm, entityType: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="Individual Investor">Individual Investor</option>
+                  <option value="Corporate Investor">Corporate Investor</option>
+                  <option value="Director / KMP">Director / KMP</option>
+                  <option value="Employee">Employee</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>PAN / CIN *</label>
+                <input
+                  type="text"
+                  required
+                  value={newKycForm.panCin}
+                  onChange={(e) => setNewKycForm({ ...newKycForm, panCin: e.target.value })}
+                  placeholder="Enter PAN or CIN..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Risk Level *</label>
+                <select
+                  required
+                  value={newKycForm.riskLevel}
+                  onChange={(e) => setNewKycForm({ ...newKycForm, riskLevel: e.target.value as 'Low' | 'Medium' | 'High' })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowNewKycModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Submit Request
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
 };
 
 export default KycReview;

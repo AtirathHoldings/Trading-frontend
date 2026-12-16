@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   RefreshCcw, IndianRupee, Users, Building2, Clock, Calendar, ChevronDown,
   Search, Download, Eye, Filter, AlertTriangle, ShieldCheck,
@@ -16,6 +16,27 @@ const GroupTradeMonitoring = () => {
 
   const [tradesList, setTradesList] = useState<any[]>([]);
   const [unusualActivityList, setUnusualActivityList] = useState<any[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, companyFilter, sectorFilter, typeFilter]);
+  const [selectedTradeDistSector, setSelectedTradeDistSector] = useState('All');
+  const [tradeDistDropdownOpen, setTradeDistDropdownOpen] = useState(false);
+  const [tradeDistSearch, setTradeDistSearch] = useState('');
+  const [hoveredTradeDistSector, setHoveredTradeDistSector] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
+  const tradeDistDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (tradeDistDropdownRef.current && !tradeDistDropdownRef.current.contains(e.target as Node)) {
+        setTradeDistDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -88,11 +109,6 @@ const GroupTradeMonitoring = () => {
             <p>Monitor, track and analyze all trades happening across group companies in real-time.</p>
           </div>
           <div className="gtm-header-right">
-            <div className="gtm-date-filter">
-              <Calendar size={16} />
-              <span>01 Sep 2026 - 16 Sep 2026</span>
-              <ChevronDown size={16} />
-            </div>
             <button className="gtm-btn-primary">
               <Download size={16} /> Export Report
             </button>
@@ -106,7 +122,7 @@ const GroupTradeMonitoring = () => {
             <div className="gtm-kpi-content">
               <h3>Total Trades</h3>
               <div className="gtm-kpi-val">{totalTrades}</div>
-              <div className="gtm-kpi-trend positive">{totalTrades > 0 ? '↑ +12%' : '-'} <span className="subtext">{totalTrades > 0 ? 'vs last quarter' : 'no trades'}</span></div>
+              <div className="gtm-kpi-trend positive">↑ 0% <span className="subtext">vs last quarter</span></div>
             </div>
           </div>
 
@@ -117,7 +133,7 @@ const GroupTradeMonitoring = () => {
               <div className="gtm-kpi-val">
                 {totalTrades > 0 ? (totalTradeVal >= 10000000 ? `₹ ${(totalTradeVal / 10000000).toFixed(1)} Cr` : `₹ ${(totalTradeVal / 100000).toFixed(1)} L`) : '₹ 0.0 Cr'}
               </div>
-              <div className="gtm-kpi-trend positive">{totalTrades > 0 ? '↑ +18%' : '-'} <span className="subtext">{totalTrades > 0 ? 'vs last quarter' : 'no trades'}</span></div>
+              <div className="gtm-kpi-trend positive">↑ 0% <span className="subtext">vs last quarter</span></div>
             </div>
           </div>
 
@@ -126,7 +142,7 @@ const GroupTradeMonitoring = () => {
             <div className="gtm-kpi-content">
               <h3>Active Traders</h3>
               <div className="gtm-kpi-val">{activeTraders}</div>
-              <div className="gtm-kpi-trend positive">{activeTraders > 0 ? '↑ +8%' : '-'} <span className="subtext">{activeTraders > 0 ? 'vs last quarter' : 'no traders'}</span></div>
+              <div className="gtm-kpi-trend positive">↑ 0% <span className="subtext">vs last quarter</span></div>
             </div>
           </div>
 
@@ -143,8 +159,8 @@ const GroupTradeMonitoring = () => {
             <div className="gtm-kpi-icon green"><Clock size={24} /></div>
             <div className="gtm-kpi-content">
               <h3>Avg. Settlement Time</h3>
-              <div className="gtm-kpi-val">{totalTrades > 0 ? '1.2 Days' : '-'}</div>
-              <div className="gtm-kpi-trend positive">{totalTrades > 0 ? '↓ -28%' : '-'} <span className="subtext">{totalTrades > 0 ? 'vs last quarter' : 'no activity'}</span></div>
+              <div className="gtm-kpi-val">0 Days</div>
+              <div className="gtm-kpi-trend positive">↑ 0% <span className="subtext">vs last quarter</span></div>
             </div>
           </div>
         </div>
@@ -162,40 +178,336 @@ const GroupTradeMonitoring = () => {
               <select className="gtm-select-small"><option>Last 6 Months</option></select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
-              No trade trend data available
-            </div>
+            {tradesList.length > 0 ? (() => {
+              const dateMap: Record<string, { buy: number; sell: number }> = {};
+              tradesList.forEach((m: any) => {
+                const rawDate = String(m.date || '').split(',')[0].trim() || 'Recent';
+                const val = parseFloat(String(m.value || m.tradeValue || 0).replace(/[^0-9.]/g, '')) || 0;
+                if (!dateMap[rawDate]) dateMap[rawDate] = { buy: 0, sell: 0 };
+                if (String(m.type || '').toLowerCase() === 'sell') {
+                  dateMap[rawDate].sell += val;
+                } else {
+                  dateMap[rawDate].buy += val;
+                }
+              });
+
+              const entries = Object.entries(dateMap).slice(0, 7).reverse();
+              const buyVals = entries.map(([, d]) => d.buy);
+              const sellVals = entries.map(([, d]) => d.sell);
+              const maxY = Math.max(10, ...buyVals, ...sellVals);
+              const step = Math.ceil(maxY / 4);
+              const topY = step * 4;
+              const yTicks = [topY, step * 3, step * 2, step, 0];
+
+              const width = 480;
+              const height = 175;
+              const padLeft = 42;
+              const padRight = 16;
+              const padTop = 14;
+              const padBottom = 26;
+              const plotW = width - padLeft - padRight;
+              const plotH = height - padTop - padBottom;
+
+              const getX = (i: number) =>
+                entries.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (entries.length - 1)) * plotW;
+              const getY = (v: number) => padTop + plotH - (v / topY) * plotH;
+
+              const buildPath = (vals: number[]) =>
+                vals.map((v, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(v).toFixed(1)}`).join(' ');
+
+              const buildArea = (vals: number[]) => {
+                if (vals.length === 0) return '';
+                return `${buildPath(vals)} L ${getX(vals.length - 1).toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+              };
+
+              return (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', fontSize: '12px', color: '#475569', marginBottom: '6px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2563eb' }}></span>
+                      Buy Volume
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#16a34a' }}></span>
+                      Sell Volume
+                    </span>
+                  </div>
+                  <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: '180px', overflow: 'visible' }}>
+                    <defs>
+                      <linearGradient id="gtmBuyGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
+                      </linearGradient>
+                      <linearGradient id="gtmSellGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#16a34a" stopOpacity="0.20" />
+                        <stop offset="100%" stopColor="#16a34a" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+
+                    {yTicks.map((tick) => {
+                      const y = getY(tick);
+                      return (
+                        <g key={tick}>
+                          <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                          <text x={padLeft - 8} y={y + 4} textAnchor="end" fontSize="10.5" fill="#64748b">
+                            {tick >= 1000 ? `${(tick / 1000).toFixed(0)}k` : tick}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {entries.map(([label], i) => {
+                      const x = getX(i);
+                      return (
+                        <g key={label}>
+                          <line x1={x} y1={padTop} x2={x} y2={padTop + plotH} stroke="#f1f5f9" strokeWidth="1" />
+                          <text x={x} y={height - 6} textAnchor="middle" fontSize="10" fill="#64748b">
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <path d={buildArea(buyVals)} fill="url(#gtmBuyGrad)" />
+                    <path d={buildArea(sellVals)} fill="url(#gtmSellGrad)" />
+                    <path d={buildPath(buyVals)} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                    <path d={buildPath(sellVals)} fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+
+                    {buyVals.map((v, i) => (
+                      <circle key={`b-${i}`} cx={getX(i)} cy={getY(v)} r="4" fill="#2563eb" stroke="#ffffff" strokeWidth="1.5">
+                        <title>{`Buy: ${v.toLocaleString()}`}</title>
+                      </circle>
+                    ))}
+                    {sellVals.map((v, i) => (
+                      <circle key={`s-${i}`} cx={getX(i)} cy={getY(v)} r="4" fill="#16a34a" stroke="#ffffff" strokeWidth="1.5">
+                        <title>{`Sell: ${v.toLocaleString()}`}</title>
+                      </circle>
+                    ))}
+                  </svg>
+                </div>
+              );
+            })() : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
+                No trade trend data available
+              </div>
+            )}
           </div>
 
           {/* Donut Chart */}
           <div className="gtm-chart-card">
-            <div className="gtm-card-title-row">
+            <div className="gtm-card-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <div className="gtm-card-title">
                 <Building2 size={18} className="icon-blue" />
                 Trade Distribution by Sector
               </div>
-              <select className="gtm-select-small"><option>By Sector</option></select>
             </div>
 
-            {tradesList.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px' }}>
-                {Object.entries(
-                  tradesList.reduce((acc: Record<string, number>, curr: any) => {
-                    const sec = curr.sector || curr.company || 'Other';
-                    acc[sec] = (acc[sec] || 0) + 1;
-                    return acc;
-                  }, {})
-                ).map(([sec, count], idx) => {
-                  const pct = Math.round((count / tradesList.length) * 100);
-                  return (
-                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
-                      <span style={{ color: '#334155' }}>{sec}</span>
-                      <span style={{ fontWeight: 600, color: '#0f172a' }}>{count} ({pct}%)</span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
+            {tradesList.length > 0 ? (() => {
+              const palette = [
+                '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
+                '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#84cc16',
+                '#e11d48', '#0ea5e9', '#a855f7', '#22c55e', '#eab308'
+              ];
+              const sectorMap: Record<string, number> = {};
+              tradesList.forEach((curr: any) => {
+                const sec = curr.sector || curr.company || 'Other';
+                sectorMap[sec] = (sectorMap[sec] || 0) + 1;
+              });
+              const entries = Object.entries(sectorMap).sort((a, b) => b[1] - a[1]);
+              const totalCount = tradesList.length;
+
+              const cx = 90;
+              const cy = 90;
+              const radius = 82;
+              let currentAngle = -Math.PI / 2;
+
+              const slices = entries.map(([sec, count], idx) => {
+                const pctNum = (count / totalCount) * 100;
+                const sliceAngle = (pctNum / 100) * 2 * Math.PI;
+                const startAngle = currentAngle;
+                const endAngle = currentAngle + sliceAngle;
+                const midAngle = startAngle + sliceAngle / 2;
+                currentAngle = endAngle;
+
+                const x1 = cx + radius * Math.cos(startAngle);
+                const y1 = cy + radius * Math.sin(startAngle);
+                const x2 = cx + radius * Math.cos(endAngle);
+                const y2 = cy + radius * Math.sin(endAngle);
+                const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+                const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                  ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                  : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+                const labelRadius = radius * 0.62;
+                return {
+                  name: sec,
+                  count,
+                  pct: pctNum.toFixed(1),
+                  pctNum,
+                  color: palette[idx % palette.length],
+                  pathData,
+                  sliceAngle,
+                  labelX: cx + labelRadius * Math.cos(midAngle),
+                  labelY: cy + labelRadius * Math.sin(midAngle),
+                  popX: 5 * Math.cos(midAngle),
+                  popY: 5 * Math.sin(midAngle),
+                };
+              });
+
+              const top3 = slices.slice(0, 3);
+              const othersPct = slices.slice(3).reduce((s, c) => s + c.pctNum, 0);
+
+              return (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '16px', padding: '16px 8px', flexWrap: 'wrap' }}>
+                  {/* Solid Pie Chart */}
+                  <div style={{ position: 'relative', width: '190px', height: '190px', flexShrink: 0, margin: '0 auto' }}>
+                    {hoveredTradeDistSector && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '-36px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: '#0f172a',
+                          color: '#ffffff',
+                          padding: '5px 10px',
+                          borderRadius: '6px',
+                          fontSize: '11px',
+                          fontWeight: 500,
+                          whiteSpace: 'nowrap',
+                          zIndex: 20,
+                          pointerEvents: 'none',
+                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                        }}
+                      >
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: hoveredTradeDistSector.color, flexShrink: 0 }} />
+                        <span>{hoveredTradeDistSector.name}</span>
+                        <span style={{ color: '#93c5fd', fontWeight: 600 }}>({hoveredTradeDistSector.count} • {hoveredTradeDistSector.pct}%)</span>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '-5px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            width: 0,
+                            height: 0,
+                            borderLeft: '5px solid transparent',
+                            borderRight: '5px solid transparent',
+                            borderTop: '5px solid #0f172a',
+                          }}
+                        />
+                      </div>
+                    )}
+                    <svg width="190" height="190" viewBox="0 0 180 180" style={{ overflow: 'visible' }}>
+                      {slices.map((slice) => {
+                        const isHovered = hoveredTradeDistSector?.name === slice.name;
+                        const isDimmed = hoveredTradeDistSector !== null && !isHovered;
+                        return (
+                          <g
+                            key={slice.name}
+                            style={{
+                              cursor: 'pointer',
+                              transition: 'transform 0.18s ease, opacity 0.18s ease',
+                              transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                            }}
+                            opacity={isDimmed ? 0.55 : 1}
+                            onMouseEnter={() => setHoveredTradeDistSector({ name: slice.name, count: slice.count, pct: slice.pct, color: slice.color })}
+                            onMouseLeave={() => setHoveredTradeDistSector(null)}
+                          >
+                            <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1.2" />
+                            {slice.sliceAngle > 0.38 && slice.pctNum > 0 && (
+                              <text
+                                x={slice.labelX}
+                                y={slice.labelY}
+                                fill="#ffffff"
+                                fontSize="8.5"
+                                fontWeight="600"
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                style={{ pointerEvents: 'none' }}
+                              >
+                                {slice.pct}%
+                              </text>
+                            )}
+                            
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  {/* Side Legend: Top 3 Sectors + Others */}
+                  <div style={{ flex: 1, minWidth: '155px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {top3.map((item) => {
+                      const isHovered = hoveredTradeDistSector?.name === item.name;
+                      return (
+                        <div
+                          key={item.name}
+                          onMouseEnter={() => setHoveredTradeDistSector({ name: item.name, count: item.count, pct: item.pct, color: item.color })}
+                          onMouseLeave={() => setHoveredTradeDistSector(null)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                            <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
+                            <span
+                              title={item.name}
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: isHovered ? 600 : 500,
+                                color: '#1e293b',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {item.name}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', flexShrink: 0 }}>
+                            {item.pct}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {slices.length > 3 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '5px 8px',
+                          borderTop: '1px solid #f1f5f9',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#94a3b8', flexShrink: 0 }} />
+                          <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>
+                            Others ({slices.length - 3})
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', flexShrink: 0 }}>
+                          {othersPct.toFixed(1)}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })() : (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '180px', color: '#64748b', fontSize: '13px' }}>
                 No sector trade data available
               </div>
@@ -222,30 +534,15 @@ const GroupTradeMonitoring = () => {
               </div>
               <select className="gtm-select" value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)}>
                 <option value="All Companies">All Companies</option>
-                <option value="Atirath Traders">Atirath Traders</option>
-                <option value="Atirath Holdings">Atirath Holdings</option>
-                <option value="Atirath Technologies">Atirath Technologies</option>
-                <option value="Farm Vantara">Farm Vantara</option>
-                <option value="Goeazymart">Goeazymart</option>
-                <option value="Tri Energy Battery">Tri Energy Battery</option>
-              </select>
-              <select className="gtm-select" value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)}>
-                <option value="All Sectors">All Sectors</option>
-                <option value="Trading">Trading</option>
-                <option value="Renewable Energy">Renewable Energy</option>
-                <option value="Technology">Technology</option>
-                <option value="Agriculture">Agriculture</option>
-                <option value="Retail">Retail</option>
-                <option value="Energy Storage">Energy Storage</option>
+                {Array.from(new Set(tradesList.map((t: any) => t.company).filter(Boolean))).map((comp: any) => (
+                  <option key={comp} value={comp}>{comp}</option>
+                ))}
               </select>
               <select className="gtm-select" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                 <option value="All Trade Types">All Trade Types</option>
                 <option value="Buy">Buy</option>
                 <option value="Sell">Sell</option>
               </select>
-              <button className="gtm-btn-outline" onClick={() => { setSearchTerm(''); setCompanyFilter('All Companies'); setSectorFilter('All Sectors'); setTypeFilter('All Trade Types'); }}>
-                <Filter size={16} /> Filters
-              </button>
             </div>
           </div>
 
@@ -253,7 +550,6 @@ const GroupTradeMonitoring = () => {
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
                   <th>Trade ID</th>
                   <th>Date & Time</th>
                   <th>Buyer</th>
@@ -276,9 +572,8 @@ const GroupTradeMonitoring = () => {
                       No trades found matching the criteria.
                     </td>
                   </tr>
-                ) : filteredTrades.map((row, idx) => (
+                ) : filteredTrades.slice((Math.min(currentPage, Math.max(1, Math.ceil(filteredTrades.length / pageSize))) - 1) * pageSize, Math.min(currentPage, Math.max(1, Math.ceil(filteredTrades.length / pageSize))) * pageSize).map((row, idx) => (
                   <tr key={row.id}>
-                    <td>{idx + 1}</td>
                     <td>{row.tradeId}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{row.date}</td>
                     <td>{row.buyer}</td>
@@ -306,20 +601,47 @@ const GroupTradeMonitoring = () => {
             </table>
           </div>
 
-          <div className="gtm-pagination-info">
-            <span>Showing {filteredTrades.length === 0 ? 0 : 1} to {filteredTrades.length} of {tradesList.length} trades</span>
-            <div className="gtm-pagination-controls" style={{ marginLeft: 'auto' }}>
-              <button className="page-btn disabled">&lt;</button>
-              <button className="page-btn active">1</button>
-              <button className="page-btn">2</button>
-              <button className="page-btn">3</button>
-              <button className="page-btn">4</button>
-              <button className="page-btn">5</button>
-              <span>...</span>
-              <button className="page-btn">156</button>
-              <button className="page-btn">&gt;</button>
-            </div>
-          </div>
+          {(() => {
+            const totalPages = Math.max(1, Math.ceil(filteredTrades.length / pageSize));
+            const safePage = Math.min(currentPage, totalPages);
+            const startIdx = (safePage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, filteredTrades.length);
+            return (
+              <div className="gtm-pagination-info">
+                <span>
+                  Showing {filteredTrades.length === 0 ? 0 : startIdx + 1} to {endIdx} of {filteredTrades.length} trades
+                </span>
+                <div className="gtm-pagination-controls" style={{ marginLeft: 'auto' }}>
+                  <button
+                    type="button"
+                    className={`page-btn ${safePage <= 1 ? 'disabled' : ''}`}
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                  >
+                    &lt;
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      type="button"
+                      key={page}
+                      className={`page-btn ${safePage === page ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={`page-btn ${safePage >= totalPages ? 'disabled' : ''}`}
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                  >
+                    &gt;
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Bottom Grid */}

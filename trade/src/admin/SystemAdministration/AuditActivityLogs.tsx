@@ -120,6 +120,7 @@ const AuditActivityLogs: React.FC = () => {
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [hoveredModule, setHoveredModule] = useState<{ label: string; count: number; pct: string; color: string } | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -174,15 +175,159 @@ const AuditActivityLogs: React.FC = () => {
         }
       }
 
+      // Date range filter
+      if (fromDate || toDate) {
+        const itemDate = new Date(item.timestamp);
+        if (!isNaN(itemDate.getTime())) {
+          const itemTime = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate()).getTime();
+          if (fromDate) {
+            const fDate = new Date(fromDate);
+            if (!isNaN(fDate.getTime())) {
+              const fromTime = new Date(fDate.getFullYear(), fDate.getMonth(), fDate.getDate()).getTime();
+              if (itemTime < fromTime) return false;
+            }
+          }
+          if (toDate) {
+            const tDate = new Date(toDate);
+            if (!isNaN(tDate.getTime())) {
+              const toTime = new Date(tDate.getFullYear(), tDate.getMonth(), tDate.getDate()).getTime();
+              if (itemTime > toTime) return false;
+            }
+          }
+        }
+      }
+
       return true;
     });
-  }, [logs, activeTab, selectedModule, selectedAction, selectedUser, searchTerm]);
+  }, [logs, activeTab, selectedModule, selectedAction, selectedUser, searchTerm, fromDate, toDate]);
+
+  // KPI counts derived from API logs
+  const totalLogsCount = logs.length;
+  const userActivitiesCount = logs.filter(item => ['Login', 'Create', 'Update'].includes(item.action)).length;
+  const systemChangesCount = logs.filter(item => ['Trading Rules', 'System Settings', 'Access Control'].includes(item.module)).length;
+  const securityEventsCount = logs.filter(item => ['Authentication', 'Access Control'].includes(item.module)).length;
+  const failedActionsCount = logs.filter(item => item.status === 'Failed').length;
+
+  // Dynamic analytics derived from API logs
+  const moduleStats = useMemo(() => {
+    const categories = [
+      { label: 'Authentication', color: '#ef4444', match: (m: string) => m === 'Authentication' },
+      { label: 'Trading', color: '#3b82f6', match: (m: string) => m === 'Trading Rules' || m === 'Trading' },
+      { label: 'User Management', color: '#f59e0b', match: (m: string) => m === 'User Management' },
+      { label: 'System Settings', color: '#a855f7', match: (m: string) => m === 'System Settings' },
+      { label: 'Notification', color: '#06b6d4', match: (m: string) => m === 'Notification' },
+      { label: 'Compliance', color: '#ec4899', match: (m: string) => m === 'Compliance' },
+    ];
+    const total = logs.length;
+    const circumference = 238.76;
+    let offset = 0;
+    const counts = categories.map(cat => ({
+      label: cat.label,
+      color: cat.color,
+      count: logs.filter(l => cat.match(l.module)).length,
+    }));
+    const matchedTotal = counts.reduce((sum, c) => sum + c.count, 0);
+    counts.push({
+      label: 'Others',
+      color: '#64748b',
+      count: Math.max(0, total - matchedTotal),
+    });
+
+    return counts.map(c => {
+      const pct = total > 0 ? (c.count / total) * 100 : 0;
+      const dash = (pct / 100) * circumference;
+      const currentOffset = offset;
+      offset -= dash;
+      return {
+        label: c.label,
+        color: c.color,
+        count: c.count,
+        pct: pct.toFixed(1),
+        dashArray: `${dash.toFixed(2)} ${(circumference - dash).toFixed(2)}`,
+        dashOffset: currentOffset.toFixed(2),
+      };
+    });
+  }, [logs]);
+
+  const actionStats = useMemo(() => {
+    const categories = [
+      { label: 'Login', color: '#10b981', match: (a: string) => a === 'Login' },
+      { label: 'Update', color: '#3b82f6', match: (a: string) => a === 'Update' },
+      { label: 'Create', color: '#a855f7', match: (a: string) => a === 'Create' },
+      { label: 'Delete', color: '#ef4444', match: (a: string) => a === 'Delete' },
+      { label: 'Approve', color: '#f59e0b', match: (a: string) => a === 'Approve' },
+    ];
+    const total = logs.length;
+    const counts = categories.map(cat => ({
+      label: cat.label,
+      color: cat.color,
+      count: logs.filter(l => cat.match(l.action)).length,
+    }));
+    const matchedTotal = counts.reduce((sum, c) => sum + c.count, 0);
+    counts.push({
+      label: 'Others',
+      color: '#94a3b8',
+      count: Math.max(0, total - matchedTotal),
+    });
+
+    return counts.map(c => {
+      const pct = total > 0 ? (c.count / total) * 100 : 0;
+      return {
+        label: c.label,
+        color: c.color,
+        count: c.count,
+        pct: pct.toFixed(1),
+      };
+    });
+  }, [logs]);
+
+  const trendStats = useMemo(() => {
+    const monthMap = new Map<string, { label: string; sortKey: number; user: number; system: number; security: number; failed: number }>();
+    logs.forEach(item => {
+      const parsed = new Date(item.timestamp);
+      const isValid = !isNaN(parsed.getTime());
+      const label = isValid
+        ? parsed.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+        : 'Current';
+      const sortKey = isValid ? parsed.getFullYear() * 100 + parsed.getMonth() : 0;
+      if (!monthMap.has(label)) {
+        monthMap.set(label, { label, sortKey, user: 0, system: 0, security: 0, failed: 0 });
+      }
+      const entry = monthMap.get(label)!;
+      if (['Login', 'Create', 'Update'].includes(item.action)) entry.user += 1;
+      if (['Trading Rules', 'System Settings', 'Access Control'].includes(item.module)) entry.system += 1;
+      if (['Authentication', 'Access Control'].includes(item.module)) entry.security += 1;
+      if (item.status === 'Failed') entry.failed += 1;
+    });
+
+    const sorted = Array.from(monthMap.values()).sort((a, b) => a.sortKey - b.sortKey).slice(-6);
+    const maxVal = Math.max(
+      1,
+      ...sorted.flatMap(d => [d.user, d.system, d.security, d.failed])
+    );
+    const yMax = Math.ceil(maxVal / 10) * 10 || 10;
+    const xPositions = sorted.length === 1
+      ? [160]
+      : sorted.map((_, i) => 35 + (i * 250) / (sorted.length - 1));
+
+    const toY = (val: number) => 86 - (val / yMax) * 66;
+
+    return {
+      months: sorted,
+      yMax,
+      xPositions,
+      userPoints: sorted.map((d, i) => [xPositions[i], toY(d.user)] as [number, number]),
+      systemPoints: sorted.map((d, i) => [xPositions[i], toY(d.system)] as [number, number]),
+      securityPoints: sorted.map((d, i) => [xPositions[i], toY(d.security)] as [number, number]),
+      failedPoints: sorted.map((d, i) => [xPositions[i], toY(d.failed)] as [number, number]),
+    };
+  }, [logs]);
 
   // Pagination calculation
-  const totalItems = 12842; // matching exact KPI & screenshot display
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const totalItems = filteredLogs.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedLogs = filteredLogs.slice(0, itemsPerPage);
+  const paginatedLogs = filteredLogs.slice(startIndex, startIndex + itemsPerPage);
 
   // Selected Log item
   const selectedLog = useMemo(() => {
@@ -199,7 +344,29 @@ const AuditActivityLogs: React.FC = () => {
   };
 
   const handleExportLogs = () => {
-    showToast('Exporting complete audit log archive (CSV)...');
+    const headers = ['Timestamp', 'User', 'Role', 'Action', 'Module', 'Description', 'Status', 'IP Address'];
+    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredLogs.map(log => [
+      escapeCsv(log.timestamp),
+      escapeCsv(log.user?.name),
+      escapeCsv(log.user?.role),
+      escapeCsv(log.action),
+      escapeCsv(log.module),
+      escapeCsv(log.details),
+      escapeCsv(log.status),
+      escapeCsv(log.ipAddress),
+    ].join(','));
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `audit-activity-logs-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredLogs.length} audit logs to CSV`);
   };
 
   // Badges helper
@@ -234,8 +401,10 @@ const AuditActivityLogs: React.FC = () => {
               value={selectedSubsidiary}
               onChange={(e) => setSelectedSubsidiary(e.target.value)}
             >
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Securities Ltd">Atirath Securities Ltd</option>
+              <option value="All">All Companies</option>
+              {Array.from(new Set(logs.map((l: any) => l.company).filter(Boolean))).map((comp: any) => (
+                <option key={comp} value={comp}>{comp}</option>
+              ))}
               <option value="FinTech Subsidiary Corp">FinTech Subsidiary Corp</option>
               <option value="Global Escrow Partners">Global Escrow Partners</option>
             </select>
@@ -258,10 +427,9 @@ const AuditActivityLogs: React.FC = () => {
             </div>
             <div className="aal-kpi-details">
               <span className="aal-kpi-title">Total Logs</span>
-              <span className="aal-kpi-value">12,842</span>
-              <span className="aal-kpi-trend positive">
-                <TrendingUp size={11} />
-                +18% vs last quarter
+              <span className="aal-kpi-value">{totalLogsCount.toLocaleString()}</span>
+              <span className="aal-kpi-trend" style={{ color: '#64748b' }}>
+                All recorded events
               </span>
             </div>
           </div>
@@ -272,10 +440,9 @@ const AuditActivityLogs: React.FC = () => {
             </div>
             <div className="aal-kpi-details">
               <span className="aal-kpi-title">User Activities</span>
-              <span className="aal-kpi-value">6,420</span>
-              <span className="aal-kpi-trend positive">
-                <TrendingUp size={11} />
-                +12% vs last quarter
+              <span className="aal-kpi-value">{userActivitiesCount.toLocaleString()}</span>
+              <span className="aal-kpi-trend" style={{ color: '#64748b' }}>
+                User-triggered logs
               </span>
             </div>
           </div>
@@ -286,10 +453,9 @@ const AuditActivityLogs: React.FC = () => {
             </div>
             <div className="aal-kpi-details">
               <span className="aal-kpi-title">System Changes</span>
-              <span className="aal-kpi-value">2,184</span>
-              <span className="aal-kpi-trend positive">
-                <TrendingUp size={11} />
-                +25% vs last quarter
+              <span className="aal-kpi-value">{systemChangesCount.toLocaleString()}</span>
+              <span className="aal-kpi-trend" style={{ color: '#64748b' }}>
+                Configuration &amp; updates
               </span>
             </div>
           </div>
@@ -300,10 +466,9 @@ const AuditActivityLogs: React.FC = () => {
             </div>
             <div className="aal-kpi-details">
               <span className="aal-kpi-title">Security Events</span>
-              <span className="aal-kpi-value">1,206</span>
-              <span className="aal-kpi-trend negative">
-                <TrendingDown size={11} />
-                -8% vs last quarter
+              <span className="aal-kpi-value">{securityEventsCount.toLocaleString()}</span>
+              <span className="aal-kpi-trend" style={{ color: '#64748b' }}>
+                Auth &amp; security logs
               </span>
             </div>
           </div>
@@ -314,10 +479,9 @@ const AuditActivityLogs: React.FC = () => {
             </div>
             <div className="aal-kpi-details">
               <span className="aal-kpi-title">Failed Actions</span>
-              <span className="aal-kpi-value">432</span>
-              <span className="aal-kpi-trend negative">
-                <TrendingDown size={11} />
-                -15% vs last quarter
+              <span className="aal-kpi-value">{failedActionsCount.toLocaleString()}</span>
+              <span className="aal-kpi-trend" style={{ color: '#64748b' }}>
+                Failed or blocked
               </span>
             </div>
           </div>
@@ -381,15 +545,9 @@ const AuditActivityLogs: React.FC = () => {
             onChange={(e) => { setSelectedModule(e.target.value); setCurrentPage(1); }}
           >
             <option value="All Modules">All Modules</option>
-            <option value="Authentication">Authentication</option>
-            <option value="Trading Rules">Trading Rules</option>
-            <option value="User Management">User Management</option>
-            <option value="Approval Workflow">Approval Workflow</option>
-            <option value="System Settings">System Settings</option>
-            <option value="Notification">Notification</option>
-            <option value="Reports">Reports</option>
-            <option value="Access Control">Access Control</option>
-            <option value="Compliance">Compliance</option>
+            {Array.from(new Set(logs.map(l => l.module).filter(Boolean))).map(mod => (
+              <option key={mod} value={mod}>{mod}</option>
+            ))}
           </select>
 
           <select 
@@ -398,13 +556,9 @@ const AuditActivityLogs: React.FC = () => {
             onChange={(e) => { setSelectedAction(e.target.value); setCurrentPage(1); }}
           >
             <option value="All Actions">All Actions</option>
-            <option value="Login">Login</option>
-            <option value="Update">Update</option>
-            <option value="Create">Create</option>
-            <option value="Approve">Approve</option>
-            <option value="Delete">Delete</option>
-            <option value="Export">Export</option>
-            <option value="Failed Login">Failed Login</option>
+            {Array.from(new Set(logs.map(l => l.action).filter(Boolean))).map(act => (
+              <option key={act} value={act}>{act}</option>
+            ))}
           </select>
 
           <select 
@@ -413,34 +567,43 @@ const AuditActivityLogs: React.FC = () => {
             onChange={(e) => { setSelectedUser(e.target.value); setCurrentPage(1); }}
           >
             <option value="All Users">All Users</option>
-            
-            
-            <option value="Suresh Kumar">Suresh Kumar</option>
-            <option value="Ananya Reddy">Ananya Reddy</option>
-            <option value="Vikram Rao">Vikram Rao</option>
-            <option value="Neha Sharma">Neha Sharma</option>
-            <option value="Rajesh Mehta">Rajesh Mehta</option>
-            <option value="Lakshmi Narayan">Lakshmi Narayan</option>
-            <option value="Kavya Iyer">Kavya Iyer</option>
-            <option value="Sunil Verma">Sunil Verma</option>
+            {Array.from(new Set(logs.map(l => l.user?.name).filter(Boolean))).map(userName => (
+              <option key={userName} value={userName}>{userName}</option>
+            ))}
           </select>
 
-          <div className="aal-date-range-wrap">
-            <Calendar size={13} />
+          <div
+            className="aal-date-range-wrap"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              flexWrap: 'wrap',
+              padding: '4px 10px',
+              minHeight: '38px',
+            }}
+          >
+            <Calendar size={14} style={{ flexShrink: 0, color: '#64748b' }} />
             <input 
-              type="text" 
+              type={fromDate ? 'date' : 'text'}
+              onFocus={(e) => { e.target.type = 'date'; }}
+              onBlur={(e) => { if (!e.target.value) e.target.type = 'text'; }}
               className="aal-date-input" 
+              style={{ width: '118px', minWidth: '105px', flex: '1 1 105px' }}
               placeholder="From Date" 
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
+              onChange={(e) => { setFromDate(e.target.value); setCurrentPage(1); }}
             />
-            <span>-</span>
+            <span style={{ color: '#94a3b8', flexShrink: 0 }}>-</span>
             <input 
-              type="text" 
+              type={toDate ? 'date' : 'text'}
+              onFocus={(e) => { e.target.type = 'date'; }}
+              onBlur={(e) => { if (!e.target.value) e.target.type = 'text'; }}
               className="aal-date-input" 
+              style={{ width: '118px', minWidth: '105px', flex: '1 1 105px' }}
               placeholder="To Date" 
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
+              onChange={(e) => { setToDate(e.target.value); setCurrentPage(1); }}
             />
           </div>
         </div>
@@ -453,7 +616,6 @@ const AuditActivityLogs: React.FC = () => {
               <table className="aal-table">
                 <thead>
                   <tr>
-                    <th className="aal-col-id">#</th>
                     <th className="aal-col-time">Timestamp</th>
                     <th className="aal-col-user">User</th>
                     <th className="aal-col-action">Action</th>
@@ -480,7 +642,6 @@ const AuditActivityLogs: React.FC = () => {
                         className={isSelected ? 'selected' : ''}
                         onClick={() => handleRowClick(item)}
                       >
-                        <td className="aal-col-id" style={{ color: '#64748b', fontWeight: 600 }}>{item.id}</td>
                         <td className="aal-col-time" style={{ color: '#475569' }}>{item.timestamp}</td>
                         <td className="aal-col-user">
                           <div className="aal-user-cell">
@@ -563,7 +724,7 @@ const AuditActivityLogs: React.FC = () => {
             {/* Pagination Footer */}
             <div className="aal-pagination-footer">
               <div>
-                Showing {filteredLogs.length === 0 ? 0 : 1} to {paginatedLogs.length} of {filteredLogs.length} logs
+                Showing {filteredLogs.length === 0 ? 0 : startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredLogs.length)} of {filteredLogs.length} logs
               </div>
 
               <div className="aal-pagination-controls">
@@ -576,45 +737,34 @@ const AuditActivityLogs: React.FC = () => {
                   <ChevronLeft size={13} />
                 </button>
 
-                <button 
-                  className={`aal-page-btn ${currentPage === 1 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(1)}
-                >
-                  1
-                </button>
-                <button 
-                  className={`aal-page-btn ${currentPage === 2 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(2)}
-                >
-                  2
-                </button>
-                <button 
-                  className={`aal-page-btn ${currentPage === 3 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(3)}
-                >
-                  3
-                </button>
-                <button 
-                  className={`aal-page-btn ${currentPage === 4 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(4)}
-                >
-                  4
-                </button>
-                <button 
-                  className={`aal-page-btn ${currentPage === 5 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(5)}
-                >
-                  5
-                </button>
-
-                <span style={{ color: '#94a3b8', fontSize: '10px' }}>...</span>
-
-                <button 
-                  className="aal-page-btn"
-                  onClick={() => setCurrentPage(1285)}
-                >
-                  1,285
-                </button>
+                {(() => {
+                  const pages: (number | 'ellipsis-start' | 'ellipsis-end')[] = [];
+                  if (totalPages <= 7) {
+                    for (let i = 1; i <= totalPages; i++) pages.push(i);
+                  } else {
+                    pages.push(1);
+                    if (currentPage > 3) pages.push('ellipsis-start');
+                    const start = Math.max(2, currentPage - 1);
+                    const end = Math.min(totalPages - 1, currentPage + 1);
+                    for (let i = start; i <= end; i++) pages.push(i);
+                    if (currentPage < totalPages - 2) pages.push('ellipsis-end');
+                    pages.push(totalPages);
+                  }
+                  return pages.map((p) => {
+                    if (p === 'ellipsis-start' || p === 'ellipsis-end') {
+                      return <span key={p} style={{ color: '#94a3b8', fontSize: '10px' }}>...</span>;
+                    }
+                    return (
+                      <button
+                        key={p}
+                        className={`aal-page-btn ${currentPage === p ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(p)}
+                      >
+                        {p.toLocaleString()}
+                      </button>
+                    );
+                  });
+                })()}
 
                 <button 
                   className="aal-page-btn"
@@ -791,153 +941,158 @@ const AuditActivityLogs: React.FC = () => {
               </div>
             </div>
 
-            <div className="aal-donut-wrapper">
-              <div className="aal-donut-chart-container">
-                <svg width="115" height="115" viewBox="0 0 115 115" style={{ transform: 'rotate(-90deg)' }}>
-                  {/* Total circumference = 2 * PI * 38 = 238.76 */}
-                  {/* Authentication: 28.4% => 67.8 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#ef4444"
-                    strokeWidth="15"
-                    strokeDasharray="67.8 170.9"
-                    strokeDashoffset="0"
-                  />
-                  {/* Trading: 18.2% => 43.4 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#3b82f6"
-                    strokeWidth="15"
-                    strokeDasharray="43.4 195.3"
-                    strokeDashoffset="-67.8"
-                  />
-                  {/* User Management: 15.6% => 37.2 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#f59e0b"
-                    strokeWidth="15"
-                    strokeDasharray="37.2 201.5"
-                    strokeDashoffset="-111.2"
-                  />
-                  {/* System Settings: 12.1% => 28.8 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#a855f7"
-                    strokeWidth="15"
-                    strokeDasharray="28.8 209.9"
-                    strokeDashoffset="-148.4"
-                  />
-                  {/* Notification: 9.8% => 23.4 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#06b6d4"
-                    strokeWidth="15"
-                    strokeDasharray="23.4 215.3"
-                    strokeDashoffset="-177.2"
-                  />
-                  {/* Compliance: 8.7% => 20.8 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#ec4899"
-                    strokeWidth="15"
-                    strokeDasharray="20.8 217.9"
-                    strokeDashoffset="-200.6"
-                  />
-                  {/* Others: 7.2% => 17.2 */}
-                  <circle
-                    cx="57.5"
-                    cy="57.5"
-                    r="38"
-                    fill="transparent"
-                    stroke="#64748b"
-                    strokeWidth="15"
-                    strokeDasharray="17.2 221.5"
-                    strokeDashoffset="-221.4"
-                  />
-                </svg>
+            <div className="aal-donut-wrapper" style={{ paddingTop: '14px' }}>
+              {(() => {
+                const nonZero = moduleStats.filter(s => s.count > 0);
+                const cx = 60;
+                const cy = 60;
+                const radius = 52;
+                let currentAngle = -Math.PI / 2;
 
-                <div className="aal-donut-center-text">
-                  <span className="total">12,842</span>
-                  <span className="label">Total Logs</span>
-                </div>
-              </div>
+                const slices = nonZero.map((stat) => {
+                  const pctNum = totalLogsCount > 0 ? (stat.count / totalLogsCount) * 100 : 0;
+                  const sliceAngle = (pctNum / 100) * 2 * Math.PI;
+                  const startAngle = currentAngle;
+                  const endAngle = currentAngle + sliceAngle;
+                  const midAngle = startAngle + sliceAngle / 2;
+                  currentAngle = endAngle;
 
-              {/* Legend List */}
-              <div className="aal-donut-legend">
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#ef4444' }} />
-                    <span className="aal-legend-label">Authentication</span>
-                  </div>
-                  <span className="aal-legend-val">28.4% (3,648)</span>
-                </div>
+                  const x1 = cx + radius * Math.cos(startAngle);
+                  const y1 = cy + radius * Math.sin(startAngle);
+                  const x2 = cx + radius * Math.cos(endAngle);
+                  const y2 = cy + radius * Math.sin(endAngle);
+                  const largeArc = sliceAngle > Math.PI ? 1 : 0;
 
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#3b82f6' }} />
-                    <span className="aal-legend-label">Trading</span>
-                  </div>
-                  <span className="aal-legend-val">18.2% (2,338)</span>
-                </div>
+                  const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                    ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                    : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
 
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#f59e0b' }} />
-                    <span className="aal-legend-label">User Management</span>
-                  </div>
-                  <span className="aal-legend-val">15.6% (2,002)</span>
-                </div>
+                  const labelRadius = sliceAngle >= 2 * Math.PI - 0.001 ? 0 : radius * 0.6;
+                  return {
+                    ...stat,
+                    pctNum,
+                    pathData,
+                    sliceAngle,
+                    labelX: cx + labelRadius * Math.cos(midAngle),
+                    labelY: cy + labelRadius * Math.sin(midAngle),
+                    popX: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 2.5 * Math.cos(midAngle),
+                    popY: sliceAngle >= 2 * Math.PI - 0.001 ? 0 : 2.5 * Math.sin(midAngle),
+                  };
+                });
 
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#a855f7' }} />
-                    <span className="aal-legend-label">System Settings</span>
-                  </div>
-                  <span className="aal-legend-val">12.1% (1,553)</span>
-                </div>
+                return (
+                  <>
+                    <div className="aal-donut-chart-container" style={{ position: 'relative', width: '125px', height: '125px', flexShrink: 0 }}>
+                      {hoveredModule && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '-24px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            backgroundColor: '#0f172a',
+                            color: '#ffffff',
+                            padding: '3px 8px',
+                            borderRadius: '5px',
+                            fontSize: '10px',
+                            fontWeight: 500,
+                            whiteSpace: 'nowrap',
+                            zIndex: 20,
+                            pointerEvents: 'none',
+                            boxShadow: '0 4px 10px rgba(15, 23, 42, 0.18)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: hoveredModule.color, flexShrink: 0 }} />
+                          <span>{hoveredModule.label}</span>
+                          <span style={{ color: '#93c5fd', fontWeight: 600 }}>({hoveredModule.count} • {hoveredModule.pct}%)</span>
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: '-4px',
+                              left: '50%',
+                              transform: 'translateX(-50%)',
+                              width: 0,
+                              height: 0,
+                              borderLeft: '4px solid transparent',
+                              borderRight: '4px solid transparent',
+                              borderTop: '4px solid #0f172a',
+                            }}
+                          />
+                        </div>
+                      )}
+                      <svg width="125" height="125" viewBox="0 0 120 120">
+                        {totalLogsCount === 0 ? (
+                          <circle cx="60" cy="60" r="52" fill="#e2e8f0" />
+                        ) : (
+                          slices.map((slice) => {
+                            const isHovered = hoveredModule?.label === slice.label;
+                            const isDimmed = hoveredModule !== null && !isHovered;
+                            return (
+                              <g
+                                key={slice.label}
+                                style={{
+                                  cursor: 'pointer',
+                                  transition: 'transform 0.18s ease, opacity 0.18s ease',
+                                  transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                                }}
+                                opacity={isDimmed ? 0.55 : 1}
+                                onMouseEnter={() => setHoveredModule({ label: slice.label, count: slice.count, pct: slice.pct, color: slice.color })}
+                                onMouseLeave={() => setHoveredModule(null)}
+                              >
+                                <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1" />
+                                {slice.sliceAngle > 0.35 && slice.pctNum > 0 && (
+                                  <text
+                                    x={slice.labelX}
+                                    y={slice.labelY}
+                                    fill="#ffffff"
+                                    fontSize="8"
+                                    fontWeight="600"
+                                    textAnchor="middle"
+                                    dominantBaseline="central"
+                                    style={{ pointerEvents: 'none' }}
+                                  >
+                                    {slice.pct}%
+                                  </text>
+                                )}
+                              </g>
+                            );
+                          })
+                        )}
+                      </svg>
+                    </div>
 
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#06b6d4' }} />
-                    <span className="aal-legend-label">Notification</span>
-                  </div>
-                  <span className="aal-legend-val">9.8% (1,260)</span>
-                </div>
-
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#ec4899' }} />
-                    <span className="aal-legend-label">Compliance</span>
-                  </div>
-                  <span className="aal-legend-val">8.7% (1,118)</span>
-                </div>
-
-                <div className="aal-legend-item">
-                  <div className="aal-legend-left">
-                    <span className="aal-legend-dot" style={{ backgroundColor: '#64748b' }} />
-                    <span className="aal-legend-label">Others</span>
-                  </div>
-                  <span className="aal-legend-val">7.2% (923)</span>
-                </div>
-              </div>
+                    {/* Legend List */}
+                    <div className="aal-donut-legend">
+                      {moduleStats.map((stat) => {
+                        const isHovered = hoveredModule?.label === stat.label;
+                        return (
+                          <div
+                            className="aal-legend-item"
+                            key={stat.label}
+                            style={{
+                              cursor: 'pointer',
+                              borderRadius: '4px',
+                              padding: '2px 4px',
+                              backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                            }}
+                            onMouseEnter={() => setHoveredModule({ label: stat.label, count: stat.count, pct: stat.pct, color: stat.color })}
+                            onMouseLeave={() => setHoveredModule(null)}
+                          >
+                            <div className="aal-legend-left">
+                              <span className="aal-legend-dot" style={{ backgroundColor: stat.color }} />
+                              <span className="aal-legend-label" style={{ fontWeight: isHovered ? 600 : 400 }}>{stat.label}</span>
+                            </div>
+                            <span className="aal-legend-val">{stat.pct}% ({stat.count.toLocaleString()})</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -951,53 +1106,15 @@ const AuditActivityLogs: React.FC = () => {
             </div>
 
             <div className="aal-bar-chart-list">
-              <div className="aal-bar-item">
-                <span className="aal-bar-name">Login</span>
-                <div className="aal-bar-track">
-                  <div className="aal-bar-fill" style={{ width: '28.4%', backgroundColor: '#10b981' }} />
+              {actionStats.map((stat) => (
+                <div className="aal-bar-item" key={stat.label}>
+                  <span className="aal-bar-name">{stat.label}</span>
+                  <div className="aal-bar-track">
+                    <div className="aal-bar-fill" style={{ width: `${stat.pct}%`, backgroundColor: stat.color }} />
+                  </div>
+                  <span className="aal-bar-val">{stat.count.toLocaleString()} ({stat.pct}%)</span>
                 </div>
-                <span className="aal-bar-val">3,648 (28.4%)</span>
-              </div>
-
-              <div className="aal-bar-item">
-                <span className="aal-bar-name">Update</span>
-                <div className="aal-bar-track">
-                  <div className="aal-bar-fill" style={{ width: '22.7%', backgroundColor: '#3b82f6' }} />
-                </div>
-                <span className="aal-bar-val">2,915 (22.7%)</span>
-              </div>
-
-              <div className="aal-bar-item">
-                <span className="aal-bar-name">Create</span>
-                <div className="aal-bar-track">
-                  <div className="aal-bar-fill" style={{ width: '15.4%', backgroundColor: '#a855f7' }} />
-                </div>
-                <span className="aal-bar-val">1,982 (15.4%)</span>
-              </div>
-
-              <div className="aal-bar-item">
-                <span className="aal-bar-name">Delete</span>
-                <div className="aal-bar-track">
-                  <div className="aal-bar-fill" style={{ width: '7.2%', backgroundColor: '#ef4444' }} />
-                </div>
-                <span className="aal-bar-val">923 (7.2%)</span>
-              </div>
-
-              <div className="aal-bar-item">
-                <span className="aal-bar-name">Approve</span>
-                <div className="aal-bar-track">
-                  <div className="aal-bar-fill" style={{ width: '11.3%', backgroundColor: '#f59e0b' }} />
-                </div>
-                <span className="aal-bar-val">1,445 (11.3%)</span>
-              </div>
-
-              <div className="aal-bar-item">
-                <span className="aal-bar-name">Others</span>
-                <div className="aal-bar-track">
-                  <div className="aal-bar-fill" style={{ width: '15.0%', backgroundColor: '#94a3b8' }} />
-                </div>
-                <span className="aal-bar-val">1,929 (15.0%)</span>
-              </div>
+              ))}
             </div>
           </div>
 
@@ -1020,62 +1137,65 @@ const AuditActivityLogs: React.FC = () => {
                   <line x1="25" y1="86" x2="310" y2="86" stroke="#f1f5f9" strokeWidth="1" />
 
                   {/* Y-axis labels */}
-                  <text x="18" y="23" fontSize="7" fill="#94a3b8" textAnchor="end">500</text>
-                  <text x="18" y="45" fontSize="7" fill="#94a3b8" textAnchor="end">400</text>
-                  <text x="18" y="67" fontSize="7" fill="#94a3b8" textAnchor="end">200</text>
+                  <text x="18" y="23" fontSize="7" fill="#94a3b8" textAnchor="end">{trendStats.yMax}</text>
+                  <text x="18" y="45" fontSize="7" fill="#94a3b8" textAnchor="end">{Math.round(trendStats.yMax * 0.67)}</text>
+                  <text x="18" y="67" fontSize="7" fill="#94a3b8" textAnchor="end">{Math.round(trendStats.yMax * 0.33)}</text>
                   <text x="18" y="89" fontSize="7" fill="#94a3b8" textAnchor="end">0</text>
 
-                  {/* Line 1: User Activity (teal #10b981) */}
-                  <polyline
-                    fill="none"
-                    stroke="#10b981"
-                    strokeWidth="2"
-                    points="35,70 85,62 135,50 185,42 235,32 285,22"
-                  />
-                  {[ [35,70], [85,62], [135,50], [185,42], [235,32], [285,22] ].map(([cx, cy], i) => (
-                    <circle key={`t-${i}`} cx={cx} cy={cy} r="2.5" fill="#10b981" />
-                  ))}
+                  {trendStats.months.length > 0 && (
+                    <>
+                      {/* Line 1: User Activity (teal #10b981) */}
+                      <polyline
+                        fill="none"
+                        stroke="#10b981"
+                        strokeWidth="2"
+                        points={trendStats.userPoints.map(p => p.join(',')).join(' ')}
+                      />
+                      {trendStats.userPoints.map(([cx, cy], i) => (
+                        <circle key={`t-${i}`} cx={cx} cy={cy} r="2.5" fill="#10b981" />
+                      ))}
 
-                  {/* Line 2: System Changes (blue #3b82f6) */}
-                  <polyline
-                    fill="none"
-                    stroke="#3b82f6"
-                    strokeWidth="2"
-                    points="35,78 85,72 135,65 185,55 235,46 285,38"
-                  />
-                  {[ [35,78], [85,72], [135,65], [185,55], [235,46], [285,38] ].map(([cx, cy], i) => (
-                    <circle key={`b-${i}`} cx={cx} cy={cy} r="2.5" fill="#3b82f6" />
-                  ))}
+                      {/* Line 2: System Changes (blue #3b82f6) */}
+                      <polyline
+                        fill="none"
+                        stroke="#3b82f6"
+                        strokeWidth="2"
+                        points={trendStats.systemPoints.map(p => p.join(',')).join(' ')}
+                      />
+                      {trendStats.systemPoints.map(([cx, cy], i) => (
+                        <circle key={`b-${i}`} cx={cx} cy={cy} r="2.5" fill="#3b82f6" />
+                      ))}
 
-                  {/* Line 3: Security Events (amber #f59e0b) */}
-                  <polyline
-                    fill="none"
-                    stroke="#f59e0b"
-                    strokeWidth="2"
-                    points="35,82 85,78 135,74 185,68 235,62 285,55"
-                  />
-                  {[ [35,82], [85,78], [135,74], [185,68], [235,62], [285,55] ].map(([cx, cy], i) => (
-                    <circle key={`a-${i}`} cx={cx} cy={cy} r="2.5" fill="#f59e0b" />
-                  ))}
+                      {/* Line 3: Security Events (amber #f59e0b) */}
+                      <polyline
+                        fill="none"
+                        stroke="#f59e0b"
+                        strokeWidth="2"
+                        points={trendStats.securityPoints.map(p => p.join(',')).join(' ')}
+                      />
+                      {trendStats.securityPoints.map(([cx, cy], i) => (
+                        <circle key={`a-${i}`} cx={cx} cy={cy} r="2.5" fill="#f59e0b" />
+                      ))}
 
-                  {/* Line 4: Failed Actions (red #ef4444) */}
-                  <polyline
-                    fill="none"
-                    stroke="#ef4444"
-                    strokeWidth="2"
-                    points="35,88 85,86 135,83 185,80 235,76 285,72"
-                  />
-                  {[ [35,88], [85,86], [135,83], [185,80], [235,76], [285,72] ].map(([cx, cy], i) => (
-                    <circle key={`r-${i}`} cx={cx} cy={cy} r="2.5" fill="#ef4444" />
-                  ))}
+                      {/* Line 4: Failed Actions (red #ef4444) */}
+                      <polyline
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth="2"
+                        points={trendStats.failedPoints.map(p => p.join(',')).join(' ')}
+                      />
+                      {trendStats.failedPoints.map(([cx, cy], i) => (
+                        <circle key={`r-${i}`} cx={cx} cy={cy} r="2.5" fill="#ef4444" />
+                      ))}
 
-                  {/* X-axis labels */}
-                  <text x="35" y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">Apr 2026</text>
-                  <text x="85" y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">May 2026</text>
-                  <text x="135" y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">Jun 2026</text>
-                  <text x="185" y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">Jul 2026</text>
-                  <text x="235" y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">Aug 2026</text>
-                  <text x="285" y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">Sep 2026</text>
+                      {/* X-axis labels */}
+                      {trendStats.months.map((m, i) => (
+                        <text key={m.label} x={trendStats.xPositions[i]} y="102" fontSize="7" fill="#94a3b8" textAnchor="middle">
+                          {m.label}
+                        </text>
+                      ))}
+                    </>
+                  )}
                 </svg>
               </div>
 

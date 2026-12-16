@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { 
   Building2, 
   MapPin, 
@@ -26,7 +27,7 @@ import {
   Clock
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminSubsidiaryApi } from '../adminApi';
+import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
 import buildingImg from '../../assets/images/building.jpg';
 import '../../adminstyle/subsidarystyle/CompanyProfile.css';
 
@@ -93,7 +94,24 @@ const ShareholdingDonut = ({ data = [] }: { data?: { label: string; percent: num
 
 const CompanyProfile = () => {
   const [activeTab, setActiveTab] = useState('Overview');
-  const [selectedSubsidiary, setSelectedSubsidiary] = useState('Atirath Holdings');
+  const location = useLocation();
+  const initialSub = (location.state as any)?.subsidiary || 'All Subsidiaries';
+  const [selectedSubsidiary, setSelectedSubsidiary] = useState(initialSub);
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [subsidiariesList, setSubsidiariesList] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setSubsidiariesList(data.subsidiaries);
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => {});
+    return () => { isMounted = false; };
+  }, []);
   const [profileData, setProfileData] = useState<any>(null);
 
   useEffect(() => {
@@ -108,13 +126,8 @@ const CompanyProfile = () => {
 
   const tabs = [
     'Overview',
-    'Key Details',
     'Financials',
     'Shareholding',
-    'Projects',
-    'Plants',
-    'Land Assets',
-    'Employees',
     'Compliance',
     'Documents',
     'Activity Log'
@@ -205,16 +218,93 @@ const CompanyProfile = () => {
           </div>
 
           <div className="profile-actions-area">
-            <button className="profile-select-btn" type="button">
-              <span>{selectedSubsidiary}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </button>
-            <div className="profile-status-pill">
-              <span className="status-dot-green" />
-              <span>Active</span>
-              <ChevronDown size={13} color="#15803d" />
+            <div className="profile-select-btn">
+              <select
+                value={selectedSubsidiary}
+                onChange={(e) => setSelectedSubsidiary(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
-            <button className="btn-edit-details" type="button">
+
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="profile-status-pill"
+                onClick={() => setShowStatusDropdown(prev => !prev)}
+                style={{
+                  backgroundColor: statusFilter === 'Inactive' ? '#fef2f2' : statusFilter === 'All Status' ? '#eff6ff' : '#f0fdf4',
+                  borderColor: statusFilter === 'Inactive' ? '#fecaca' : statusFilter === 'All Status' ? '#bfdbfe' : '#bbf7d0',
+                  color: statusFilter === 'Inactive' ? '#dc2626' : statusFilter === 'All Status' ? '#1d4ed8' : '#15803d',
+                  cursor: 'pointer'
+                }}
+              >
+                <span
+                  className="status-dot-green"
+                  style={{
+                    backgroundColor: statusFilter === 'Inactive' ? '#ef4444' : statusFilter === 'All Status' ? '#2563eb' : '#22c55e'
+                  }}
+                />
+                <span>{statusFilter}</span>
+                <ChevronDown size={13} />
+              </button>
+
+              {showStatusDropdown && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '150px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '6px',
+                    zIndex: 50
+                  }}
+                >
+                  {[
+                    { label: 'All Status', color: '#2563eb' },
+                    { label: 'Active', color: '#22c55e' },
+                    { label: 'Inactive', color: '#ef4444' }
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt.label);
+                        setShowStatusDropdown(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 10px',
+                        border: 'none',
+                        borderRadius: '7px',
+                        backgroundColor: statusFilter === opt.label ? '#eff6ff' : 'transparent',
+                        color: statusFilter === opt.label ? '#2563eb' : '#334155',
+                        fontSize: '13px',
+                        fontWeight: statusFilter === opt.label ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: opt.color, flexShrink: 0 }} />
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button className="btn-edit-details" type="button" onClick={() => setShowEditModal(true)}>
               <Edit3 size={13} />
               <span>Edit Details</span>
             </button>
@@ -222,6 +312,7 @@ const CompanyProfile = () => {
         </div>
 
         {/* Company Summary Banner Card */}
+        {selectedSubsidiary !== 'All Subsidiaries' && (
         <div className="company-summary-card">
           <img 
             src={buildingImg} 
@@ -230,16 +321,16 @@ const CompanyProfile = () => {
           />
           <div className="company-summary-details">
             <div className="company-title-line">
-              <h2>Atirath Holdings India Limited</h2>
-              <span className="badge-active-green">Active</span>
+              <h2>{profileData?.companyName || selectedSubsidiary}</h2>
+              <span className="badge-active-green">{profileData?.status || 'Active'}</span>
             </div>
             <div className="company-sub-line">
-              <span><strong>CIN:</strong> U40109TG2020PLC138765</span>
+              <span><strong>CIN:</strong> {profileData?.cin || '-'}</span>
               <span className="sub-line-sep">|</span>
-              <span><strong>Incorporation Date:</strong> 15 Jan 2020</span>
+              <span><strong>Incorporation Date:</strong> {profileData?.incorporationDate || '-'}</span>
             </div>
             <p className="company-desc-text">
-              EPC company for CBG plants from Napier Grass, residues and organic waste.
+              {profileData?.description || '-'}
             </p>
             <div className="company-meta-strip">
               <div className="meta-strip-item">
@@ -248,7 +339,7 @@ const CompanyProfile = () => {
                 </div>
                 <div className="meta-strip-text-box">
                   <span className="meta-strip-label">Company Type</span>
-                  <span className="meta-strip-value">Public Limited</span>
+                  <span className="meta-strip-value">{profileData?.companyType || '-'}</span>
                 </div>
               </div>
 
@@ -260,7 +351,7 @@ const CompanyProfile = () => {
                 </div>
                 <div className="meta-strip-text-box">
                   <span className="meta-strip-label">Industry</span>
-                  <span className="meta-strip-value">Renewable Energy</span>
+                  <span className="meta-strip-value">{profileData?.industry || '-'}</span>
                 </div>
               </div>
 
@@ -272,7 +363,7 @@ const CompanyProfile = () => {
                 </div>
                 <div className="meta-strip-text-box">
                   <span className="meta-strip-label">Head Office</span>
-                  <span className="meta-strip-value">Hyderabad, Telangana</span>
+                  <span className="meta-strip-value">{profileData?.headOffice || '-'}</span>
                 </div>
               </div>
 
@@ -284,7 +375,7 @@ const CompanyProfile = () => {
                 </div>
                 <div className="meta-strip-text-box">
                   <span className="meta-strip-label">Registered Office</span>
-                  <span className="meta-strip-value">Hyderabad, Telangana</span>
+                  <span className="meta-strip-value">{profileData?.registeredOffice || '-'}</span>
                 </div>
               </div>
 
@@ -296,16 +387,73 @@ const CompanyProfile = () => {
                 </div>
                 <div className="meta-strip-text-box">
                   <span className="meta-strip-label">Website</span>
-                  <a href="https://www.atirathholdings.in" target="_blank" rel="noreferrer" className="meta-strip-link">
-                    www.atirathholdings.in
-                  </a>
+                  {profileData?.website ? (
+                    <a href={profileData.website.startsWith('http') ? profileData.website : `https://${profileData.website}`} target="_blank" rel="noreferrer" className="meta-strip-link">
+                      {profileData.website}
+                    </a>
+                  ) : (
+                    <span className="meta-strip-value">-</span>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         </div>
+        )}
 
         {/* Tabs Bar */}
+        {selectedSubsidiary === 'All Subsidiaries' ? (
+          <div className="profile-card" style={{ marginTop: '8px' }}>
+            <div className="profile-card-header">
+              <div className="profile-card-title-wrap">
+                <span style={{ color: '#2563eb' }}><Building2 size={16} /></span>
+                <h3>Subsidiary Performance Overview</h3>
+              </div>
+              <span style={{ fontSize: '12px', color: '#64748b' }}>Click any company to view full profile</span>
+            </div>
+            <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
+              <table className="profile-table">
+                <thead>
+                  <tr>
+                    <th>Subsidiary Name</th>
+                    <th>Sector</th>
+                    <th>Active Projects</th>
+                    <th>Employees</th>
+                    <th>Investment (₹ Cr)</th>
+                    <th>Revenue (₹ Cr)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subsidiariesList.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>No subsidiaries found</td>
+                    </tr>
+                  ) : (
+                    subsidiariesList.map((row: any, idx: number) => (
+                      <tr
+                        key={row.id || idx}
+                        onClick={() => { setSelectedSubsidiary(row.name); setActiveTab('Overview'); }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td style={{ fontWeight: 600, color: '#0f172a' }}>{row.name || '-'}</td>
+                        <td>{row.sector || '-'}</td>
+                        <td>{row.projects ?? 0}</td>
+                        <td>{row.employees ?? 0}</td>
+                        <td>{row.investment ?? 0}</td>
+                        <td>{row.revenue ?? 0}</td>
+                        <td>
+                          <span className="badge-active-green">{row.status || 'Active'}</span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="profile-tabs-bar">
           {tabs.map((tab) => (
             <button
@@ -319,7 +467,9 @@ const CompanyProfile = () => {
           ))}
         </div>
 
-        {/* 5 KPI Stat Cards in 1 Row */}
+        {activeTab === 'Overview' && (
+          <>
+            {/* 5 KPI Stat Cards in 1 Row */}
         <div className="profile-kpi-row">
           {kpiStats.map((kpi, idx) => (
             <div key={idx} className={`profile-kpi-card ${kpi.colorClass}`}>
@@ -339,8 +489,8 @@ const CompanyProfile = () => {
           ))}
         </div>
 
-        {/* Main Dashboard Layout: Left Tall Card + Right 2x2 Grid */}
-        <div className="profile-dashboard-layout">
+        {/* Main Dashboard Layout: 3 Equal-Height Columns */}
+        <div className="profile-dashboard-layout" style={{ alignItems: 'stretch' }}>
           {/* Left Column: Company Information (Full Height Spanning Both Rows) */}
           <div className="profile-info-column">
             <div className="profile-card company-info-tall-card">
@@ -349,7 +499,7 @@ const CompanyProfile = () => {
                   <span style={{ color: '#2563eb' }}><Building2 size={16} /></span>
                   <h3>Company Information</h3>
                 </div>
-                <button className="btn-card-action" type="button">Edit</button>
+                <button className="btn-card-action" type="button" onClick={() => setShowEditModal(true)}>Edit</button>
               </div>
 
               <div className="company-info-list">
@@ -438,159 +588,10 @@ const CompanyProfile = () => {
             </div>
           </div>
 
-          {/* Right Column: 2x2 Grid (Shareholding, Financials, Management, Activities) */}
-          <div className="profile-right-grid">
-            {/* Card 1: Shareholding Pattern */}
-            <div className="profile-card">
-              <div className="profile-card-header">
-                <div className="profile-card-title-wrap">
-                  <span style={{ color: '#2563eb' }}><PieChartIcon size={16} /></span>
-                  <h3>Shareholding Pattern</h3>
-                </div>
-                <button className="btn-card-action" type="button">View Details</button>
-              </div>
-
-              <div className="shareholding-content">
-                <ShareholdingDonut data={shareholdingPattern} />
-
-                <div className="shareholding-legend">
-                  {shareholdingPattern.length === 0 ? (
-                    <div style={{ padding: '16px', color: '#94a3b8', fontSize: '12px', textAlign: 'center' }}>
-                      No shareholding pattern data available
-                    </div>
-                  ) : (
-                    shareholdingPattern.map((item: any, idx: number) => (
-                      <div key={idx} className="shareholding-item">
-                        <div className="shareholding-item-left">
-                          <span className="shareholding-dot" style={{ backgroundColor: item.color || '#2563eb' }} />
-                          <span>{item.label}</span>
-                        </div>
-                        <span className="shareholding-percent">{item.percent}%</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Financial Summary (₹ Cr) */}
-            <div className="profile-card">
-              <div className="profile-card-header">
-                <div className="profile-card-title-wrap">
-                  <span style={{ color: '#2563eb' }}><BarChart2 size={16} /></span>
-                  <h3>Financial Summary <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>(₹ Cr)</span></h3>
-                </div>
-                <button className="btn-card-action" type="button">View Financials</button>
-              </div>
-
-              <div className="financial-chart-content">
-                {financialData.length === 0 ? (
-                  <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
-                    No financial data available
-                  </div>
-                ) : (
-                  <>
-                    {/* Chart Legend */}
-                    <div className="financial-legend">
-                      <div className="financial-legend-item">
-                        <span className="financial-legend-box" style={{ backgroundColor: '#3b82f6' }} />
-                        <span>Revenue</span>
-                      </div>
-                      <div className="financial-legend-item">
-                        <span className="financial-legend-box" style={{ backgroundColor: '#22c55e' }} />
-                        <span>EBITDA</span>
-                      </div>
-                      <div className="financial-legend-item">
-                        <span className="financial-legend-box" style={{ backgroundColor: '#eab308' }} />
-                        <span>Net Profit</span>
-                      </div>
-                    </div>
-
-                    {/* Grouped Bar Chart SVG */}
-                    <svg className="financial-svg-wrap" viewBox="0 0 320 160" preserveAspectRatio="none">
-                      {/* Y-axis gridlines & labels */}
-                      {[0, 50, 100, 150].map((val, idx) => {
-                        const y = 135 - (val / 150) * 115;
-                        return (
-                          <g key={idx}>
-                            <text x="20" y={y + 3.5} fill="#94a3b8" fontSize="8.5" textAnchor="end">
-                              {val}
-                            </text>
-                            <line x1="26" y1={y} x2="315" y2={y} stroke="#f1f5f9" strokeDasharray="2 2" />
-                          </g>
-                        );
-                      })}
-
-                      {/* Grouped Bars */}
-                      {financialData.map((item, idx) => {
-                        const groupX = 42 + idx * 70;
-                        const revHeight = (item.revenue / 150) * 115;
-                        const ebitdaHeight = (item.ebitda / 150) * 115;
-                        const profitHeight = (item.profit / 150) * 115;
-
-                        return (
-                          <g key={idx}>
-                            {/* Revenue Bar */}
-                            <rect
-                              x={groupX}
-                              y={135 - revHeight}
-                              width="11"
-                              height={revHeight}
-                              fill="#3b82f6"
-                              rx="1.5"
-                            />
-                            {/* EBITDA Bar */}
-                            <rect
-                              x={groupX + 13}
-                              y={135 - ebitdaHeight}
-                              width="11"
-                              height={ebitdaHeight}
-                              fill="#22c55e"
-                              rx="1.5"
-                            />
-                            {/* Net Profit Bar */}
-                            <rect
-                              x={groupX + 26}
-                              y={135 - profitHeight}
-                              width="11"
-                              height={profitHeight}
-                              fill="#eab308"
-                              rx="1.5"
-                            />
-
-                            {/* Revenue label on top of revenue bar */}
-                            <text
-                              x={groupX + 5}
-                              y={135 - revHeight - 3}
-                              fill="#0f172a"
-                              fontSize="7.5"
-                              fontWeight="700"
-                              textAnchor="middle"
-                            >
-                              {item.revenue}
-                            </text>
-
-                            {/* X-axis year label */}
-                            <text
-                              x={groupX + 18}
-                              y="150"
-                              fill="#64748b"
-                              fontSize="9"
-                              textAnchor="middle"
-                            >
-                              {item.year}
-                            </text>
-                          </g>
-                        );
-                      })}
-                    </svg>
-                  </>
-                )}
-              </div>
-            </div>
-
+          {/* Right Column: Key Management & Recent Activities */}
+          <div className="profile-right-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr', alignItems: 'stretch', height: '100%' }}>
             {/* Card 3: Key Management */}
-            <div className="profile-card">
+            <div className="profile-card" style={{ height: '100%', minHeight: '420px', boxSizing: 'border-box' }}>
               <div className="profile-card-header">
                 <div className="profile-card-title-wrap">
                   <span style={{ color: '#2563eb' }}><Users size={16} /></span>
@@ -626,13 +627,13 @@ const CompanyProfile = () => {
             </div>
 
             {/* Card 4: Recent Activities */}
-            <div className="profile-card recent-activities-card">
+            <div className="profile-card recent-activities-card" style={{ height: '100%', minHeight: '420px', boxSizing: 'border-box' }}>
               <div className="profile-card-header">
                 <div className="profile-card-title-wrap">
                   <span style={{ color: '#2563eb' }}><Activity size={16} /></span>
                   <h3>Recent Activities</h3>
                 </div>
-                <button className="btn-card-action" type="button">View All</button>
+                <button className="btn-card-action" type="button" onClick={() => setActiveTab('Activity Log')}>View All</button>
               </div>
 
               <div className="activities-table-wrapper">
@@ -686,7 +687,380 @@ const CompanyProfile = () => {
             </div>
           </div>
         </div>
+          </>
+        )}
+
+        {activeTab === 'Financials' && (
+          <div className="profile-card">
+            <div className="profile-card-header">
+              <div className="profile-card-title-wrap">
+                <span style={{ color: '#2563eb' }}><BarChart2 size={16} /></span>
+                <h3>Financial Summary <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>(₹ Cr)</span></h3>
+              </div>
+            </div>
+
+            <div className="financial-chart-content">
+              {financialData.length === 0 ? (
+                <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                  No financial data available
+                </div>
+              ) : (
+                <>
+                  <div className="financial-legend">
+                    <div className="financial-legend-item">
+                      <span className="financial-legend-box" style={{ backgroundColor: '#3b82f6' }} />
+                      <span>Revenue</span>
+                    </div>
+                    <div className="financial-legend-item">
+                      <span className="financial-legend-box" style={{ backgroundColor: '#22c55e' }} />
+                      <span>EBITDA</span>
+                    </div>
+                    <div className="financial-legend-item">
+                      <span className="financial-legend-box" style={{ backgroundColor: '#eab308' }} />
+                      <span>Net Profit</span>
+                    </div>
+                  </div>
+
+                  <svg className="financial-svg-wrap" viewBox="0 0 320 160" preserveAspectRatio="none">
+                    {[0, 50, 100, 150].map((val, idx) => {
+                      const y = 135 - (val / 150) * 115;
+                      return (
+                        <g key={idx}>
+                          <text x="20" y={y + 3.5} fill="#94a3b8" fontSize="8.5" textAnchor="end">
+                            {val}
+                          </text>
+                          <line x1="26" y1={y} x2="315" y2={y} stroke="#f1f5f9" strokeDasharray="2 2" />
+                        </g>
+                      );
+                    })}
+
+                    {financialData.map((item, idx) => {
+                      const groupX = 42 + idx * 70;
+                      const revHeight = (item.revenue / 150) * 115;
+                      const ebitdaHeight = (item.ebitda / 150) * 115;
+                      const profitHeight = (item.profit / 150) * 115;
+
+                      return (
+                        <g key={idx}>
+                          <rect x={groupX} y={135 - revHeight} width="11" height={revHeight} fill="#3b82f6" rx="1.5" />
+                          <rect x={groupX + 13} y={135 - ebitdaHeight} width="11" height={ebitdaHeight} fill="#22c55e" rx="1.5" />
+                          <rect x={groupX + 26} y={135 - profitHeight} width="11" height={profitHeight} fill="#eab308" rx="1.5" />
+                          <text x={groupX + 5} y={135 - revHeight - 3} fill="#0f172a" fontSize="7.5" fontWeight="700" textAnchor="middle">
+                            {item.revenue}
+                          </text>
+                          <text x={groupX + 18} y="150" fill="#64748b" fontSize="9" textAnchor="middle">
+                            {item.year}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'Shareholding' && (
+          <div className="profile-card">
+            <div className="profile-card-header">
+              <div className="profile-card-title-wrap">
+                <span style={{ color: '#2563eb' }}><PieChartIcon size={16} /></span>
+                <h3>Shareholding Pattern</h3>
+              </div>
+            </div>
+
+            <div className="shareholding-content">
+              <ShareholdingDonut data={shareholdingPattern} />
+
+              <div className="shareholding-legend">
+                {shareholdingPattern.length === 0 ? (
+                  <div style={{ padding: '16px', color: '#94a3b8', fontSize: '12px', textAlign: 'center' }}>
+                    No shareholding pattern data available
+                  </div>
+                ) : (
+                  shareholdingPattern.map((item: any, idx: number) => (
+                    <div key={idx} className="shareholding-item">
+                      <div className="shareholding-item-left">
+                        <span className="shareholding-dot" style={{ backgroundColor: item.color || '#2563eb' }} />
+                        <span>{item.label}</span>
+                      </div>
+                      <span className="shareholding-percent">{item.percent}%</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'Compliance' && (
+          <div className="profile-card">
+            <div className="profile-card-header">
+              <div className="profile-card-title-group">
+                <span className="card-title-icon"><Building2 size={15} color="#2563eb" /></span>
+                <h3>Compliance Overview</h3>
+              </div>
+            </div>
+            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
+              {profileData?.complianceStatus || 'No compliance records available'}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'Documents' && (
+          <div className="profile-card">
+            <div className="profile-card-header">
+              <div className="profile-card-title-group">
+                <span className="card-title-icon"><FileText size={15} color="#2563eb" /></span>
+                <h3>Company Documents</h3>
+              </div>
+            </div>
+            {(!profileData?.documents || profileData.documents.length === 0) ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>No documents available</div>
+            ) : (
+              <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
+                <table className="profile-table">
+                  <thead>
+                    <tr>
+                      <th>Document Name</th>
+                      <th>Category</th>
+                      <th>Format</th>
+                      <th>Uploaded On</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profileData.documents.map((d: any, i: number) => (
+                      <tr key={i}>
+                        <td>{d.name || d.title || '-'}</td>
+                        <td>{d.category || '-'}</td>
+                        <td>{d.format || 'PDF'}</td>
+                        <td>{d.uploadedOn || d.date || '-'}</td>
+                        <td>{d.status || 'Verified'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'Activity Log' && (
+          <div className="profile-card">
+            <div className="profile-card-header">
+              <div className="profile-card-title-group">
+                <span className="card-title-icon"><Activity size={15} color="#2563eb" /></span>
+                <h3>Activity Log</h3>
+              </div>
+            </div>
+            {(!profileData?.recentActivities || profileData.recentActivities.length === 0) ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>No activity logs available</div>
+            ) : (
+              <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
+                <table className="profile-table">
+                  <thead>
+                    <tr>
+                      <th>Date & Time</th>
+                      <th>Activity</th>
+                      <th>User</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profileData.recentActivities.map((a: any, i: number) => (
+                      <tr key={i}>
+                        <td>{a.date || a.dateTime || '-'}</td>
+                        <td>{a.activity || a.description || '-'}</td>
+                        <td>{a.user || 'System'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+          </>
+        )}
       </div>
+
+      {/* Edit Company Details Modal */}
+      {showEditModal && (
+        <div
+          key={selectedSubsidiary}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowEditModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '680px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Edit Company Details</h3>
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', fontSize: '16px' }}
+              >
+                ✕
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Company Name</label>
+                <input
+                  type="text"
+                  defaultValue={profileData?.companyName || ''}
+                  placeholder="Enter company name..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>CIN</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.cin || ''}
+                    placeholder="Enter CIN..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>PAN</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.pan || ''}
+                    placeholder="Enter PAN..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>GSTIN</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.gstin || ''}
+                    placeholder="Enter GSTIN..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Incorporation Date</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.incorporationDate || ''}
+                    placeholder="e.g. 15 Jan 2020"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Company Type</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.companyType || ''}
+                    placeholder="e.g. Public Limited"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Industry</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.industry || ''}
+                    placeholder="e.g. Renewable Energy"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Authorised Capital</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.authorisedCapital || ''}
+                    placeholder="e.g. ₹ 10 Cr"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Website</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.website || ''}
+                    placeholder="e.g. www.example.com"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Head Office</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.headOffice || ''}
+                    placeholder="City, State"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Registered Office</label>
+                  <input
+                    type="text"
+                    defaultValue={profileData?.registeredOffice || ''}
+                    placeholder="City, State"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Description</label>
+                <textarea
+                  rows={2}
+                  defaultValue={profileData?.description || ''}
+                  placeholder="Enter company description..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Save Details
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

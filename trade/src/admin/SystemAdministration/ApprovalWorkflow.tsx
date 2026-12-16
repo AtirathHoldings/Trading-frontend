@@ -245,8 +245,8 @@ const ApprovalWorkflow: React.FC = () => {
     approvalRequired: 'All Levels' as 'All Levels' | 'Any Level',
     allowDelegation: true,
     autoEscalation: true,
-    escalationTime: '24 hours',
-    conditionsText: 'Trade Value > ₹10 Lakhs\nCounterparty Risk Rating >= Medium\nCross-border Trade'
+    escalationTime: '',
+    conditionsText: ''
   });
 
   const openCreateModal = () => {
@@ -259,8 +259,8 @@ const ApprovalWorkflow: React.FC = () => {
       approvalRequired: 'All Levels',
       allowDelegation: true,
       autoEscalation: true,
-      escalationTime: '24 hours',
-      conditionsText: 'Trade Value > ₹10 Lakhs\nCounterparty Risk Rating >= Medium'
+      escalationTime: '',
+      conditionsText: ''
     });
     setIsCreateModalOpen(true);
   };
@@ -376,9 +376,10 @@ const ApprovalWorkflow: React.FC = () => {
               showToast(`Switched view to ${e.target.value}`);
             }}
           >
-            <option value="Atirath Holdings">Atirath Holdings</option>
-            <option value="Farm Vantara">Farm Vantara</option>
-            <option value="Atirath Traders">Atirath Traders</option>
+            <option value="All">All Companies</option>
+            {Array.from(new Set(workflows.map((w: any) => w.company).filter(Boolean))).map((comp: any) => (
+              <option key={comp} value={comp}>{comp}</option>
+            ))}
             <option value="Sunrise Ventures">Sunrise Ventures</option>
             <option value="Green Future Fund">Green Future Fund</option>
           </select>
@@ -388,7 +389,12 @@ const ApprovalWorkflow: React.FC = () => {
             className="wf-create-btn"
             onClick={openCreateModal}
           >
-            <Plus size={14} />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="6" y1="3" x2="6" y2="15" />
+              <circle cx="18" cy="6" r="3" />
+              <circle cx="6" cy="18" r="3" />
+              <path d="M18 9a9 9 0 0 1-9 9" />
+            </svg>
             <span>Create Workflow</span>
           </button>
         </div>
@@ -403,10 +409,9 @@ const ApprovalWorkflow: React.FC = () => {
           </div>
           <div className="wf-kpi-info">
             <span className="wf-kpi-title">Total Workflows</span>
-            <span className="wf-kpi-value">18</span>
+            <span className="wf-kpi-value">{workflows.length}</span>
             <div className="wf-kpi-trend">
-              <span className="wf-trend-val up">&#8593; +20%</span>
-              <span className="wf-trend-sub">vs last quarter</span>
+              <span className="wf-trend-sub">From live API</span>
             </div>
           </div>
         </div>
@@ -418,10 +423,9 @@ const ApprovalWorkflow: React.FC = () => {
           </div>
           <div className="wf-kpi-info">
             <span className="wf-kpi-title">Active Workflows</span>
-            <span className="wf-kpi-value">15</span>
+            <span className="wf-kpi-value">{workflows.filter(w => w.status === 'Active').length}</span>
             <div className="wf-kpi-trend">
-              <span className="wf-trend-val up">&#8593; +15%</span>
-              <span className="wf-trend-sub">vs last quarter</span>
+              <span className="wf-trend-sub">Active workflows</span>
             </div>
           </div>
         </div>
@@ -433,10 +437,9 @@ const ApprovalWorkflow: React.FC = () => {
           </div>
           <div className="wf-kpi-info">
             <span className="wf-kpi-title">Inactive Workflows</span>
-            <span className="wf-kpi-value">3</span>
+            <span className="wf-kpi-value">{workflows.filter(w => w.status === 'Inactive').length}</span>
             <div className="wf-kpi-trend">
-              <span className="wf-trend-val down">&#8595; -25%</span>
-              <span className="wf-trend-sub">vs last quarter</span>
+              <span className="wf-trend-sub">Inactive workflows</span>
             </div>
           </div>
         </div>
@@ -448,10 +451,9 @@ const ApprovalWorkflow: React.FC = () => {
           </div>
           <div className="wf-kpi-info">
             <span className="wf-kpi-title">Total Approval Levels</span>
-            <span className="wf-kpi-value">52</span>
+            <span className="wf-kpi-value">{workflows.reduce((sum, w) => sum + (w.approvalLevels || 0), 0)}</span>
             <div className="wf-kpi-trend">
-              <span className="wf-trend-val up">&#8593; +18%</span>
-              <span className="wf-trend-sub">vs last quarter</span>
+              <span className="wf-trend-sub">Across all workflows</span>
             </div>
           </div>
         </div>
@@ -463,10 +465,9 @@ const ApprovalWorkflow: React.FC = () => {
           </div>
           <div className="wf-kpi-info">
             <span className="wf-kpi-title">Pending Changes</span>
-            <span className="wf-kpi-value">4</span>
+            <span className="wf-kpi-value">{workflows.filter(w => w.status !== 'Active' && w.status !== 'Inactive').length}</span>
             <div className="wf-kpi-trend">
-              <span className="wf-trend-val down">&#8595; -33%</span>
-              <span className="wf-trend-sub">vs last quarter</span>
+              <span className="wf-trend-sub">Pending review</span>
             </div>
           </div>
         </div>
@@ -571,7 +572,6 @@ const ApprovalWorkflow: React.FC = () => {
             <table className="wf-table">
               <thead>
                 <tr>
-                  <th className="wf-col-id">#</th>
                   <th className="wf-col-name">Workflow Name</th>
                   <th className="wf-col-module">Module</th>
                   <th className="wf-col-desc">Description</th>
@@ -598,7 +598,6 @@ const ApprovalWorkflow: React.FC = () => {
                         className={isSelected ? 'selected' : ''}
                         onClick={() => setSelectedWorkflowId(item.id)}
                       >
-                        <td className="wf-col-id">{rowNumber}</td>
                         <td className="wf-col-name">
                           <span className="wf-workflow-name-cell">{item.name}</span>
                         </td>
@@ -916,200 +915,274 @@ const ApprovalWorkflow: React.FC = () => {
       {/* Row 5: Bottom 3 Analytics Cards */}
       <div className="wf-bottom-grid">
         {/* Card 1: Workflows by Module */}
-        <div className="wf-card">
-          <div className="wf-card-header">
-            <div className="wf-card-title">
-              <PieChart size={13} color="#2563eb" />
-              <span>Workflows by Module</span>
-            </div>
-          </div>
+        {(() => {
+          const total = workflows.length || 1;
+          const modCounts: Record<string, number> = {};
+          workflows.forEach(w => {
+            const key = w.module || 'Others';
+            modCounts[key] = (modCounts[key] || 0) + 1;
+          });
+          const palette = ['#ef4444', '#3b82f6', '#06b6d4', '#f97316', '#ec4899', '#8b5cf6', '#94a3b8'];
+          const entries = Object.entries(modCounts).slice(0, 7);
+          const circumference = 238.7;
+          let offset = 0;
 
-          <div className="wf-donut-wrap">
-            <div className="wf-donut-svg-wrap">
-              <svg viewBox="0 0 100 100" width="100%" height="100%">
-                {/* Circumference = 2 * PI * 38 ≈ 238.7
-                    6 Trade (33.3%) -> 79.6
-                    3 Settlement (16.7%) -> 39.8
-                    2 User Management (11.1%) -> 26.5
-                    2 Compliance (11.1%) -> 26.5
-                    2 System Settings (11.1%) -> 26.5
-                    2 Reports (11.1%) -> 26.5
-                    1 Others (5.6%) -> 13.3
-                */}
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#ef4444" strokeWidth="14" strokeDasharray="79.6 238.7" strokeDashoffset="0" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#3b82f6" strokeWidth="14" strokeDasharray="39.8 238.7" strokeDashoffset="-79.6" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#06b6d4" strokeWidth="14" strokeDasharray="26.5 238.7" strokeDashoffset="-119.4" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#f97316" strokeWidth="14" strokeDasharray="26.5 238.7" strokeDashoffset="-145.9" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#ec4899" strokeWidth="14" strokeDasharray="26.5 238.7" strokeDashoffset="-172.4" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#8b5cf6" strokeWidth="14" strokeDasharray="26.5 238.7" strokeDashoffset="-198.9" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#94a3b8" strokeWidth="14" strokeDasharray="13.3 238.7" strokeDashoffset="-225.4" />
-              </svg>
-              <div className="wf-donut-center">
-                <span className="wf-donut-center-val">18</span>
-                <span className="wf-donut-center-lbl">Total Workflows</span>
+          return (
+            <div className="wf-card">
+              <div className="wf-card-header">
+                <div className="wf-card-title">
+                  <PieChart size={13} color="#2563eb" />
+                  <span>Workflows by Module</span>
+                </div>
               </div>
-            </div>
 
-            <div className="wf-donut-legend">
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                  <span className="wf-donut-legend-name">Trade Management</span>
+              <div className="wf-donut-wrap">
+                <div className="wf-donut-svg-wrap">
+                  <svg viewBox="0 0 100 100" width="100%" height="100%">
+                    {entries.length === 0 ? (
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="#e2e8f0" strokeWidth="14" />
+                    ) : entries.map(([name, count], idx) => {
+                      const dash = (count / total) * circumference;
+                      const currentOffset = offset;
+                      offset -= dash;
+                      return (
+                        <circle
+                          key={name}
+                          cx="50"
+                          cy="50"
+                          r="38"
+                          fill="none"
+                          stroke={palette[idx % palette.length]}
+                          strokeWidth="14"
+                          strokeDasharray={`${dash} ${circumference}`}
+                          strokeDashoffset={currentOffset}
+                        />
+                      );
+                    })}
+                  </svg>
+                  <div className="wf-donut-center">
+                    <span className="wf-donut-center-val">{workflows.length}</span>
+                    <span className="wf-donut-center-lbl">Total Workflows</span>
+                  </div>
                 </div>
-                <span className="wf-donut-legend-val">6 (33.3%)</span>
-              </div>
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#3b82f6' }}></span>
-                  <span className="wf-donut-legend-name">Settlement</span>
+
+                <div className="wf-donut-legend">
+                  {entries.map(([name, count], idx) => (
+                    <div key={name} className="wf-donut-legend-row">
+                      <div className="wf-donut-legend-left">
+                        <span className="wf-donut-legend-dot" style={{ backgroundColor: palette[idx % palette.length] }}></span>
+                        <span className="wf-donut-legend-name">{name}</span>
+                      </div>
+                      <span className="wf-donut-legend-val">
+                        {count} ({workflows.length > 0 ? ((count / workflows.length) * 100).toFixed(1) : '0.0'}%)
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <span className="wf-donut-legend-val">3 (16.7%)</span>
-              </div>
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#06b6d4' }}></span>
-                  <span className="wf-donut-legend-name">User Management</span>
-                </div>
-                <span className="wf-donut-legend-val">2 (11.1%)</span>
-              </div>
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#f97316' }}></span>
-                  <span className="wf-donut-legend-name">Compliance</span>
-                </div>
-                <span className="wf-donut-legend-val">2 (11.1%)</span>
-              </div>
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#ec4899' }}></span>
-                  <span className="wf-donut-legend-name">System Settings</span>
-                </div>
-                <span className="wf-donut-legend-val">2 (11.1%)</span>
-              </div>
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#8b5cf6' }}></span>
-                  <span className="wf-donut-legend-name">Reports</span>
-                </div>
-                <span className="wf-donut-legend-val">2 (11.1%)</span>
-              </div>
-              <div className="wf-donut-legend-row">
-                <div className="wf-donut-legend-left">
-                  <span className="wf-donut-legend-dot" style={{ backgroundColor: '#94a3b8' }}></span>
-                  <span className="wf-donut-legend-name">Others</span>
-                </div>
-                <span className="wf-donut-legend-val">1 (5.6%)</span>
               </div>
             </div>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* Card 2: Workflows by Status */}
-        <div className="wf-card">
-          <div className="wf-card-header">
-            <div className="wf-card-title">
-              <BarChart2 size={13} color="#2563eb" />
-              <span>Workflows by Status</span>
-            </div>
-          </div>
+        {(() => {
+          const total = workflows.length || 1;
+          const activeCount = workflows.filter(w => w.status === 'Active').length;
+          const inactiveCount = workflows.filter(w => w.status === 'Inactive').length;
+          const activePct = workflows.length > 0 ? ((activeCount / total) * 100).toFixed(1) : '0.0';
+          const inactivePct = workflows.length > 0 ? ((inactiveCount / total) * 100).toFixed(1) : '0.0';
 
-          <div className="wf-bars-wrap">
-            <div className="wf-bar-row">
-              <span className="wf-bar-lbl">Active</span>
-              <div className="wf-bar-track">
-                <div className="wf-bar-fill" style={{ width: '83.3%', backgroundColor: '#10b981' }}></div>
+          return (
+            <div className="wf-card">
+              <div className="wf-card-header">
+                <div className="wf-card-title">
+                  <BarChart2 size={13} color="#2563eb" />
+                  <span>Workflows by Status</span>
+                </div>
               </div>
-              <span className="wf-bar-val">15 (83.3%)</span>
-            </div>
 
-            <div className="wf-bar-row">
-              <span className="wf-bar-lbl">Inactive</span>
-              <div className="wf-bar-track">
-                <div className="wf-bar-fill" style={{ width: '16.7%', backgroundColor: '#ef4444' }}></div>
+              <div className="wf-bars-wrap">
+                <div className="wf-bar-row">
+                  <span className="wf-bar-lbl">Active</span>
+                  <div className="wf-bar-track">
+                    <div className="wf-bar-fill" style={{ width: `${activePct}%`, backgroundColor: '#10b981' }}></div>
+                  </div>
+                  <span className="wf-bar-val">{activeCount} ({activePct}%)</span>
+                </div>
+
+                <div className="wf-bar-row">
+                  <span className="wf-bar-lbl">Inactive</span>
+                  <div className="wf-bar-track">
+                    <div className="wf-bar-fill" style={{ width: `${inactivePct}%`, backgroundColor: '#ef4444' }}></div>
+                  </div>
+                  <span className="wf-bar-val">{inactiveCount} ({inactivePct}%)</span>
+                </div>
               </div>
-              <span className="wf-bar-val">3 (16.7%)</span>
             </div>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* Card 3: Approval Levels Distribution */}
-        <div className="wf-card">
-          <div className="wf-card-header">
-            <div className="wf-card-title">
-              <BarChart2 size={13} color="#2563eb" />
-              <span>Approval Levels Distribution</span>
-            </div>
-          </div>
+        {(() => {
+          const total = workflows.length || 1;
+          const levelBuckets = [
+            { label: '1 Level', color: '#8b5cf6', count: workflows.filter(w => w.approvalLevels === 1).length },
+            { label: '2 Levels', color: '#2563eb', count: workflows.filter(w => w.approvalLevels === 2).length },
+            { label: '3 Levels', color: '#f97316', count: workflows.filter(w => w.approvalLevels === 3).length },
+            { label: '4+ Levels', color: '#ef4444', count: workflows.filter(w => (w.approvalLevels || 0) >= 4).length }
+          ];
 
-          <div className="wf-bars-wrap">
-            <div className="wf-bar-row">
-              <span className="wf-bar-lbl">1 Level</span>
-              <div className="wf-bar-track">
-                <div className="wf-bar-fill" style={{ width: '11.1%', backgroundColor: '#8b5cf6' }}></div>
+          return (
+            <div className="wf-card">
+              <div className="wf-card-header">
+                <div className="wf-card-title">
+                  <BarChart2 size={13} color="#2563eb" />
+                  <span>Approval Levels Distribution</span>
+                </div>
               </div>
-              <span className="wf-bar-val">2 (11.1%)</span>
-            </div>
 
-            <div className="wf-bar-row">
-              <span className="wf-bar-lbl">2 Levels</span>
-              <div className="wf-bar-track">
-                <div className="wf-bar-fill" style={{ width: '44.4%', backgroundColor: '#2563eb' }}></div>
+              <div className="wf-bars-wrap">
+                {levelBuckets.map(b => {
+                  const pct = workflows.length > 0 ? ((b.count / total) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={b.label} className="wf-bar-row">
+                      <span className="wf-bar-lbl">{b.label}</span>
+                      <div className="wf-bar-track">
+                        <div className="wf-bar-fill" style={{ width: `${pct}%`, backgroundColor: b.color }}></div>
+                      </div>
+                      <span className="wf-bar-val">{b.count} ({pct}%)</span>
+                    </div>
+                  );
+                })}
               </div>
-              <span className="wf-bar-val">8 (44.4%)</span>
             </div>
-
-            <div className="wf-bar-row">
-              <span className="wf-bar-lbl">3 Levels</span>
-              <div className="wf-bar-track">
-                <div className="wf-bar-fill" style={{ width: '33.3%', backgroundColor: '#f97316' }}></div>
-              </div>
-              <span className="wf-bar-val">6 (33.3%)</span>
-            </div>
-
-            <div className="wf-bar-row">
-              <span className="wf-bar-lbl">4+ Levels</span>
-              <div className="wf-bar-track">
-                <div className="wf-bar-fill" style={{ width: '11.1%', backgroundColor: '#ef4444' }}></div>
-              </div>
-              <span className="wf-bar-val">2 (11.1%)</span>
-            </div>
-          </div>
-        </div>
+          );
+        })()}
       </div>
 
       {/* Create Workflow Modal */}
       {isCreateModalOpen && (
-        <div className="wf-modal-overlay" onClick={() => setIsCreateModalOpen(false)}>
-          <div className="wf-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="wf-modal-header">
-              <h3>Create Approval Workflow</h3>
-              <button 
-                type="button" 
-                className="wf-details-close-btn"
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setIsCreateModalOpen(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '660px',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 20px',
+                borderBottom: '1px solid #f1f5f9'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <GitFork size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                    Create Approval Workflow
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Configure multi-level approval rules, SLA, and escalation settings
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
                 onClick={() => setIsCreateModalOpen(false)}
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  background: '#f8fafc',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
               >
                 <X size={15} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveCreate}>
-              <div className="wf-modal-body">
-                <div className="wf-form-group full-width">
-                  <label>Workflow Name *</label>
-                  <input 
-                    type="text" 
-                    required 
-                    placeholder="e.g. Counterparty Onboarding Approval" 
+            <form onSubmit={handleSaveCreate} style={{ padding: '14px 20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Workflow Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Counterparty Onboarding Approval"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="wf-form-group">
-                  <label>Module *</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Module *
+                  </label>
+                  <select
                     value={formData.module}
                     onChange={(e) => setFormData({ ...formData, module: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Trade Management">Trade Management</option>
                     <option value="Settlement">Settlement</option>
@@ -1121,11 +1194,24 @@ const ApprovalWorkflow: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="wf-form-group">
-                  <label>Approval Levels (1 - 5) *</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Approval Levels (1 - 5) *
+                  </label>
+                  <select
                     value={formData.levels}
                     onChange={(e) => setFormData({ ...formData, levels: Number(e.target.value) })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value={1}>1 Level</option>
                     <option value={2}>2 Levels</option>
@@ -1135,62 +1221,116 @@ const ApprovalWorkflow: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="wf-form-group full-width">
-                  <label>Description</label>
-                  <input 
-                    type="text" 
-                    placeholder="Brief description of the workflow purpose" 
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Description *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Brief description of the workflow purpose"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="wf-form-group">
-                  <label>Approval Type</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Approval Type
+                  </label>
+                  <select
                     value={formData.approvalType}
                     onChange={(e) => setFormData({ ...formData, approvalType: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="Sequential">Sequential (One by one)</option>
                     <option value="Parallel">Parallel (Simultaneous)</option>
                   </select>
                 </div>
 
-                <div className="wf-form-group">
-                  <label>Approval Required</label>
-                  <select 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Approval Required
+                  </label>
+                  <select
                     value={formData.approvalRequired}
                     onChange={(e) => setFormData({ ...formData, approvalRequired: e.target.value as any })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      background: '#ffffff',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   >
                     <option value="All Levels">All Levels (Unanimous)</option>
                     <option value="Any Level">Any Level</option>
                   </select>
                 </div>
 
-                <div className="wf-form-group">
-                  <label>Escalation SLA Time</label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. 24 hours" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Escalation SLA Time *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 24 hours"
                     value={formData.escalationTime}
                     onChange={(e) => setFormData({ ...formData, escalationTime: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
                   />
                 </div>
 
-                <div className="wf-form-group">
-                  <label>Delegation & Escalation</label>
-                  <div style={{ display: 'flex', gap: '12px', marginTop: '6px', fontSize: '11px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                      <input 
-                        type="checkbox" 
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Delegation &amp; Escalation
+                  </label>
+                  <div style={{ display: 'flex', gap: '14px', marginTop: '10px', fontSize: '12px', color: '#334155' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
                         checked={formData.allowDelegation}
                         onChange={(e) => setFormData({ ...formData, allowDelegation: e.target.checked })}
                       />
                       <span>Allow Delegation</span>
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                      <input 
-                        type="checkbox" 
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
                         checked={formData.autoEscalation}
                         onChange={(e) => setFormData({ ...formData, autoEscalation: e.target.checked })}
                       />
@@ -1199,28 +1339,69 @@ const ApprovalWorkflow: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="wf-form-group full-width">
-                  <label>Applicable Conditions (One per line)</label>
-                  <textarea 
-                    rows={3}
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                    Applicable Conditions (One per line) *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
                     placeholder="Trade Value > ₹10 Lakhs&#10;Risk Rating >= Medium"
                     value={formData.conditionsText}
                     onChange={(e) => setFormData({ ...formData, conditionsText: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '13px',
+                      color: '#0f172a',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      resize: 'vertical'
+                    }}
                   />
                 </div>
               </div>
 
-              <div className="wf-modal-footer">
-                <button 
-                  type="button" 
-                  className="wf-btn-cancel"
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                  marginTop: '14px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid #f1f5f9'
+                }}
+              >
+                <button
+                  type="button"
                   onClick={() => setIsCreateModalOpen(false)}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
-                  className="wf-btn-submit"
+                <button
+                  type="submit"
+                  style={{
+                    padding: '8px 20px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
                 >
                   Create Workflow
                 </button>

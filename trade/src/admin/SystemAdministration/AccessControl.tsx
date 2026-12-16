@@ -173,23 +173,27 @@ export const AccessControl: React.FC = () => {
       .substring(0, 2)
       .toUpperCase() || 'NA';
 
+    const now = new Date();
+    const formattedDate = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const formattedTime = `${formattedDate}, ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
     const newRec: AccessRecord = {
       id: accessRecords.length + 1,
       userName: newUserName,
       initials: initials,
       avatarColor: 'blue',
       email: `${newUserName.toLowerCase().replace(' ', '.')}@atirath.com`,
-      empId: `EMP-2026-0${accessRecords.length + 1}`,
+      empId: `EMP-${now.getFullYear()}-0${accessRecords.length + 1}`,
       department: 'Operations',
       company: 'Atirath Holdings',
       roles: newUserRole,
       moduleAccess: newModuleAccess,
       accessLevel: newAccessLevel,
       status: 'Active',
-      grantedOn: '29 Oct 2026',
+      grantedOn: formattedDate,
       expiresOn: newExpiry || '-',
-      grantedTime: '29 Oct 2026, 04:30 PM',
-      lastUpdated: '29 Oct 2026, 04:30 PM',
+      grantedTime: formattedTime,
+      lastUpdated: formattedTime,
       updatedBy: 'Admin User',
       primaryRole: newUserRole,
       additionalRoles: '-',
@@ -198,7 +202,7 @@ export const AccessControl: React.FC = () => {
         { name: newModuleAccess, level: newAccessLevel }
       ],
       recentActivities: [
-        { type: 'blue', title: 'Access granted', time: '29 Oct 2026, 04:30 PM by Admin User' }
+        { type: 'blue', title: 'Access granted', time: `${formattedTime} by Admin User` }
       ]
     };
 
@@ -276,9 +280,10 @@ export const AccessControl: React.FC = () => {
 
           <div className="access-header-actions">
             <select className="access-company-select" defaultValue="Atirath Holdings">
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Capital">Atirath Capital</option>
-              <option value="Atirath Securities">Atirath Securities</option>
+              <option value="All">All Companies</option>
+              {Array.from(new Set(accessRecords.map((r: any) => r.company).filter(Boolean))).map((comp: any) => (
+                <option key={comp} value={comp}>{comp}</option>
+              ))}
             </select>
 
             <button
@@ -286,7 +291,10 @@ export const AccessControl: React.FC = () => {
               className="access-grant-btn"
               onClick={() => setIsGrantModalOpen(true)}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
               <span>Grant Access</span>
             </button>
           </div>
@@ -301,10 +309,9 @@ export const AccessControl: React.FC = () => {
             </div>
             <div className="access-kpi-info">
               <span className="access-kpi-title">Total Users</span>
-              <span className="access-kpi-value">128</span>
+              <span className="access-kpi-value">{accessRecords.length}</span>
               <div className="access-kpi-trend">
-                <span className="access-trend-val up">↑ +12%</span>
-                <span className="access-trend-sub">vs last quarter</span>
+                <span className="access-trend-sub">From live API</span>
               </div>
             </div>
           </div>
@@ -316,10 +323,9 @@ export const AccessControl: React.FC = () => {
             </div>
             <div className="access-kpi-info">
               <span className="access-kpi-title">Active Accesses</span>
-              <span className="access-kpi-value">1,246</span>
+              <span className="access-kpi-value">{accessRecords.filter(r => r.status === 'Active').length}</span>
               <div className="access-kpi-trend">
-                <span className="access-trend-val up">↑ +18%</span>
-                <span className="access-trend-sub">vs last quarter</span>
+                <span className="access-trend-sub">Active records</span>
               </div>
             </div>
           </div>
@@ -331,10 +337,9 @@ export const AccessControl: React.FC = () => {
             </div>
             <div className="access-kpi-info">
               <span className="access-kpi-title">Restricted Accesses</span>
-              <span className="access-kpi-value">32</span>
+              <span className="access-kpi-value">{accessRecords.filter(r => r.status === 'Restricted').length}</span>
               <div className="access-kpi-trend">
-                <span className="access-trend-val down">↓ -20%</span>
-                <span className="access-trend-sub">vs last quarter</span>
+                <span className="access-trend-sub">Restricted records</span>
               </div>
             </div>
           </div>
@@ -346,10 +351,9 @@ export const AccessControl: React.FC = () => {
             </div>
             <div className="access-kpi-info">
               <span className="access-kpi-title">Pending Access Requests</span>
-              <span className="access-kpi-value">6</span>
+              <span className="access-kpi-value">{accessRecords.filter(r => r.status === 'Pending').length}</span>
               <div className="access-kpi-trend">
-                <span className="access-trend-val down">↓ -33%</span>
-                <span className="access-trend-sub">vs last quarter</span>
+                <span className="access-trend-sub">Pending approval</span>
               </div>
             </div>
           </div>
@@ -361,10 +365,9 @@ export const AccessControl: React.FC = () => {
             </div>
             <div className="access-kpi-info">
               <span className="access-kpi-title">Expired Accesses</span>
-              <span className="access-kpi-value">14</span>
+              <span className="access-kpi-value">{accessRecords.filter(r => r.status === 'Expired').length}</span>
               <div className="access-kpi-trend">
-                <span className="access-trend-val down">↓ -13%</span>
-                <span className="access-trend-sub">vs last quarter</span>
+                <span className="access-trend-sub">Expired records</span>
               </div>
             </div>
           </div>
@@ -476,7 +479,6 @@ export const AccessControl: React.FC = () => {
               <table className="access-table">
                 <thead>
                   <tr>
-                    <th className="access-col-id">#</th>
                     <th className="access-col-user">User Name</th>
                     <th className="access-col-role">Role(s)</th>
                     <th className="access-col-modules">Module Access</th>
@@ -490,12 +492,14 @@ export const AccessControl: React.FC = () => {
                 <tbody>
                   {filteredRecords.length === 0 ? (
                     <tr>
-                      <td colSpan={11} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
                         No access records found
                       </td>
                     </tr>
                   ) : (
-                    filteredRecords.map((r) => {
+                    filteredRecords
+                      .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                      .map((r) => {
                     const isSelected = selectedRecord?.id === r.id && isDetailsOpen;
                     const levelClass = (r.accessLevel || 'Full Access').toLowerCase().replace(' ', '-');
                     return (
@@ -504,7 +508,6 @@ export const AccessControl: React.FC = () => {
                         className={isSelected ? 'selected' : ''}
                         onClick={() => handleRowClick(r)}
                       >
-                        <td className="access-col-id">{r.id}</td>
                         <td className="access-col-user" title={r.userName}>
                           <div className="access-user-cell">
                             <span className={`access-avatar-circle ${r.avatarColor}`}>
@@ -879,121 +882,111 @@ export const AccessControl: React.FC = () => {
         {/* Row 5: Bottom 3 Analytics Cards */}
         <div className="access-row5-grid">
           {/* Card 1: Access by Module */}
-          <div className="access-card">
-            <div className="access-card-header">
-              <div className="access-card-title">
-                <PieChart size={14} color="#2563eb" />
-                <span>Access by Module</span>
-              </div>
-            </div>
+          {(() => {
+            const total = accessRecords.length || 1;
+            const modCounts: Record<string, number> = {};
+            accessRecords.forEach(r => {
+              const key = (r.moduleAccess || 'Others').split(',')[0].trim() || 'Others';
+              modCounts[key] = (modCounts[key] || 0) + 1;
+            });
+            const palette = ['#ef4444', '#2563eb', '#06b6d4', '#10b981', '#a855f7', '#f59e0b'];
+            const entries = Object.entries(modCounts).slice(0, 6);
+            const circumference = 238.7;
+            let offset = 0;
 
-            <div className="access-donut-wrap">
-              <div className="access-donut-svg-wrap">
-                <svg viewBox="0 0 100 100" width="100%" height="100%">
-                  {/* Circumference ~ 238.7 */}
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#ef4444" strokeWidth="15" strokeDasharray="67 239" strokeDashoffset="0" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#2563eb" strokeWidth="15" strokeDasharray="43 239" strokeDashoffset="-67" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#06b6d4" strokeWidth="15" strokeDasharray="35 239" strokeDashoffset="-110" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="15" strokeDasharray="27 239" strokeDashoffset="-145" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#a855f7" strokeWidth="15" strokeDasharray="21 239" strokeDashoffset="-172" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#f59e0b" strokeWidth="15" strokeDasharray="46 239" strokeDashoffset="-193" />
-                </svg>
-                <div className="access-donut-center">
-                  <span className="access-donut-center-val">1,246</span>
-                  <span className="access-donut-center-lbl">Total Accesses</span>
+            return (
+              <div className="access-card">
+                <div className="access-card-header">
+                  <div className="access-card-title">
+                    <PieChart size={14} color="#2563eb" />
+                    <span>Access by Module</span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="access-donut-legend">
-                <div className="access-donut-legend-row">
-                  <div className="access-donut-legend-left">
-                    <span className="access-donut-legend-dot" style={{ backgroundColor: '#ef4444' }}></span>
-                    <span className="access-donut-legend-name">Trade Management</span>
+                <div className="access-donut-wrap">
+                  <div className="access-donut-svg-wrap">
+                    <svg viewBox="0 0 100 100" width="100%" height="100%">
+                      {entries.length === 0 ? (
+                        <circle cx="50" cy="50" r="38" fill="none" stroke="#e2e8f0" strokeWidth="15" />
+                      ) : entries.map(([name, count], idx) => {
+                        const dash = (count / total) * circumference;
+                        const currentOffset = offset;
+                        offset -= dash;
+                        return (
+                          <circle
+                            key={name}
+                            cx="50"
+                            cy="50"
+                            r="38"
+                            fill="none"
+                            stroke={palette[idx % palette.length]}
+                            strokeWidth="15"
+                            strokeDasharray={`${dash} ${circumference}`}
+                            strokeDashoffset={currentOffset}
+                          />
+                        );
+                      })}
+                    </svg>
+                    <div className="access-donut-center">
+                      <span className="access-donut-center-val">{accessRecords.length}</span>
+                      <span className="access-donut-center-lbl">Total Accesses</span>
+                    </div>
                   </div>
-                  <span className="access-donut-legend-val">28.1% (350)</span>
-                </div>
-                <div className="access-donut-legend-row">
-                  <div className="access-donut-legend-left">
-                    <span className="access-donut-legend-dot" style={{ backgroundColor: '#2563eb' }}></span>
-                    <span className="access-donut-legend-name">Settlement</span>
+
+                  <div className="access-donut-legend">
+                    {entries.map(([name, count], idx) => (
+                      <div key={name} className="access-donut-legend-row">
+                        <div className="access-donut-legend-left">
+                          <span className="access-donut-legend-dot" style={{ backgroundColor: palette[idx % palette.length] }}></span>
+                          <span className="access-donut-legend-name">{name}</span>
+                        </div>
+                        <span className="access-donut-legend-val">
+                          {accessRecords.length > 0 ? ((count / accessRecords.length) * 100).toFixed(1) : '0.0'}% ({count})
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <span className="access-donut-legend-val">18.2% (227)</span>
-                </div>
-                <div className="access-donut-legend-row">
-                  <div className="access-donut-legend-left">
-                    <span className="access-donut-legend-dot" style={{ backgroundColor: '#06b6d4' }}></span>
-                    <span className="access-donut-legend-name">Payments</span>
-                  </div>
-                  <span className="access-donut-legend-val">14.5% (181)</span>
-                </div>
-                <div className="access-donut-legend-row">
-                  <div className="access-donut-legend-left">
-                    <span className="access-donut-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                    <span className="access-donut-legend-name">Compliance</span>
-                  </div>
-                  <span className="access-donut-legend-val">11.2% (140)</span>
-                </div>
-                <div className="access-donut-legend-row">
-                  <div className="access-donut-legend-left">
-                    <span className="access-donut-legend-dot" style={{ backgroundColor: '#a855f7' }}></span>
-                    <span className="access-donut-legend-name">Reports</span>
-                  </div>
-                  <span className="access-donut-legend-val">8.9% (111)</span>
-                </div>
-                <div className="access-donut-legend-row">
-                  <div className="access-donut-legend-left">
-                    <span className="access-donut-legend-dot" style={{ backgroundColor: '#f59e0b' }}></span>
-                    <span className="access-donut-legend-name">Others</span>
-                  </div>
-                  <span className="access-donut-legend-val">19.1% (237)</span>
                 </div>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 2: Access by Access Level */}
-          <div className="access-card">
-            <div className="access-card-header">
-              <div className="access-card-title">
-                <BarChart2 size={14} color="#2563eb" />
-                <span>Access by Access Level</span>
-              </div>
-            </div>
-
-            <div className="access-bars-wrap">
-              <div className="access-bar-row">
-                <span className="access-bar-lbl">Full Access</span>
-                <div className="access-bar-track">
-                  <div className="access-bar-fill full-access" style={{ width: '42.3%' }}></div>
+          {(() => {
+            const total = accessRecords.length || 1;
+            const levels: { label: AccessRecord['accessLevel']; cls: string }[] = [
+              { label: 'Full Access', cls: 'full-access' },
+              { label: 'Limited', cls: 'limited' },
+              { label: 'Read Only', cls: 'read-only' },
+              { label: 'No Access', cls: 'no-access' }
+            ];
+            return (
+              <div className="access-card">
+                <div className="access-card-header">
+                  <div className="access-card-title">
+                    <BarChart2 size={14} color="#2563eb" />
+                    <span>Access by Access Level</span>
+                  </div>
                 </div>
-                <span className="access-bar-val">42.3% (527)</span>
-              </div>
 
-              <div className="access-bar-row">
-                <span className="access-bar-lbl">Limited</span>
-                <div className="access-bar-track">
-                  <div className="access-bar-fill limited" style={{ width: '38.7%' }}></div>
+                <div className="access-bars-wrap">
+                  {levels.map(({ label, cls }) => {
+                    const count = accessRecords.filter(r => r.accessLevel === label).length;
+                    const pct = accessRecords.length > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div key={label} className="access-bar-row">
+                        <span className="access-bar-lbl">{label}</span>
+                        <div className="access-bar-track">
+                          <div className={`access-bar-fill ${cls}`} style={{ width: `${pct}%` }}></div>
+                        </div>
+                        <span className="access-bar-val">{pct}% ({count})</span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <span className="access-bar-val">38.7% (482)</span>
               </div>
-
-              <div className="access-bar-row">
-                <span className="access-bar-lbl">Read Only</span>
-                <div className="access-bar-track">
-                  <div className="access-bar-fill read-only" style={{ width: '12.4%' }}></div>
-                </div>
-                <span className="access-bar-val">12.4% (155)</span>
-              </div>
-
-              <div className="access-bar-row">
-                <span className="access-bar-lbl">No Access</span>
-                <div className="access-bar-track">
-                  <div className="access-bar-fill no-access" style={{ width: '6.6%' }}></div>
-                </div>
-                <span className="access-bar-val">6.6% (82)</span>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 3: Access Trend */}
           <div className="access-card">
@@ -1112,36 +1105,128 @@ export const AccessControl: React.FC = () => {
 
         {/* Grant Access Modal */}
         {isGrantModalOpen && (
-          <div className="access-modal-overlay" onClick={() => setIsGrantModalOpen(false)}>
-            <div className="access-modal-card" onClick={(e) => e.stopPropagation()}>
-              <div className="access-modal-header">
-                <h3>Grant User Access</h3>
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.5)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: '16px'
+            }}
+            onClick={() => setIsGrantModalOpen(false)}
+          >
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: '16px',
+                width: '100%',
+                maxWidth: '580px',
+                boxShadow: '0 20px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)',
+                overflow: 'hidden'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '20px 24px',
+                  borderBottom: '1px solid #f1f5f9'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '10px',
+                      background: '#2563eb',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}
+                  >
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                      Grant User Access
+                    </h3>
+                    <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                      Assign role, module permissions, and access level to a user
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  className="access-details-close-btn"
                   onClick={() => setIsGrantModalOpen(false)}
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0',
+                    background: '#f8fafc',
+                    color: '#64748b',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
                 >
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               </div>
-              <form onSubmit={handleGrantSubmit}>
-                <div className="access-modal-body">
-                  <div className="access-form-group full-width">
-                    <label>User Full Name *</label>
+
+              <form onSubmit={handleGrantSubmit} style={{ padding: '20px 24px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                      User Full Name *
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. Ramesh Varma"
                       value={newUserName}
                       onChange={(e) => setNewUserName(e.target.value)}
                       required
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        color: '#0f172a',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
                     />
                   </div>
 
-                  <div className="access-form-group">
-                    <label>Assign Role *</label>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                      Assign Role *
+                    </label>
                     <select
                       value={newUserRole}
                       onChange={(e) => setNewUserRole(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        color: '#0f172a',
+                        background: '#ffffff',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
                     >
                       <option value="Operations Manager">Operations Manager</option>
                       <option value="Finance Executive">Finance Executive</option>
@@ -1151,11 +1236,24 @@ export const AccessControl: React.FC = () => {
                     </select>
                   </div>
 
-                  <div className="access-form-group">
-                    <label>Module Access *</label>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                      Module Access *
+                    </label>
                     <select
                       value={newModuleAccess}
                       onChange={(e) => setNewModuleAccess(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        color: '#0f172a',
+                        background: '#ffffff',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
                     >
                       <option value="Trading, Settlement +3">Trading, Settlement +3</option>
                       <option value="Payments, Reconciliation">Payments, Reconciliation</option>
@@ -1165,11 +1263,24 @@ export const AccessControl: React.FC = () => {
                     </select>
                   </div>
 
-                  <div className="access-form-group">
-                    <label>Access Level *</label>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                      Access Level *
+                    </label>
                     <select
                       value={newAccessLevel}
                       onChange={(e) => setNewAccessLevel(e.target.value as AccessRecord['accessLevel'])}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        color: '#0f172a',
+                        background: '#ffffff',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
                     >
                       <option value="Full Access">Full Access</option>
                       <option value="Limited">Limited</option>
@@ -1178,27 +1289,67 @@ export const AccessControl: React.FC = () => {
                     </select>
                   </div>
 
-                  <div className="access-form-group">
-                    <label>Expires On</label>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                      Expires On *
+                    </label>
                     <input
                       type="date"
+                      required
                       value={newExpiry}
                       onChange={(e) => setNewExpiry(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        color: '#0f172a',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
                     />
                   </div>
                 </div>
 
-                <div className="access-modal-footer">
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '10px',
+                    marginTop: '22px',
+                    paddingTop: '16px',
+                    borderTop: '1px solid #f1f5f9'
+                  }}
+                >
                   <button
                     type="button"
-                    className="access-btn-cancel"
                     onClick={() => setIsGrantModalOpen(false)}
+                    style={{
+                      padding: '8px 18px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      background: '#ffffff',
+                      color: '#334155',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="access-btn-submit"
+                    style={{
+                      padding: '8px 20px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#2563eb',
+                      color: '#ffffff',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
                   >
                     Grant Access
                   </button>

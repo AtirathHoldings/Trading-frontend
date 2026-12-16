@@ -3,7 +3,6 @@ import { adminSystemApi } from '../adminApi';
 import {
   Users,
   ShieldCheck,
-  Slash,
   UserCheck,
   Plus,
   Search,
@@ -191,7 +190,7 @@ export default function RoleManagement() {
   const roleTabItems = [
     { label: 'All Roles', icon: Users, badge: roles.length },
     { label: 'Active Roles', icon: ShieldCheck, badge: roles.filter(r => r.status === 'Active').length },
-    { label: 'Inactive Roles', icon: Slash, badge: roles.filter(r => r.status === 'Inactive').length },
+    { label: 'Inactive Roles', icon: Ban, badge: roles.filter(r => r.status === 'Inactive').length },
     { label: 'System Roles', icon: Shield, badge: roles.filter(r => r.type === 'System').length },
     { label: 'Custom Roles', icon: Settings, badge: roles.filter(r => r.type === 'Custom').length },
   ];
@@ -384,7 +383,9 @@ export default function RoleManagement() {
               className="role-create-btn"
               onClick={() => setIsCreateModalOpen(true)}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
               <span>Create Role</span>
             </button>
           </div>
@@ -399,11 +400,7 @@ export default function RoleManagement() {
             </div>
             <div className="role-kpi-info">
               <span className="role-kpi-title">Total Roles</span>
-              <span className="role-kpi-value">24</span>
-              <div className="role-kpi-trend">
-                <span className="role-trend-val up">↑ +20%</span>
-                <span className="role-trend-sub">vs last quarter</span>
-              </div>
+              <span className="role-kpi-value">{roles.length}</span>
             </div>
           </div>
 
@@ -414,26 +411,18 @@ export default function RoleManagement() {
             </div>
             <div className="role-kpi-info">
               <span className="role-kpi-title">Active Roles</span>
-              <span className="role-kpi-value">22</span>
-              <div className="role-kpi-trend">
-                <span className="role-trend-val up">↑ +10%</span>
-                <span className="role-trend-sub">vs last quarter</span>
-              </div>
+              <span className="role-kpi-value">{roles.filter(r => r.status === 'Active').length}</span>
             </div>
           </div>
 
           {/* Card 3: Inactive Roles */}
           <div className="role-kpi-card red-1">
             <div className="role-kpi-icon-wrap">
-              <Slash size={18} strokeWidth={2.2} />
+              <Ban size={18} strokeWidth={2.2} />
             </div>
             <div className="role-kpi-info">
               <span className="role-kpi-title">Inactive Roles</span>
-              <span className="role-kpi-value">2</span>
-              <div className="role-kpi-trend">
-                <span className="role-trend-val down">↓ -50%</span>
-                <span className="role-trend-sub">vs last quarter</span>
-              </div>
+              <span className="role-kpi-value">{roles.filter(r => r.status === 'Inactive').length}</span>
             </div>
           </div>
 
@@ -444,11 +433,7 @@ export default function RoleManagement() {
             </div>
             <div className="role-kpi-info">
               <span className="role-kpi-title">Users Assigned</span>
-              <span className="role-kpi-value">128</span>
-              <div className="role-kpi-trend">
-                <span className="role-trend-val up">↑ +18%</span>
-                <span className="role-trend-sub">vs last quarter</span>
-              </div>
+              <span className="role-kpi-value">{roles.reduce((sum, r) => sum + (Number(r.usersAssigned) || 0), 0)}</span>
             </div>
           </div>
         </div>
@@ -459,7 +444,7 @@ export default function RoleManagement() {
             {[
               { label: 'All Roles', icon: Users },
               { label: 'Active Roles', icon: ShieldCheck },
-              { label: 'Inactive Roles', icon: Slash },
+              { label: 'Inactive Roles', icon: Ban },
               { label: 'System Roles', icon: Shield },
               { label: 'Custom Roles', icon: Settings }
             ].map((tab, idx) => {
@@ -582,7 +567,6 @@ export default function RoleManagement() {
               <table className="role-table">
                 <thead>
                   <tr>
-                    <th className="role-col-id">#</th>
                     <th className="role-col-name">Role Name</th>
                     <th className="role-col-type">Role Type</th>
                     <th className="role-col-desc">Description</th>
@@ -600,7 +584,7 @@ export default function RoleManagement() {
                       </td>
                     </tr>
                   ) : (
-                    filteredRoles.map((r) => {
+                    filteredRoles.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((r) => {
                       const isSelected = selectedRole?.id === r.id && isDetailsOpen;
                       const levelClass = (r.accessLevel || 'Full Access').toLowerCase().replace(' ', '-');
                       return (
@@ -609,7 +593,6 @@ export default function RoleManagement() {
                           className={isSelected ? 'selected' : ''}
                           onClick={() => handleRowClick(r)}
                         >
-                          <td className="role-col-id">{r.id}</td>
                           <td className="role-col-name" title={r.name}>{r.name}</td>
                           <td className="role-col-type">
                             <span className={`role-type-pill ${(r.type || 'System').toLowerCase()}`}>
@@ -639,43 +622,55 @@ export default function RoleManagement() {
             </div>
 
             {/* Pagination Footer */}
-            <div className="role-pagination-bar">
-              <span>Showing {filteredRoles.length === 0 ? 0 : 1} to {filteredRoles.length} of {roles.length} roles</span>
+            {(() => {
+              const totalItems = filteredRoles.length;
+              const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+              const endIdx = Math.min(safePage * pageSize, totalItems);
+              const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+              return (
+                <div className="role-pagination-bar">
+                  <span>Showing {startIdx} to {endIdx} of {totalItems} roles</span>
 
-              <div className="role-pagination-controls">
-                <button
-                  type="button"
-                  className="role-page-num-btn"
-                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                >
-                  <ChevronLeft size={12} />
-                </button>
-                {[1, 2, 3].map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`role-page-num-btn ${currentPage === p ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(p)}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="role-page-num-btn"
-                  onClick={() => setCurrentPage(prev => Math.min(3, prev + 1))}
-                >
-                  <ChevronRight size={12} />
-                </button>
+                  <div className="role-pagination-controls">
+                    <button
+                      type="button"
+                      className="role-page-num-btn"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    >
+                      <ChevronLeft size={12} />
+                    </button>
+                    {pageNumbers.map(p => (
+                      <button
+                        key={p}
+                        type="button"
+                        className={`role-page-num-btn ${safePage === p ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(p)}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="role-page-num-btn"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    >
+                      <ChevronRight size={12} />
+                    </button>
 
-                <RoleCustomSelect
-                  className="role-page-size-custom-select"
-                  value={String(pageSize)}
-                  onChange={(val) => setPageSize(Number(val))}
+                    <RoleCustomSelect
+                      className="role-page-size-custom-select"
+                      value={String(pageSize)}
+                      onChange={(val) => { setPageSize(Number(val)); setCurrentPage(1); }}
                   options={pageSizeOptions}
                 />
               </div>
             </div>
+              );
+            })()}
           </div>
 
           {/* Right Side Card: Role Details */}
@@ -944,39 +939,43 @@ export default function RoleManagement() {
             <div className="role-donut-wrap">
               <div className="role-donut-svg-wrap">
                 <svg viewBox="0 0 100 100" width="100%" height="100%">
-                  {/* Segments: System Role 45.8% (109.9 deg = 109 units), Custom Role 37.5% (90 units), Predefined Role 16.7% (40 units). Circumference ~ 238.7 */}
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#2563eb" strokeWidth="15" strokeDasharray="109 239" strokeDashoffset="0" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="15" strokeDasharray="90 239" strokeDashoffset="-109" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#f97316" strokeWidth="15" strokeDasharray="40 239" strokeDashoffset="-199" />
+                  {roles.length === 0 ? (
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#f1f5f9" strokeWidth="15" />
+                  ) : (
+                    <>
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="#2563eb" strokeWidth="15" strokeDasharray="109 239" strokeDashoffset="0" />
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="15" strokeDasharray="90 239" strokeDashoffset="-109" />
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="#f97316" strokeWidth="15" strokeDasharray="40 239" strokeDashoffset="-199" />
+                    </>
+                  )}
                 </svg>
                 <div className="role-donut-center">
-                  <span className="role-donut-center-val">24</span>
+                  <span className="role-donut-center-val">{roles.length}</span>
                   <span className="role-donut-center-lbl">Total Roles</span>
                 </div>
               </div>
 
               <div className="role-donut-legend">
-                <div className="role-donut-legend-row">
-                  <div className="role-donut-legend-left">
-                    <span className="role-donut-legend-dot" style={{ backgroundColor: '#2563eb' }}></span>
-                    <span className="role-donut-legend-name">System Role</span>
-                  </div>
-                  <span className="role-donut-legend-val">45.8% (11)</span>
-                </div>
-                <div className="role-donut-legend-row">
-                  <div className="role-donut-legend-left">
-                    <span className="role-donut-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                    <span className="role-donut-legend-name">Custom Role</span>
-                  </div>
-                  <span className="role-donut-legend-val">37.5% (9)</span>
-                </div>
-                <div className="role-donut-legend-row">
-                  <div className="role-donut-legend-left">
-                    <span className="role-donut-legend-dot" style={{ backgroundColor: '#f97316' }}></span>
-                    <span className="role-donut-legend-name">Predefined Role</span>
-                  </div>
-                  <span className="role-donut-legend-val">16.7% (4)</span>
-                </div>
+                {(() => {
+                  const total = roles.length;
+                  return [
+                    { name: 'System Role', type: 'System', color: '#2563eb' },
+                    { name: 'Custom Role', type: 'Custom', color: '#10b981' },
+                    { name: 'Predefined Role', type: 'Predefined', color: '#f97316' },
+                  ].map((item) => {
+                    const cnt = roles.filter(r => r.type === item.type).length;
+                    const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div key={item.name} className="role-donut-legend-row">
+                        <div className="role-donut-legend-left">
+                          <span className="role-donut-legend-dot" style={{ backgroundColor: item.color }}></span>
+                          <span className="role-donut-legend-name">{item.name}</span>
+                        </div>
+                        <span className="role-donut-legend-val">{pct}% ({cnt})</span>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
           </div>
@@ -991,37 +990,27 @@ export default function RoleManagement() {
             </div>
 
             <div className="role-bars-wrap">
-              <div className="role-bar-row">
-                <span className="role-bar-lbl">Full Access</span>
-                <div className="role-bar-track">
-                  <div className="role-bar-fill full-access" style={{ width: '16.7%' }}></div>
-                </div>
-                <span className="role-bar-val">4 (16.7%)</span>
-              </div>
-
-              <div className="role-bar-row">
-                <span className="role-bar-lbl">High</span>
-                <div className="role-bar-track">
-                  <div className="role-bar-fill high" style={{ width: '25.0%' }}></div>
-                </div>
-                <span className="role-bar-val">6 (25.0%)</span>
-              </div>
-
-              <div className="role-bar-row">
-                <span className="role-bar-lbl">Medium</span>
-                <div className="role-bar-track">
-                  <div className="role-bar-fill medium" style={{ width: '41.7%' }}></div>
-                </div>
-                <span className="role-bar-val">10 (41.7%)</span>
-              </div>
-
-              <div className="role-bar-row">
-                <span className="role-bar-lbl">Low</span>
-                <div className="role-bar-track">
-                  <div className="role-bar-fill low" style={{ width: '16.7%' }}></div>
-                </div>
-                <span className="role-bar-val">4 (16.7%)</span>
-              </div>
+              {(() => {
+                const total = roles.length;
+                return [
+                  { label: 'Full Access', cls: 'full-access' },
+                  { label: 'High', cls: 'high' },
+                  { label: 'Medium', cls: 'medium' },
+                  { label: 'Low', cls: 'low' },
+                ].map((lvl) => {
+                  const cnt = roles.filter(r => r.accessLevel === lvl.label).length;
+                  const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={lvl.label} className="role-bar-row">
+                      <span className="role-bar-lbl">{lvl.label}</span>
+                      <div className="role-bar-track">
+                        <div className={`role-bar-fill ${lvl.cls}`} style={{ width: `${pct}%` }}></div>
+                      </div>
+                      <span className="role-bar-val">{cnt} ({pct}%)</span>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
 
@@ -1097,7 +1086,15 @@ export default function RoleManagement() {
           <div className="role-modal-overlay" onClick={() => setIsCreateModalOpen(false)}>
             <div className="role-modal-card" onClick={(e) => e.stopPropagation()}>
               <div className="role-modal-header">
-                <h3>Create New Role</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#2563eb', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
+                    <ShieldCheck size={18} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Create New Role</h3>
+                    <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Define a new system or custom role and its access level</p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}

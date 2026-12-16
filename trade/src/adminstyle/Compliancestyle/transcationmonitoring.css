@@ -177,7 +177,7 @@
 .tm-kpi-label {
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: #0f172a;
   margin-bottom: 1px;
 }
 
@@ -492,7 +492,7 @@
 
 .tm-table th {
   background-color: #ffffff;
-  color: #1d4ed8;
+  color: #475569;
   font-size: 11px;
   font-weight: 700;
   padding: 8px 8px;
@@ -703,7 +703,7 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 700;
-  color: #1e40af;
+  color: #0f172a;
   margin-bottom: 12px;
 }
 

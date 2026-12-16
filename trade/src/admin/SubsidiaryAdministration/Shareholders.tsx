@@ -1,23 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  ChevronDown, 
-  Search, 
-  MoreVertical, 
+import {
+  Plus,
+  ChevronDown,
+  Search,
+  MoreVertical,
   X,
-  PieChart as PieChartIcon, 
-  BarChart2, 
-  Users, 
-  User, 
-  Briefcase, 
-  ArrowUp, 
+  PieChart as PieChartIcon,
+  BarChart2,
+  Users,
+  User,
+  Briefcase,
+  ArrowUp,
   FileText,
   Edit3,
   Check,
   ExternalLink
 } from 'lucide-react';
 import Header from '../../components/Header';
-import { adminSubsidiaryApi } from '../adminApi';
+import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/subsidarystyle/Shareholders.css';
 
 interface ShareholderItem {
@@ -45,237 +45,54 @@ interface ShareholderItem {
 }
 
 const Shareholders = () => {
-  const [selectedSubsidiary, setSelectedSubsidiary] = useState('Atirath Holdings');
+  const [selectedSubsidiary, setSelectedSubsidiary] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newShareholderForm, setNewShareholderForm] = useState({
+    name: '',
+    category: 'Individual',
+    type: '',
+    shares: '',
+    ownership: '',
+    investment: '',
+    status: 'Active'
+  });
   const [activeFilterTab, setActiveFilterTab] = useState<'All' | 'Institutional' | 'Individual' | 'Foreign'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedShareholderId, setSelectedShareholderId] = useState<number | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [activeDetailsTab, setActiveDetailsTab] = useState<'Overview' | 'Holdings' | 'Documents' | 'History'>('Overview');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; meta: string; details: string } | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    category: 'Individual' as 'Institutional' | 'Individual' | 'Foreign',
+    type: '',
+    shares: '',
+    ownership: '',
+    investment: '',
+    pan: '',
+    country: 'India',
+    address: '',
+    email: '',
+    phone: '',
+    status: 'Active' as 'Active' | 'Inactive'
+  });
 
   // Shareholders data - exact match to user screenshot
-  const shareholdersList: ShareholderItem[] = [
-    {
-      id: 1,
-      initials: 'GF',
-      name: 'Green Future Fund',
-      category: 'Institutional',
-      type: 'VC Fund',
-      shares: '12,00,000',
-      sharesNum: 1200000,
-      ownership: '24.0%',
-      ownershipNum: 24.0,
-      investment: '12.0',
-      status: 'Active',
-      avatarBg: '#60a5fa',
-      pan: 'AAACG1234D',
-      country: 'India',
-      address: 'Unit 501, Capital Tower, Bandra Kurla Complex, Mumbai, Maharashtra - 400051',
-      contactPerson: 'Rahul Mehta',
-      email: 'rahul@greenfuturefund.in',
-      phone: '+91 98765 43210',
-      kycStatus: 'Verified',
-      lastUpdated: '10 Sep 2026'
-    },
-    {
-      id: 2,
-      initials: 'SV',
-      name: 'Sunrise Ventures',
-      category: 'Institutional',
-      type: 'PE Fund',
-      shares: '8,00,000',
-      sharesNum: 800000,
-      ownership: '16.0%',
-      ownershipNum: 16.0,
-      investment: '8.0',
-      status: 'Active',
-      avatarBg: '#2dd4bf',
-      pan: 'AABCS5678E',
-      country: 'India',
-      address: '12th Floor, World Trade Tower, Barakhamba Road, New Delhi - 110001',
-      contactPerson: '',
-      email: 'vikram@sunriseventures.in',
-      phone: '+91 98111 22334',
-      kycStatus: 'Verified',
-      lastUpdated: '12 Sep 2026'
-    },
-    {
-      id: 3,
-      initials: 'GE',
-      name: 'Global Energy Partners',
-      category: 'Institutional',
-      type: 'Strategic',
-      shares: '7,20,000',
-      sharesNum: 720000,
-      ownership: '14.4%',
-      ownershipNum: 14.4,
-      investment: '7.2',
-      status: 'Active',
-      avatarBg: '#c084fc',
-      pan: 'AAACG9012F',
-      country: 'Singapore',
-      address: '10 Marina Boulevard, Marina Bay Financial Centre, Singapore - 018983',
-      contactPerson: 'David Tan',
-      email: 'dtan@globalenergy.sg',
-      phone: '+65 6789 0123',
-      kycStatus: 'Verified',
-      lastUpdated: '15 Sep 2026'
-    },
-    {
-      id: 4,
-      initials: 'NC',
-      name: 'Nexus Capital',
-      category: 'Institutional',
-      type: 'PE Fund',
-      shares: '5,00,000',
-      sharesNum: 500000,
-      ownership: '10.0%',
-      ownershipNum: 10.0,
-      investment: '5.0',
-      status: 'Active',
-      avatarBg: '#fb7185',
-      pan: 'AAACN3456G',
-      country: 'India',
-      address: '802, Express Towers, Nariman Point, Mumbai, Maharashtra - 400021',
-      contactPerson: 'Priya Sen',
-      email: 'priya@nexuscap.in',
-      phone: '+91 98222 33445',
-      kycStatus: 'Verified',
-      lastUpdated: '18 Sep 2026'
-    },
-    {
-      id: 5,
-      initials: 'SI',
-      name: 'Strategic Investors',
-      category: 'Institutional',
-      type: 'Corporate',
-      shares: '4,00,000',
-      sharesNum: 400000,
-      ownership: '8.0%',
-      ownershipNum: 8.0,
-      investment: '4.0',
-      status: 'Active',
-      avatarBg: '#38bdf8',
-      pan: 'AAACS7890H',
-      country: 'India',
-      address: 'Level 4, UB City, Vittal Mallya Road, Bengaluru, Karnataka - 560001',
-      contactPerson: 'Ananya Rao',
-      email: 'ananya@strategicinv.in',
-      phone: '+91 98333 44556',
-      kycStatus: 'Verified',
-      lastUpdated: '20 Sep 2026'
-    },
-    {
-      id: 6,
-      initials: 'RK',
-      name: 'Ramesh Kumar',
-      category: 'Individual',
-      type: 'Promoter',
-      shares: '3,00,000',
-      sharesNum: 300000,
-      ownership: '6.0%',
-      ownershipNum: 6.0,
-      investment: '3.0',
-      status: 'Active',
-      avatarBg: '#818cf8',
-      pan: 'ABRPK1234K',
-      country: 'India',
-      address: 'Bungalow 14, Road No. 10, Jubilee Hills, Hyderabad, Telangana - 500033',
-      contactPerson: 'Ramesh Kumar',
-      email: 'ramesh.kumar@atirath.com',
-      phone: '+91 98444 55667',
-      kycStatus: 'Verified',
-      lastUpdated: '22 Sep 2026'
-    },
-    {
-      id: 7,
-      initials: 'PV',
-      name: 'Priya Verma',
-      category: 'Individual',
-      type: 'Individual',
-      shares: '2,50,000',
-      sharesNum: 250000,
-      ownership: '5.0%',
-      ownershipNum: 5.0,
-      investment: '2.5',
-      status: 'Active',
-      avatarBg: '#a78bfa',
-      pan: 'ABVPP5678L',
-      country: 'India',
-      address: 'Flat 402, Lotus Court, Koregaon Park, Pune, Maharashtra - 411001',
-      contactPerson: 'Priya Verma',
-      email: 'priya.verma@gmail.com',
-      phone: '+91 98555 66778',
-      kycStatus: 'Verified',
-      lastUpdated: '24 Sep 2026'
-    },
-    {
-      id: 8,
-      initials: 'AS',
-      name: 'Amit Singh',
-      category: 'Individual',
-      type: 'Individual',
-      shares: '2,00,000',
-      sharesNum: 200000,
-      ownership: '4.0%',
-      ownershipNum: 4.0,
-      investment: '2.0',
-      status: 'Active',
-      avatarBg: '#e879f9',
-      pan: 'ABCSA9012M',
-      country: 'India',
-      address: '5B, Golf Links, New Delhi - 110003',
-      contactPerson: 'Amit Singh',
-      email: 'amit.singh@outlook.com',
-      phone: '+91 98666 77889',
-      kycStatus: 'Verified',
-      lastUpdated: '25 Sep 2026'
-    },
-    {
-      id: 9,
-      initials: 'MR',
-      name: 'Meera Reddy',
-      category: 'Individual',
-      type: 'Individual',
-      shares: '1,50,000',
-      sharesNum: 150000,
-      ownership: '3.0%',
-      ownershipNum: 3.0,
-      investment: '1.5',
-      status: 'Active',
-      avatarBg: '#34d399',
-      pan: 'ABMPR3456N',
-      country: 'India',
-      address: 'Villa 22, Palm Meadows, Whitefield, Bengaluru, Karnataka - 560066',
-      contactPerson: 'Meera Reddy',
-      email: 'meera.reddy@gmail.com',
-      phone: '+91 98777 88990',
-      kycStatus: 'Verified',
-      lastUpdated: '26 Sep 2026'
-    },
-    {
-      id: 10,
-      initials: 'DB',
-      name: 'David Brown',
-      category: 'Foreign',
-      type: 'Individual',
-      shares: '1,30,000',
-      sharesNum: 130000,
-      ownership: '2.6%',
-      ownershipNum: 2.6,
-      investment: '1.3',
-      status: 'Active',
-      avatarBg: '#2dd4bf',
-      pan: 'FBXDB7890P',
-      country: 'United Kingdom',
-      address: '24 Berkeley Square, Mayfair, London W1J 6HE, United Kingdom',
-      contactPerson: 'David Brown',
-      email: 'david.brown@ukinvest.co.uk',
-      phone: '+44 20 7946 0912',
-      kycStatus: 'Verified',
-      lastUpdated: '28 Sep 2026'
-    }
-  ];
 
   const mapShareholder = (s: any): ShareholderItem => ({
     id: s.number || Number(s.id) || 1,
@@ -301,6 +118,7 @@ const Shareholders = () => {
   });
 
   const [shareholdersListState, setShareholdersListState] = useState<ShareholderItem[]>([]);
+  const [hoveredPieIdx, setHoveredPieIdx] = useState<number | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -352,19 +170,94 @@ const Shareholders = () => {
           </div>
 
           <div className="sh-actions-area">
-            <button className="sh-select-btn" type="button">
-              <span>{selectedSubsidiary}</span>
-              <ChevronDown size={14} color="#64748b" />
-            </button>
-
-            <div className="sh-status-pill">
-              <span className="sh-dot-green"></span>
-              <span>Active</span>
-              <ChevronDown size={12} color="#15803d" />
+            <div className="sh-select-btn">
+              <select
+                value={selectedSubsidiary}
+                onChange={(e) => setSelectedSubsidiary(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <button className="btn-add-shareholder" type="button">
-              <Plus size={15} strokeWidth={2.5} />
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="sh-status-pill"
+                onClick={() => setShowStatusDropdown(prev => !prev)}
+                style={{
+                  backgroundColor: statusFilter === 'Inactive' ? '#fef2f2' : statusFilter === 'All Status' ? '#eff6ff' : '#f0fdf4',
+                  borderColor: statusFilter === 'Inactive' ? '#fecaca' : statusFilter === 'All Status' ? '#bfdbfe' : '#bbf7d0',
+                  color: statusFilter === 'Inactive' ? '#dc2626' : statusFilter === 'All Status' ? '#1d4ed8' : '#15803d',
+                  cursor: 'pointer'
+                }}
+              >
+                <span
+                  className="sh-dot-green"
+                  style={{
+                    backgroundColor: statusFilter === 'Inactive' ? '#ef4444' : statusFilter === 'All Status' ? '#2563eb' : '#22c55e'
+                  }}
+                />
+                <span>{statusFilter}</span>
+                <ChevronDown size={12} />
+              </button>
+
+              {showStatusDropdown && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    minWidth: '150px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                    padding: '6px',
+                    zIndex: 50
+                  }}
+                >
+                  {[
+                    { label: 'All Status', color: '#2563eb' },
+                    { label: 'Active', color: '#22c55e' },
+                    { label: 'Inactive', color: '#ef4444' }
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt.label);
+                        setShowStatusDropdown(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 10px',
+                        border: 'none',
+                        borderRadius: '7px',
+                        backgroundColor: statusFilter === opt.label ? '#eff6ff' : 'transparent',
+                        color: statusFilter === opt.label ? '#2563eb' : '#334155',
+                        fontSize: '13px',
+                        fontWeight: statusFilter === opt.label ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: opt.color, flexShrink: 0 }} />
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button className="btn-add-shareholder" type="button" onClick={() => setShowAddModal(true)}>
+              <Users size={15} strokeWidth={2.5} />
               <span>Add Shareholder</span>
             </button>
           </div>
@@ -379,10 +272,10 @@ const Shareholders = () => {
             </div>
             <div className="sh-kpi-info">
               <span className="sh-kpi-title">Total Shareholders</span>
-              <span className="sh-kpi-value">12</span>
+              <span className="sh-kpi-value">{shareholdersListState.length}</span>
               <div className="sh-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+20%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -395,10 +288,10 @@ const Shareholders = () => {
             </div>
             <div className="sh-kpi-info">
               <span className="sh-kpi-title">Institutional Investors</span>
-              <span className="sh-kpi-value">5</span>
+              <span className="sh-kpi-value">{shareholdersListState.filter(s => s.category === 'Institutional').length}</span>
               <div className="sh-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+25%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -411,10 +304,10 @@ const Shareholders = () => {
             </div>
             <div className="sh-kpi-info">
               <span className="sh-kpi-title">Individual Investors</span>
-              <span className="sh-kpi-value">6</span>
+              <span className="sh-kpi-value">{shareholdersListState.filter(s => s.category === 'Individual').length}</span>
               <div className="sh-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
-                <span>+20%</span>
+                <span>+0%</span>
                 <span className="subtext">vs last quarter</span>
               </div>
             </div>
@@ -427,7 +320,7 @@ const Shareholders = () => {
             </div>
             <div className="sh-kpi-info">
               <span className="sh-kpi-title">Foreign Investors</span>
-              <span className="sh-kpi-value">1</span>
+              <span className="sh-kpi-value">{shareholdersListState.filter(s => s.category === 'Foreign' || (s.country && s.country !== 'India')).length}</span>
               <div className="sh-kpi-trend">
                 <ArrowUp size={11} strokeWidth={2.8} />
                 <span>+0%</span>
@@ -449,37 +342,37 @@ const Shareholders = () => {
                   className={`sh-tab-btn ${activeFilterTab === 'All' ? 'active' : ''}`}
                   onClick={() => setActiveFilterTab('All')}
                 >
-                  All Shareholders (12)
+                  All Shareholders ({shareholdersListState.length})
                 </button>
                 <button
                   type="button"
                   className={`sh-tab-btn ${activeFilterTab === 'Institutional' ? 'active' : ''}`}
                   onClick={() => setActiveFilterTab('Institutional')}
                 >
-                  Institutional (5)
+                  Institutional ({shareholdersListState.filter(s => s.category === 'Institutional').length})
                 </button>
                 <button
                   type="button"
                   className={`sh-tab-btn ${activeFilterTab === 'Individual' ? 'active' : ''}`}
                   onClick={() => setActiveFilterTab('Individual')}
                 >
-                  Individual (6)
+                  Individual ({shareholdersListState.filter(s => s.category === 'Individual').length})
                 </button>
                 <button
                   type="button"
                   className={`sh-tab-btn ${activeFilterTab === 'Foreign' ? 'active' : ''}`}
                   onClick={() => setActiveFilterTab('Foreign')}
                 >
-                  Foreign (1)
+                  Foreign ({shareholdersListState.filter(s => s.category === 'Foreign' || (s.country && s.country !== 'India')).length})
                 </button>
               </div>
 
               <div className="sh-search-filter-wrap">
                 <div className="sh-search-box">
                   <Search size={13} color="#94a3b8" />
-                  <input 
-                    type="text" 
-                    placeholder="Search by name, PAN, category..." 
+                  <input
+                    type="text"
+                    placeholder="Search by name, PAN, category..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -492,7 +385,6 @@ const Shareholders = () => {
               <table className="sh-table">
                 <thead>
                   <tr>
-                    <th style={{ width: '36px', textAlign: 'center' }}>#</th>
                     <th style={{ minWidth: '160px' }}>Shareholder Name</th>
                     <th style={{ width: '95px' }}>Category</th>
                     <th style={{ width: '85px' }}>Type</th>
@@ -500,7 +392,7 @@ const Shareholders = () => {
                     <th style={{ width: '90px' }}>Ownership (%)</th>
                     <th style={{ width: '105px' }}>Investment (₹ Cr)</th>
                     <th style={{ width: '75px', textAlign: 'center' }}>Status</th>
-                    <th style={{ width: '40px', textAlign: 'center' }}>Actions</th>
+
                   </tr>
                 </thead>
                 <tbody>
@@ -515,19 +407,16 @@ const Shareholders = () => {
                       const isSelected = selectedShareholderId === item.id && isDetailsOpen;
 
                       return (
-                        <tr 
-                          key={item.id} 
+                        <tr
+                          key={item.id}
                           className={isSelected ? 'selected-row' : ''}
                           onClick={() => handleRowClick(item)}
                           title="Click to view shareholder details"
                         >
-                          <td style={{ textAlign: 'center', color: '#64748b' }}>
-                            {index + 1}
-                          </td>
                           <td>
                             <div className="sh-name-cell">
-                              <span 
-                                className="sh-avatar" 
+                              <span
+                                className="sh-avatar"
                                 style={{ backgroundColor: item.avatarBg }}
                               >
                                 {item.initials}
@@ -547,14 +436,9 @@ const Shareholders = () => {
                           <td className="sh-number-cell">{item.ownership}</td>
                           <td className="sh-number-cell">{item.investment}</td>
                           <td style={{ textAlign: 'center' }}>
-                            <span className="sh-status-badge active">
-                              Active
+                            <span className={`sh-status-badge ${(item.status || 'Active').toLowerCase().replace(/\s+/g, '-')}`}>
+                              {item.status || 'Active'}
                             </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }} onClick={(e) => { e.stopPropagation(); handleRowClick(item); }}>
-                            <button className="sh-action-btn" type="button" title="More options">
-                              <MoreVertical size={14} color="#64748b" />
-                            </button>
                           </td>
                         </tr>
                       );
@@ -567,9 +451,9 @@ const Shareholders = () => {
             {/* Table Footer: Pagination & Per Page */}
             <div className="sh-table-footer">
               <span className="sh-footer-info">
-                Showing {filteredList.length === 0 ? 0 : 1} to {filteredList.length} of {shareholdersList.length} shareholders
+                Showing {filteredList.length === 0 ? 0 : 1} to {filteredList.length} of {shareholdersListState.length} shareholders
               </span>
-              
+
               <div className="sh-pagination-wrap">
                 <div className="sh-pagination">
                   <button className="sh-page-nav" disabled>&lt;</button>
@@ -592,8 +476,8 @@ const Shareholders = () => {
               {/* Header with Title and Close X button */}
               <div className="sh-details-header">
                 <h3>Shareholder Details</h3>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="sh-close-btn"
                   onClick={() => setIsDetailsOpen(false)}
                   title="Close details"
@@ -611,9 +495,19 @@ const Shareholders = () => {
                   <div className="sh-profile-info">
                     <div className="sh-name-row">
                       <h4>{activeShareholder.name}</h4>
-                      <span className="sh-active-pill">
-                        <span className="sh-active-dot"></span>
-                        Active
+                      <span
+                        className="sh-active-pill"
+                        style={
+                          activeShareholder.status === 'Inactive'
+                            ? { backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fecaca' }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className="sh-active-dot"
+                          style={activeShareholder.status === 'Inactive' ? { backgroundColor: '#ef4444' } : undefined}
+                        ></span>
+                        {activeShareholder.status || 'Active'}
                       </span>
                     </div>
                     <div className="sh-sub-badges">
@@ -762,21 +656,41 @@ const Shareholders = () => {
               {/* Tab Body: Documents */}
               {activeDetailsTab === 'Documents' && (
                 <div className="sh-tab-alt-content">
-                  <div className="sh-doc-item">
+                  <div
+                    className="sh-doc-item"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: 'Shareholder_Agreement.pdf',
+                        meta: '2.4 MB • Verified',
+                        details: `Shareholder Subscription & Governance Agreement for ${activeShareholder.name} (${activeShareholder.shares} shares, ${activeShareholder.ownership} ownership) in ${selectedSubsidiary}.`
+                      })
+                    }
+                  >
                     <FileText size={14} color="#2563eb" />
                     <div className="sh-doc-meta">
                       <span>Shareholder_Agreement.pdf</span>
                       <small>2.4 MB • Verified</small>
                     </div>
-                    <ExternalLink size={12} color="#64748b" />
+                    <ExternalLink size={12} color="#2563eb" />
                   </div>
-                  <div className="sh-doc-item">
+                  <div
+                    className="sh-doc-item"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: 'KYC_PAN_Card.pdf',
+                        meta: '1.1 MB • Verified',
+                        details: `KYC & Tax Verification Record for ${activeShareholder.name} — PAN: ${activeShareholder.pan}, Country: ${activeShareholder.country}, KYC Status: ${activeShareholder.kycStatus}.`
+                      })
+                    }
+                  >
                     <FileText size={14} color="#2563eb" />
                     <div className="sh-doc-meta">
                       <span>KYC_PAN_Card.pdf</span>
                       <small>1.1 MB • Verified</small>
                     </div>
-                    <ExternalLink size={12} color="#64748b" />
+                    <ExternalLink size={12} color="#2563eb" />
                   </div>
                 </div>
               )}
@@ -795,19 +709,135 @@ const Shareholders = () => {
               )}
 
               {/* Action Buttons at bottom of Details Card */}
-              <div className="sh-details-actions">
-                <button type="button" className="sh-btn-edit">
+              <div className="sh-details-actions" style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="sh-btn-edit"
+                  onClick={() => {
+                    setEditForm({
+                      name: activeShareholder.name || '',
+                      category: activeShareholder.category || 'Individual',
+                      type: activeShareholder.type || '',
+                      shares: activeShareholder.shares || '',
+                      ownership: activeShareholder.ownership || '',
+                      investment: activeShareholder.investment || '',
+                      pan: activeShareholder.pan || '',
+                      country: activeShareholder.country || 'India',
+                      address: activeShareholder.address || '',
+                      email: activeShareholder.email || '',
+                      phone: activeShareholder.phone || '',
+                      status: activeShareholder.status || 'Active'
+                    });
+                    setIsEditModalOpen(true);
+                  }}
+                >
                   <Edit3 size={13} />
                   <span>Edit</span>
                 </button>
-                <button type="button" className="sh-btn-docs">
+                <button
+                  type="button"
+                  className="sh-btn-docs"
+                  onClick={() => setActiveDetailsTab('Documents')}
+                >
                   <FileText size={13} color="#475569" />
                   <span>View Documents</span>
                 </button>
-                <button type="button" className="sh-btn-more">
-                  <span>More</span>
-                  <ChevronDown size={12} color="#475569" />
-                </button>
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className="sh-btn-more"
+                    onClick={() => setIsMoreMenuOpen((o) => !o)}
+                  >
+                    <span>More</span>
+                    <ChevronDown size={12} color="#475569" />
+                  </button>
+                  {isMoreMenuOpen && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: 'calc(100% + 6px)',
+                        right: 0,
+                        minWidth: '165px',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '8px',
+                        boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                        padding: '4px',
+                        zIndex: 40
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveDetailsTab('History');
+                          setIsMoreMenuOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '7px 10px',
+                          border: 'none',
+                          borderRadius: '6px',
+                          backgroundColor: 'transparent',
+                          color: '#334155',
+                          fontSize: '12px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left'
+                        }}
+                      >
+                        View History
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextStatus = activeShareholder.status === 'Active' ? 'Inactive' : 'Active';
+                          setShareholdersListState((prev) =>
+                            prev.map((s) =>
+                              s.id === activeShareholder.id ? { ...s, status: nextStatus, lastUpdated: 'Today' } : s
+                            )
+                          );
+                          setIsMoreMenuOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '7px 10px',
+                          border: 'none',
+                          borderRadius: '6px',
+                          backgroundColor: 'transparent',
+                          color: '#334155',
+                          fontSize: '12px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left'
+                        }}
+                      >
+                        {activeShareholder.status === 'Active' ? 'Mark Inactive' : 'Mark Active'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShareholdersListState((prev) => prev.filter((s) => s.id !== activeShareholder.id));
+                          setIsDetailsOpen(false);
+                          setIsMoreMenuOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '7px 10px',
+                          border: 'none',
+                          borderRadius: '6px',
+                          backgroundColor: 'transparent',
+                          color: '#dc2626',
+                          fontSize: '12px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left'
+                        }}
+                      >
+                        Remove Shareholder
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -825,102 +855,178 @@ const Shareholders = () => {
             </div>
 
             <div className="sh-donut-wrap">
-              <div className="sh-donut-chart">
-                <svg width="116" height="116" viewBox="0 0 116 116">
-                  {/* Green Future Fund: 24% = 0.24 * 263.89 = 63.33 */}
-                  <circle
-                    cx="58" cy="58" r="42"
-                    fill="transparent"
-                    stroke="#2563eb"
-                    strokeWidth="16"
-                    strokeDasharray="63.33 263.89"
-                    strokeDashoffset="0"
-                    transform="rotate(-90 58 58)"
-                  />
-                  {/* Sunrise Ventures: 16% = 42.22 */}
-                  <circle
-                    cx="58" cy="58" r="42"
-                    fill="transparent"
-                    stroke="#10b981"
-                    strokeWidth="16"
-                    strokeDasharray="42.22 263.89"
-                    strokeDashoffset="-63.33"
-                    transform="rotate(-90 58 58)"
-                  />
-                  {/* Global Energy Partners: 14.4% = 38.00 */}
-                  <circle
-                    cx="58" cy="58" r="42"
-                    fill="transparent"
-                    stroke="#c084fc"
-                    strokeWidth="16"
-                    strokeDasharray="38.00 263.89"
-                    strokeDashoffset="-105.55"
-                    transform="rotate(-90 58 58)"
-                  />
-                  {/* Nexus Capital: 10% = 26.39 */}
-                  <circle
-                    cx="58" cy="58" r="42"
-                    fill="transparent"
-                    stroke="#f59e0b"
-                    strokeWidth="16"
-                    strokeDasharray="26.39 263.89"
-                    strokeDashoffset="-143.55"
-                    transform="rotate(-90 58 58)"
-                  />
-                  {/* Others: 35.6% = 93.95 */}
-                  <circle
-                    cx="58" cy="58" r="42"
-                    fill="transparent"
-                    stroke="#06b6d4"
-                    strokeWidth="16"
-                    strokeDasharray="93.95 263.89"
-                    strokeDashoffset="-169.94"
-                    transform="rotate(-90 58 58)"
-                  />
-                </svg>
-                <div className="sh-donut-center-text">
-                  <span className="sh-center-val">50,00,000</span>
-                  <span className="sh-center-lbl">Total Shares</span>
-                </div>
-              </div>
+              {(() => {
+                const palette = ['#2563eb', '#10b981', '#c084fc', '#f59e0b', '#06b6d4'];
+                const list = shareholdersListState || [];
+                const totalShares = list.reduce((sum, s) => sum + (s.sharesNum || 0), 0);
+                const sorted = [...list].sort((a, b) => (b.sharesNum || 0) - (a.sharesNum || 0));
+                const topThree = sorted.slice(0, 3);
+                const rest = sorted.slice(3);
+                const restShares = rest.reduce((sum, s) => sum + (s.sharesNum || 0), 0);
 
-              <div className="sh-donut-legend">
-                <div className="sh-legend-item">
-                  <div className="sh-legend-left">
-                    <span className="sh-legend-dot" style={{ backgroundColor: '#2563eb' }}></span>
-                    <span>Green Future Fund</span>
-                  </div>
-                  <span className="sh-legend-pct">24.0%</span>
-                </div>
-                <div className="sh-legend-item">
-                  <div className="sh-legend-left">
-                    <span className="sh-legend-dot" style={{ backgroundColor: '#10b981' }}></span>
-                    <span>Sunrise Ventures</span>
-                  </div>
-                  <span className="sh-legend-pct">16.0%</span>
-                </div>
-                <div className="sh-legend-item">
-                  <div className="sh-legend-left">
-                    <span className="sh-legend-dot" style={{ backgroundColor: '#c084fc' }}></span>
-                    <span>Global Energy Partners</span>
-                  </div>
-                  <span className="sh-legend-pct">14.4%</span>
-                </div>
-                <div className="sh-legend-item">
-                  <div className="sh-legend-left">
-                    <span className="sh-legend-dot" style={{ backgroundColor: '#f59e0b' }}></span>
-                    <span>Nexus Capital</span>
-                  </div>
-                  <span className="sh-legend-pct">10.0%</span>
-                </div>
-                <div className="sh-legend-item">
-                  <div className="sh-legend-left">
-                    <span className="sh-legend-dot" style={{ backgroundColor: '#06b6d4' }}></span>
-                    <span>Others</span>
-                  </div>
-                  <span className="sh-legend-pct">35.6%</span>
-                </div>
-              </div>
+                const patternData = [
+                  ...topThree.map((s, idx) => ({
+                    label: s.name,
+                    percent: totalShares > 0 ? ((s.sharesNum || 0) / totalShares) * 100 : (s.ownershipNum || 0),
+                    color: palette[idx % palette.length]
+                  })),
+                  ...(restShares > 0
+                    ? [
+                      {
+                        label: `Others (${rest.length})`,
+                        percent: totalShares > 0 ? (restShares / totalShares) * 100 : 0,
+                        color: palette[3]
+                      }
+                    ]
+                    : [])
+                ].filter((d) => d.percent > 0);
+
+                const size = 116;
+                const cx = size / 2;
+                const cy = size / 2;
+                const r = 50;
+                const totalPct = patternData.reduce((sum, d) => sum + d.percent, 0);
+                let currentAngle = -Math.PI / 2;
+                const slices = patternData.map((item, idx) => {
+                  const fraction = totalPct > 0 ? item.percent / totalPct : 0;
+                  const sliceAngle = fraction * Math.PI * 2;
+                  const startAngle = currentAngle;
+                  const endAngle = currentAngle + sliceAngle;
+                  const midAngle = startAngle + sliceAngle / 2;
+                  currentAngle = endAngle;
+                  const x1 = cx + r * Math.cos(startAngle);
+                  const y1 = cy + r * Math.sin(startAngle);
+                  const x2 = cx + r * Math.cos(endAngle);
+                  const y2 = cy + r * Math.sin(endAngle);
+                  const largeArc = sliceAngle > Math.PI ? 1 : 0;
+                  return {
+                    ...item,
+                    idx,
+                    sliceAngle,
+                    midAngle,
+                    pathD: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`,
+                    labelX: cx + r * 0.6 * Math.cos(midAngle),
+                    labelY: cy + r * 0.6 * Math.sin(midAngle),
+                    isFullCircle: sliceAngle >= Math.PI * 2 - 0.001
+                  };
+                });
+
+                const hoveredSlice = hoveredPieIdx !== null ? slices.find((s) => s.idx === hoveredPieIdx) : null;
+
+                return (
+                  <>
+                    <div className="sh-donut-chart" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+                      {hoveredSlice && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: '0px',
+                            bottom: 'calc(100% + 4px)',
+                            maxWidth: '240px',
+                            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+                            color: '#ffffff',
+                            fontSize: '10px',
+                            fontWeight: 600,
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            whiteSpace: 'nowrap',
+                            boxShadow: '0 4px 10px rgba(15, 23, 42, 0.2)',
+                            pointerEvents: 'none',
+                            zIndex: 30
+                          }}
+                        >
+                          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {hoveredSlice.label}: {hoveredSlice.percent.toFixed(1)}%
+                          </div>
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: '53px',
+                              width: 0,
+                              height: 0,
+                              borderLeft: '5px solid transparent',
+                              borderRight: '5px solid transparent',
+                              borderTop: '5px solid rgba(15, 23, 42, 0.94)'
+                            }}
+                          />
+                        </div>
+                      )}
+                      <svg
+                        width={size}
+                        height={size}
+                        viewBox={`0 0 ${size} ${size}`}
+                        style={{ overflow: 'visible' }}
+                        onMouseLeave={() => setHoveredPieIdx(null)}
+                      >
+                        {slices.length === 0 ? (
+                          <circle cx={cx} cy={cy} r={r} fill="#e2e8f0" />
+                        ) : (
+                          slices.map((slice) => {
+                            const isHovered = hoveredPieIdx === slice.idx;
+                            const offset = isHovered ? 3 : 0;
+                            const tx = offset * Math.cos(slice.midAngle);
+                            const ty = offset * Math.sin(slice.midAngle);
+                            return (
+                              <g
+                                key={slice.idx}
+                                style={{
+                                  transform: `translate(${tx}px, ${ty}px)`,
+                                  transition: 'transform 0.18s ease',
+                                  cursor: 'pointer'
+                                }}
+                                onMouseEnter={() => setHoveredPieIdx(slice.idx)}
+                              >
+                                {slice.isFullCircle ? (
+                                  <circle cx={cx} cy={cy} r={r} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                                ) : (
+                                  <path d={slice.pathD} fill={slice.color} stroke="#ffffff" strokeWidth={1.5} />
+                                )}
+                                {slice.sliceAngle > 0.35 && (
+                                  <text
+                                    x={slice.isFullCircle ? cx : slice.labelX}
+                                    y={slice.isFullCircle ? cy : slice.labelY}
+                                    fill="#ffffff"
+                                    fontSize="9"
+                                    fontWeight={700}
+                                    textAnchor="middle"
+                                    dominantBaseline="central"
+                                    style={{ pointerEvents: 'none' }}
+                                  >
+                                    {slice.percent.toFixed(0)}%
+                                  </text>
+                                )}
+                              </g>
+                            );
+                          })
+                        )}
+                      </svg>
+                    </div>
+
+                    <div className="sh-donut-legend">
+                      {patternData.length === 0 ? (
+                        <div style={{ fontSize: '12px', color: '#94a3b8' }}>No shareholding data</div>
+                      ) : (
+                        patternData.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="sh-legend-item"
+                            onMouseEnter={() => setHoveredPieIdx(idx)}
+                            onMouseLeave={() => setHoveredPieIdx(null)}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <div className="sh-legend-left">
+                              <span className="sh-legend-dot" style={{ backgroundColor: item.color }}></span>
+                              <span title={item.label}>{item.label}</span>
+                            </div>
+                            <span className="sh-legend-pct">{item.percent.toFixed(1)}%</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -933,46 +1039,53 @@ const Shareholders = () => {
               </div>
             </div>
 
-            <div className="sh-bar-chart-container">
-              {/* Y Axis ticks */}
-              <div className="sh-y-axis">
-                <span>6</span>
-                <span>4</span>
-                <span>2</span>
-                <span>0</span>
-              </div>
-
-              {/* Chart area with gridlines & bars */}
-              <div className="sh-bars-area">
-                <div className="sh-gridline line-6"></div>
-                <div className="sh-gridline line-4"></div>
-                <div className="sh-gridline line-2"></div>
-                <div className="sh-gridline line-0"></div>
-
-                <div className="sh-bars-columns">
-                  {/* Institutional (5) */}
-                  <div className="sh-bar-col">
-                    <span className="sh-bar-val">5</span>
-                    <div className="sh-bar-fill bar-blue" style={{ height: '83%' }}></div>
-                    <span className="sh-bar-lbl">Institutional</span>
+            {(() => {
+              const instCount = shareholdersListState.filter(s => String(s.category || '').toLowerCase().includes('instit')).length;
+              const indivCount = shareholdersListState.filter(s => String(s.category || '').toLowerCase().includes('indiv')).length;
+              const foreignCount = shareholdersListState.filter(s => String(s.category || '').toLowerCase().includes('foreign')).length;
+              const maxCat = Math.max(6, instCount, indivCount, foreignCount);
+              const step = Math.ceil(maxCat / 3);
+              const topTick = step * 3;
+              return (
+                <div className="sh-bar-chart-container">
+                  {/* Y Axis ticks */}
+                  <div className="sh-y-axis">
+                    <span>{topTick}</span>
+                    <span>{step * 2}</span>
+                    <span>{step}</span>
+                    <span>0</span>
                   </div>
 
-                  {/* Individual (6) */}
-                  <div className="sh-bar-col">
-                    <span className="sh-bar-val">6</span>
-                    <div className="sh-bar-fill bar-purple" style={{ height: '100%' }}></div>
-                    <span className="sh-bar-lbl">Individual</span>
-                  </div>
+                  {/* Chart area with gridlines & bars */}
+                  <div className="sh-bars-area">
+                    <div className="sh-gridline line-6"></div>
+                    <div className="sh-gridline line-4"></div>
+                    <div className="sh-gridline line-2"></div>
+                    <div className="sh-gridline line-0"></div>
 
-                  {/* Foreign (1) */}
-                  <div className="sh-bar-col">
-                    <span className="sh-bar-val">1</span>
-                    <div className="sh-bar-fill bar-orange" style={{ height: '17%' }}></div>
-                    <span className="sh-bar-lbl">Foreign</span>
+                    <div className="sh-bars-columns">
+                      <div className="sh-bar-col">
+                        <span className="sh-bar-val">{instCount}</span>
+                        <div className="sh-bar-fill bar-blue" style={{ height: `${topTick > 0 ? Math.round((instCount / topTick) * 100) : 0}%` }}></div>
+                        <span className="sh-bar-lbl">Institutional</span>
+                      </div>
+
+                      <div className="sh-bar-col">
+                        <span className="sh-bar-val">{indivCount}</span>
+                        <div className="sh-bar-fill bar-purple" style={{ height: `${topTick > 0 ? Math.round((indivCount / topTick) * 100) : 0}%` }}></div>
+                        <span className="sh-bar-lbl">Individual</span>
+                      </div>
+
+                      <div className="sh-bar-col">
+                        <span className="sh-bar-val">{foreignCount}</span>
+                        <div className="sh-bar-fill bar-orange" style={{ height: `${topTick > 0 ? Math.round((foreignCount / topTick) * 100) : 0}%` }}></div>
+                        <span className="sh-bar-lbl">Foreign</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
 
           {/* Card 3: Top Shareholders */}
@@ -985,54 +1098,457 @@ const Shareholders = () => {
             </div>
 
             <div className="sh-top-list">
-              {/* Green Future Fund 24.0% */}
-              <div className="sh-top-item">
-                <span className="sh-top-name">Green Future Fund</span>
-                <div className="sh-top-bar-track">
-                  <div className="sh-top-bar-fill" style={{ width: '80%', backgroundColor: '#06b6d4' }}></div>
+              {shareholdersListState.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748b', fontSize: '13px' }}>
+                  No shareholder data
                 </div>
-                <span className="sh-top-pct">24.0%</span>
-              </div>
-
-              {/* Sunrise Ventures 16.0% */}
-              <div className="sh-top-item">
-                <span className="sh-top-name">Sunrise Ventures</span>
-                <div className="sh-top-bar-track">
-                  <div className="sh-top-bar-fill" style={{ width: '60%', backgroundColor: '#10b981' }}></div>
-                </div>
-                <span className="sh-top-pct">16.0%</span>
-              </div>
-
-              {/* Global Energy Partners 14.4% */}
-              <div className="sh-top-item">
-                <span className="sh-top-name">Global Energy Partners</span>
-                <div className="sh-top-bar-track">
-                  <div className="sh-top-bar-fill" style={{ width: '52%', backgroundColor: '#c084fc' }}></div>
-                </div>
-                <span className="sh-top-pct">14.4%</span>
-              </div>
-
-              {/* Nexus Capital 10.0% */}
-              <div className="sh-top-item">
-                <span className="sh-top-name">Nexus Capital</span>
-                <div className="sh-top-bar-track">
-                  <div className="sh-top-bar-fill" style={{ width: '38%', backgroundColor: '#f97316' }}></div>
-                </div>
-                <span className="sh-top-pct">10.0%</span>
-              </div>
-
-              {/* Strategic Investors 8.0% */}
-              <div className="sh-top-item">
-                <span className="sh-top-name">Strategic Investors</span>
-                <div className="sh-top-bar-track">
-                  <div className="sh-top-bar-fill" style={{ width: '30%', backgroundColor: '#3b82f6' }}></div>
-                </div>
-                <span className="sh-top-pct">8.0%</span>
-              </div>
+              ) : (
+                [...shareholdersListState]
+                  .sort((a, b) => (parseFloat(String(b.ownership || '0').replace(/[^0-9.]/g, '')) || 0) - (parseFloat(String(a.ownership || '0').replace(/[^0-9.]/g, '')) || 0))
+                  .slice(0, 5)
+                  .map((sh, idx) => {
+                    const pctVal = parseFloat(String(sh.ownership || '0').replace(/[^0-9.]/g, '')) || 0;
+                    const colors = ['#06b6d4', '#10b981', '#c084fc', '#f97316', '#3b82f6'];
+                    return (
+                      <div className="sh-top-item" key={sh.id || idx}>
+                        <span className="sh-top-name">{sh.name}</span>
+                        <div className="sh-top-bar-track">
+                          <div className="sh-top-bar-fill" style={{ width: `${Math.min(100, Math.max(4, pctVal))}%`, backgroundColor: colors[idx % colors.length] }}></div>
+                        </div>
+                        <span className="sh-top-pct">{pctVal.toFixed(1)}%</span>
+                      </div>
+                    );
+                  })
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Edit Shareholder Modal */}
+      {isEditModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setIsEditModalOpen(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '500px',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 18px',
+                borderBottom: '1px solid #e2e8f0'
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+                Edit Shareholder
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(false)}
+                style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!editForm.name.trim()) return;
+                setShareholdersListState((prev) =>
+                  prev.map((s) =>
+                    s.id === activeShareholder.id
+                      ? {
+                        ...s,
+                        name: editForm.name.trim(),
+                        category: editForm.category,
+                        type: editForm.type.trim() || s.type,
+                        shares: editForm.shares.trim() || s.shares,
+                        sharesNum: Number(String(editForm.shares).replace(/[^0-9]/g, '')) || s.sharesNum,
+                        ownership: editForm.ownership.trim() || s.ownership,
+                        investment: editForm.investment.trim() || s.investment,
+                        pan: editForm.pan.trim() || s.pan,
+                        country: editForm.country.trim() || s.country,
+                        address: editForm.address.trim() || s.address,
+                        email: editForm.email.trim() || s.email,
+                        phone: editForm.phone.trim() || s.phone,
+                        status: editForm.status,
+                        lastUpdated: 'Today'
+                      }
+                      : s
+                  )
+                );
+                setIsEditModalOpen(false);
+              }}
+              style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Shareholder Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.name}
+                    onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Category
+                  </label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value as any }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', backgroundColor: '#fff' }}
+                  >
+                    <option value="Individual">Individual</option>
+                    <option value="Institutional">Institutional</option>
+                    <option value="Foreign">Foreign</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    No. of Shares
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.shares}
+                    onChange={(e) => setEditForm((f) => ({ ...f, shares: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Status
+                  </label>
+                  <select
+                    value={editForm.status}
+                    onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as 'Active' | 'Inactive' }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', backgroundColor: '#fff' }}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={editForm.email}
+                    onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsEditModalOpen(false)}
+                  style={{ padding: '7px 14px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#475569', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '7px 16px', borderRadius: '7px', border: 'none', backgroundColor: '#2563eb', color: '#fff', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Document Preview Modal */}
+      {previewDoc && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '460px',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 18px',
+                borderBottom: '1px solid #e2e8f0'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FileText size={16} color="#2563eb" />
+                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: '#0f172a' }}>
+                  {previewDoc.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  padding: '14px',
+                  fontSize: '12.5px',
+                  color: '#334155',
+                  lineHeight: 1.55
+                }}
+              >
+                <div style={{ fontSize: '11px', fontWeight: 600, color: '#16a34a', marginBottom: '6px' }}>
+                  {previewDoc.meta}
+                </div>
+                {previewDoc.details}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  style={{ padding: '7px 14px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#475569', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Shareholder Modal */}
+      {showAddModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '440px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Add Shareholder</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Register a new shareholder and assign equity holdings</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', fontSize: '16px' }}
+              >
+                ✕
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Shareholder Name</label>
+                <input
+                  type="text"
+                  value={newShareholderForm.name}
+                  onChange={(e) => setNewShareholderForm({ ...newShareholderForm, name: e.target.value })}
+                  placeholder="Enter shareholder name..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Category</label>
+                  <select
+                    value={newShareholderForm.category}
+                    onChange={(e) => setNewShareholderForm({ ...newShareholderForm, category: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  >
+                    <option value="Individual">Individual</option>
+                    <option value="Institutional">Institutional</option>
+                    <option value="Foreign">Foreign</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Type</label>
+                  <input
+                    type="text"
+                    value={newShareholderForm.type}
+                    onChange={(e) => setNewShareholderForm({ ...newShareholderForm, type: e.target.value })}
+                    placeholder="e.g. Promoter / Public"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Shares</label>
+                  <input
+                    type="number"
+                    value={newShareholderForm.shares}
+                    onChange={(e) => setNewShareholderForm({ ...newShareholderForm, shares: e.target.value })}
+                    placeholder="e.g. 1000"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Ownership (%)</label>
+                  <input
+                    type="text"
+                    value={newShareholderForm.ownership}
+                    onChange={(e) => setNewShareholderForm({ ...newShareholderForm, ownership: e.target.value })}
+                    placeholder="e.g. 5.0%"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Investment (₹ Cr)</label>
+                  <input
+                    type="text"
+                    value={newShareholderForm.investment}
+                    onChange={(e) => setNewShareholderForm({ ...newShareholderForm, investment: e.target.value })}
+                    placeholder="e.g. 1.50"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Status</label>
+                  <select
+                    value={newShareholderForm.status}
+                    onChange={(e) => setNewShareholderForm({ ...newShareholderForm, status: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newShareholderForm.name.trim()) return;
+                    setNewShareholderForm({ name: '', category: 'Individual', type: '', shares: '', ownership: '', investment: '', status: 'Active' });
+                    setShowAddModal(false);
+                  }}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Add Shareholder
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

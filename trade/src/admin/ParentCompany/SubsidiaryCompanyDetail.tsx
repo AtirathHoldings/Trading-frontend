@@ -102,7 +102,7 @@ const SubsidiaryCompanyDetail: React.FC = () => {
           pan: data.pan || '',
           gst: data.gst || data.gstin || '',
           status: data.status || 'Active',
-          members: data.membersCount || data.members || 0,
+          members: data.membersCount ?? (typeof data.members === 'object' && data.members !== null ? (data.members.totalMembers ?? 0) : (data.members ?? 0)),
           tradeValue: data.totalTradeValue || data.tradeValue || '-',
           settlementValue: data.settlementValue || '-',
           openOrders: data.openOrders || 0,
@@ -266,11 +266,7 @@ const SubsidiaryCompanyDetail: React.FC = () => {
                 <div className="scd-kpi-info">
                   <span className="scd-kpi-val">{company.members}</span>
                   <span className="scd-kpi-label">Total Members</span>
-                  <span className="scd-kpi-trend scd-trend-up">
-                    <TrendingUp size={12} />
-                    <span>+12%</span>
-                    <span className="scd-trend-sub">vs last quarter</span>
-                  </span>
+                  <span className="scd-trend-sub">Registered members</span>
                 </div>
               </div>
 
@@ -282,11 +278,7 @@ const SubsidiaryCompanyDetail: React.FC = () => {
                 <div className="scd-kpi-info">
                   <span className="scd-kpi-val">{company.tradeValue}</span>
                   <span className="scd-kpi-label">Total Trade Value</span>
-                  <span className="scd-kpi-trend scd-trend-up">
-                    <TrendingUp size={12} />
-                    <span>+18%</span>
-                    <span className="scd-trend-sub">vs last quarter</span>
-                  </span>
+                  <span className="scd-trend-sub">Cumulative volume</span>
                 </div>
               </div>
 
@@ -298,11 +290,7 @@ const SubsidiaryCompanyDetail: React.FC = () => {
                 <div className="scd-kpi-info">
                   <span className="scd-kpi-val">{company.settlementValue}</span>
                   <span className="scd-kpi-label">Settlement Value</span>
-                  <span className="scd-kpi-trend scd-trend-up">
-                    <TrendingUp size={12} />
-                    <span>+16%</span>
-                    <span className="scd-trend-sub">vs last quarter</span>
-                  </span>
+                  <span className="scd-trend-sub">Settled amount</span>
                 </div>
               </div>
 
@@ -314,11 +302,7 @@ const SubsidiaryCompanyDetail: React.FC = () => {
                 <div className="scd-kpi-info">
                   <span className="scd-kpi-val">{company.openOrders}</span>
                   <span className="scd-kpi-label">Open Orders</span>
-                  <span className="scd-kpi-trend scd-trend-up">
-                    <TrendingUp size={12} />
-                    <span>+5%</span>
-                    <span className="scd-trend-sub">vs last quarter</span>
-                  </span>
+                  <span className="scd-trend-sub">Active orders</span>
                 </div>
               </div>
 
@@ -330,11 +314,7 @@ const SubsidiaryCompanyDetail: React.FC = () => {
                 <div className="scd-kpi-info">
                   <span className="scd-kpi-val">{company.pendingApprovals}</span>
                   <span className="scd-kpi-label">Pending Approvals</span>
-                  <span className="scd-kpi-trend scd-trend-down">
-                    <TrendingDown size={12} />
-                    <span>-25%</span>
-                    <span className="scd-trend-sub">vs last quarter</span>
-                  </span>
+                  <span className="scd-trend-sub">Awaiting review</span>
                 </div>
               </div>
             </div>

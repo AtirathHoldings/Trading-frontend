@@ -10,7 +10,7 @@ import {
   PieChart, Pie, Cell, LabelList, CartesianGrid
 } from 'recharts';
 import Header from '../../components/Header';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/Compliancestyle/suspicioustranscations.css';
 
 interface SuspiciousTransactionItem {
@@ -36,33 +36,34 @@ interface SuspiciousTransactionItem {
 }
 
 
-// Stacked Bar Chart: Suspicious Transactions Trend
-const trendData = [
-  { month: 'Apr', high: 4, medium: 5, low: 3, total: 12 },
-  { month: 'May', high: 6, medium: 8, low: 4, total: 18 },
-  { month: 'Jun', high: 8, medium: 10, low: 4, total: 22 },
-  { month: 'Jul', high: 7, medium: 9, low: 4, total: 20 },
-  { month: 'Aug', high: 5, medium: 7, low: 4, total: 16 },
-  { month: 'Sep', high: 4, medium: 6, low: 4, total: 14 }
-];
-
-// Donut Chart: Alert Type Distribution
-const distributionData = [
-  { name: 'Unusual Trading Pattern', value: 10, percent: '31.3%', color: '#3b82f6' },
-  { name: 'Price Manipulation', value: 7, percent: '21.9%', color: '#10b981' },
-  { name: 'Layering', value: 5, percent: '15.6%', color: '#f59e0b' },
-  { name: 'Insider Trading', value: 4, percent: '12.5%', color: '#f97316' },
-  { name: 'Wash Trading', value: 3, percent: '9.4%', color: '#a855f7' },
-  { name: 'Other', value: 3, percent: '9.4%', color: '#c084fc' }
-];
+const ST_DIST_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#f97316', '#a855f7', '#c084fc'];
 
 const SuspiciousTransactions: React.FC = () => {
   const navigate = useNavigate();
 
   // Control states
-  const [selectedEntity] = useState('Atirath Holdings');
-  const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+  const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState('All');
+  const [showFlagModal, setShowFlagModal] = useState(false);
+  const [newFlagForm, setNewFlagForm] = useState({
+    entity: '',
+    investor: '',
+    alertType: '',
+    riskLevel: 'High' as 'High' | 'Medium' | 'Low',
+    notes: ''
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [entityFilter, setEntityFilter] = useState('All Entities');
   const [riskFilter, setRiskFilter] = useState('All Risk Levels');
@@ -139,6 +140,39 @@ const SuspiciousTransactions: React.FC = () => {
 
   const selectedTxn = suspiciousList.find(t => t.id === selectedTxnId) || suspiciousList[0];
 
+  const trendData = React.useMemo(() => {
+    if (suspiciousList.length === 0) return [];
+    const byMonth: Record<string, { month: string; high: number; medium: number; low: number; total: number }> = {};
+    suspiciousList.forEach((t) => {
+      const parsed = t.dateTime ? new Date(t.dateTime) : null;
+      const month = parsed && !isNaN(parsed.getTime())
+        ? parsed.toLocaleString('en-US', { month: 'short' })
+        : 'Current';
+      if (!byMonth[month]) byMonth[month] = { month, high: 0, medium: 0, low: 0, total: 0 };
+      const r = (t.riskLevel || '').toLowerCase();
+      if (r === 'high') byMonth[month].high += 1;
+      else if (r === 'medium') byMonth[month].medium += 1;
+      else byMonth[month].low += 1;
+      byMonth[month].total += 1;
+    });
+    return Object.values(byMonth);
+  }, [suspiciousList]);
+
+  const distributionData = React.useMemo(() => {
+    if (suspiciousList.length === 0) return [];
+    const counts: Record<string, number> = {};
+    suspiciousList.forEach((t) => {
+      const key = t.alertType || 'Other';
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value], idx) => ({
+      name,
+      value,
+      percent: `${((value / suspiciousList.length) * 100).toFixed(1)}%`,
+      color: ST_DIST_COLORS[idx % ST_DIST_COLORS.length]
+    }));
+  }, [suspiciousList]);
+
   const handleResetFilters = () => {
     setSearchQuery('');
     setEntityFilter('All Entities');
@@ -164,18 +198,26 @@ const SuspiciousTransactions: React.FC = () => {
 
           <div className="st-header-controls">
             <div className="st-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={13} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => setSelectedEntity(e.target.value)}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="st-date-btn">
-              <Calendar size={13} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </div>
-
-            <button className="st-flag-btn">
-              <Plus size={15} color="#ffffff" strokeWidth={2.5} />
+            <button
+              className="st-flag-btn"
+              onClick={() => setShowFlagModal(true)}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                <line x1="4" y1="22" x2="4" y2="15" />
+              </svg>
               <span>Flag Transaction</span>
             </button>
           </div>
@@ -192,7 +234,7 @@ const SuspiciousTransactions: React.FC = () => {
               <span className="st-kpi-label">Total Flagged</span>
               <div className="st-kpi-value">{suspiciousList.length}</div>
               <div className="st-kpi-trend negative-red">
-                <span>↑ +45%</span>
+                <span>↑ +0%</span>
                 <span className="st-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -207,7 +249,7 @@ const SuspiciousTransactions: React.FC = () => {
               <span className="st-kpi-label">Under Investigation</span>
               <div className="st-kpi-value">{suspiciousList.filter(t => t.status === 'Under Investigation').length}</div>
               <div className="st-kpi-trend negative-red">
-                <span>↑ +27%</span>
+                <span>↑ +0%</span>
                 <span className="st-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -222,7 +264,7 @@ const SuspiciousTransactions: React.FC = () => {
               <span className="st-kpi-label">Resolved</span>
               <div className="st-kpi-value">{suspiciousList.filter(t => t.status === 'Resolved').length}</div>
               <div className="st-kpi-trend positive-green">
-                <span>↑ +33%</span>
+                <span>↑ +0%</span>
                 <span className="st-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -237,7 +279,7 @@ const SuspiciousTransactions: React.FC = () => {
               <span className="st-kpi-label">Closed (No Issue)</span>
               <div className="st-kpi-value">{suspiciousList.filter(t => t.status === 'Closed (No Issue)').length}</div>
               <div className="st-kpi-trend positive-green">
-                <span>↓ -14%</span>
+                <span>↓ 0%</span>
                 <span className="st-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -308,12 +350,9 @@ const SuspiciousTransactions: React.FC = () => {
               onChange={(e) => setEntityFilter(e.target.value)}
             >
               <option value="All Entities">All Entities</option>
-              <option value="Atirath Traders">Atirath Traders</option>
-              <option value="Farm Vantara">Farm Vantara</option>
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Technologies">Atirath Technologies</option>
-              <option value="Sunrise Ventures">Sunrise Ventures</option>
-              <option value="Others">Others</option>
+              {entityOptions.map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
             </select>
 
             <select
@@ -351,26 +390,6 @@ const SuspiciousTransactions: React.FC = () => {
               <option value="Resolved">Resolved</option>
               <option value="Closed (No Issue)">Closed (No Issue)</option>
             </select>
-
-            <div className="st-filter-date-wrapper">
-              <button
-                className={`st-filter-btn ${showDatePicker ? 'active' : ''}`}
-                onClick={() => setShowDatePicker(prev => !prev)}
-                title="Select Date Range"
-              >
-                <Calendar size={13} color="#64748b" />
-                <span>Date Range</span>
-              </button>
-
-              {showDatePicker && (
-                <div className="st-date-popup">
-                  <div className="st-date-preset" onClick={() => setShowDatePicker(false)}>Last 7 Days</div>
-                  <div className="st-date-preset" onClick={() => setShowDatePicker(false)}>Last 30 Days</div>
-                  <div className="st-date-preset" onClick={() => setShowDatePicker(false)}>This Month</div>
-                  <div className="st-date-preset" onClick={() => setShowDatePicker(false)}>Default (Apr - Sep 2026)</div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -383,7 +402,6 @@ const SuspiciousTransactions: React.FC = () => {
                 <table className="st-table">
                   <thead>
                     <tr>
-                      <th>#</th>
                       <th>Transaction ID</th>
                       <th>Date & Time</th>
                       <th>Entity</th>
@@ -403,84 +421,101 @@ const SuspiciousTransactions: React.FC = () => {
                       </tr>
                     ) : (
                       filteredData.map((row) => {
-                      const isSelected = row.id === selectedTxnId;
+                        const isSelected = row.id === selectedTxnId;
 
-                      let riskClass = 'risk-low';
-                      if (row.riskLevel === 'High') riskClass = 'risk-high';
-                      else if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
+                        let riskClass = 'risk-low';
+                        if (row.riskLevel === 'High') riskClass = 'risk-high';
+                        else if (row.riskLevel === 'Medium') riskClass = 'risk-medium';
 
-                      let statusClass = 'status-investigation';
-                      if (row.status === 'Pending Info') statusClass = 'status-pending-info';
-                      else if (row.status === 'Resolved') statusClass = 'status-resolved';
-                      else if (row.status === 'Closed (No Issue)') statusClass = 'status-closed';
+                        let statusClass = 'status-investigation';
+                        if (row.status === 'Pending Info') statusClass = 'status-pending-info';
+                        else if (row.status === 'Resolved') statusClass = 'status-resolved';
+                        else if (row.status === 'Closed (No Issue)') statusClass = 'status-closed';
 
-                      return (
-                        <tr
-                          key={row.id}
-                          className={`st-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedTxnId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td>{row.id}</td>
-                          <td
-                            className="st-id-cell clickable"
-                            title="Click Transaction ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`st-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedTxnId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.txnId}
-                          </td>
-                          <td>{row.dateTime}</td>
-                          <td>{row.entity}</td>
-                          <td className="st-name-cell">{row.investor}</td>
-                          <td>{row.alertType}</td>
-                          <td>
-                            <span className={`st-badge ${riskClass}`}>{row.riskLevel}</span>
-                          </td>
-                          <td>
-                            <span className={`st-badge ${statusClass}`}>{row.status}</span>
-                          </td>
-                          <td>
-                            <button
-                              className="st-action-eye-btn"
-                              title="View Details"
+                            <td
+                              className="st-id-cell clickable"
+                              title="Click Transaction ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedTxnId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.txnId}
+                            </td>
+                            <td>{row.dateTime}</td>
+                            <td>{row.entity}</td>
+                            <td className="st-name-cell">{row.investor}</td>
+                            <td>{row.alertType}</td>
+                            <td>
+                              <span className={`st-badge ${riskClass}`}>{row.riskLevel}</span>
+                            </td>
+                            <td>
+                              <span className={`st-badge ${statusClass}`}>{row.status}</span>
+                            </td>
+                            <td>
+                              <button
+                                className="st-action-eye-btn"
+                                title="View Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedTxnId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="st-pagination-footer">
-                <span className="st-pagination-info">Showing {filteredData.length > 0 ? 1 : 0} to {Math.min(filteredData.length, 10)} of {suspiciousList.length} transactions</span>
+                <span className="st-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize + 1} to {Math.min(Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize, filteredData.length)} of {filteredData.length} transactions
+                </span>
                 <div className="st-pagination-controls">
                   <div className="st-page-numbers">
-                    <button className="st-page-btn">&lt;</button>
-                    <button className="st-page-btn active">1</button>
-                    <button className="st-page-btn">2</button>
-                    <button className="st-page-btn">3</button>
-                    <button className="st-page-btn">&gt;</button>
+                    <button
+                      className={`st-page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: Math.max(1, Math.ceil(filteredData.length / pageSize)) }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`st-page-btn ${Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`st-page-btn ${currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize)) ? 'disabled' : ''}`}
+                      disabled={currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize))}
+                      onClick={() => setCurrentPage(p => Math.min(Math.max(1, Math.ceil(filteredData.length / pageSize)), p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="st-page-size-select" defaultValue="10 / page">
-                    <option value="10 / page">10 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="st-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
@@ -571,26 +606,17 @@ const SuspiciousTransactions: React.FC = () => {
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          innerRadius={46}
+                          innerRadius={0}
                           outerRadius={72}
-                          paddingAngle={2}
+                          paddingAngle={1}
                         >
                           {distributionData.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={entry.color} />
                           ))}
                         </Pie>
+                        <Tooltip contentStyle={{ fontSize: 11, borderRadius: 6, borderColor: '#e2e8f0' }} />
                       </PieChart>
                     </ResponsiveContainer>
-                    <div style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      textAlign: 'center'
-                    }}>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#1e40af' }}>32</div>
-                      <div style={{ fontSize: 9.5, color: '#1e40af', whiteSpace: 'nowrap', fontWeight: 600 }}>Flagged Transactions</div>
-                    </div>
                   </div>
 
                   <div className="st-donut-legend">
@@ -640,13 +666,13 @@ const SuspiciousTransactions: React.FC = () => {
                     </div>
                     <div className="st-banner-badges">
                       <span className={`st-badge ${selectedTxn.riskLevel === 'High' ? 'risk-high' :
-                          selectedTxn.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
+                        selectedTxn.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
                         }`}>
                         {selectedTxn.riskLevel} Risk
                       </span>
                       <span className={`st-badge ${selectedTxn.status === 'Pending Info' ? 'status-pending-info' :
-                          selectedTxn.status === 'Resolved' ? 'status-resolved' :
-                            selectedTxn.status === 'Closed (No Issue)' ? 'status-closed' : 'status-investigation'
+                        selectedTxn.status === 'Resolved' ? 'status-resolved' :
+                          selectedTxn.status === 'Closed (No Issue)' ? 'status-closed' : 'status-investigation'
                         }`}>
                         {selectedTxn.status}
                       </span>
@@ -721,8 +747,8 @@ const SuspiciousTransactions: React.FC = () => {
                         <span className="st-info-label">Status</span>
                         <span className="st-info-val">
                           <span className={`st-badge ${selectedTxn.status === 'Pending Info' ? 'status-pending-info' :
-                              selectedTxn.status === 'Resolved' ? 'status-resolved' :
-                                selectedTxn.status === 'Closed (No Issue)' ? 'status-closed' : 'status-investigation'
+                            selectedTxn.status === 'Resolved' ? 'status-resolved' :
+                              selectedTxn.status === 'Closed (No Issue)' ? 'status-closed' : 'status-investigation'
                             }`}>{selectedTxn.status}</span>
                         </span>
                       </div>
@@ -744,7 +770,7 @@ const SuspiciousTransactions: React.FC = () => {
                         <span className="st-info-label">Risk Level</span>
                         <span className="st-info-val">
                           <span className={`st-badge ${selectedTxn.riskLevel === 'High' ? 'risk-high' :
-                              selectedTxn.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
+                            selectedTxn.riskLevel === 'Medium' ? 'risk-medium' : 'risk-low'
                             }`}>{selectedTxn.riskLevel}</span>
                         </span>
                       </div>
@@ -807,6 +833,178 @@ const SuspiciousTransactions: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Flag Transaction Modal */}
+      {showFlagModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowFlagModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '460px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                    <line x1="4" y1="22" x2="4" y2="15" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Flag Suspicious Transaction</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Report unusual trading activity for compliance review</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowFlagModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newFlagForm.entity || !newFlagForm.investor.trim() || !newFlagForm.alertType.trim() || !newFlagForm.notes.trim()) return;
+                const created: any = {
+                  id: Date.now(),
+                  txnId: `TXN-FLAG-${String(suspiciousList.length + 1).padStart(4, '0')}`,
+                  dateTime: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                  entity: newFlagForm.entity,
+                  investor: newFlagForm.investor.trim(),
+                  alertType: newFlagForm.alertType.trim(),
+                  riskLevel: newFlagForm.riskLevel,
+                  status: 'Under Investigation',
+                  shares: '0',
+                  amount: '₹0',
+                  pricePerShare: '₹0',
+                  txnType: 'Share Transfer',
+                  flagReason: newFlagForm.notes.trim(),
+                  ruleTriggered: 'Manual Compliance Flag',
+                  notes: newFlagForm.notes.trim()
+                };
+                setSuspiciousList(prev => [created, ...prev]);
+                setNewFlagForm({ entity: '', investor: '', alertType: 'Unusual Trading Pattern', riskLevel: 'High', notes: '' });
+                setShowFlagModal(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity *</label>
+                <select
+                  required
+                  value={newFlagForm.entity}
+                  onChange={(e) => setNewFlagForm({ ...newFlagForm, entity: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="">Select Subsidiary</option>
+                  {entityOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Investor / Shareholder *</label>
+                <input
+                  type="text"
+                  required
+                  value={newFlagForm.investor}
+                  onChange={(e) => setNewFlagForm({ ...newFlagForm, investor: e.target.value })}
+                  placeholder="Enter investor name..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Alert Type *</label>
+                <input
+                  type="text"
+                  required
+                  value={newFlagForm.alertType}
+                  onChange={(e) => setNewFlagForm({ ...newFlagForm, alertType: e.target.value })}
+                  placeholder="e.g. Unusual Trading Pattern"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Risk Level *</label>
+                <select
+                  required
+                  value={newFlagForm.riskLevel}
+                  onChange={(e) => setNewFlagForm({ ...newFlagForm, riskLevel: e.target.value as 'High' | 'Medium' | 'Low' })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Notes *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newFlagForm.notes}
+                  onChange={(e) => setNewFlagForm({ ...newFlagForm, notes: e.target.value })}
+                  placeholder="Enter suspicious activity notes..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowFlagModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Flag Transaction
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -110,7 +110,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
 }
 
 .pt-user-info-text {
@@ -296,8 +296,8 @@
 }
 
 .pt-circle-avatar.amber {
-  background-color: #fffbeb;
-  color: #d97706;
+  background-color: #fef9c3;
+  color: #ca8a04;
 }
 
 .pt-circle-avatar.green {
@@ -444,7 +444,7 @@
   align-items: center;
   gap: 4px;
   background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
   color: #1d4ed8;
   border-radius: 5px;
   padding: 4px 10px;
@@ -567,8 +567,8 @@
 }
 
 .pt-type-pill.transfer {
-  background-color: #fef3c7;
-  color: #d97706;
+  background-color: #fef08a;
+  color: #ca8a04;
 }
 
 /* STATUS PILLS */
@@ -583,7 +583,7 @@
 
 .pt-status-pill.approval,
 .pt-status-pill.awaiting-approval {
-  background-color: #fef3c7;
+  background-color: #fef08a;
   color: #b45309;
 }
 
@@ -679,9 +679,10 @@
 /* BOTTOM TWO CHARTS ROW */
 .pt-bottom-charts-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.55fr);
   gap: 12px;
   margin-top: 10px;
+  margin-bottom: 16px;
 }
 
 .pt-chart-card {
@@ -1170,7 +1171,7 @@
 }
 
 .pt-approval-status-pill.pending {
-  background-color: #fef3c7;
+  background-color: #fef08a;
   color: #b45309;
 }
 
@@ -1228,7 +1229,7 @@
   flex: 1.2;
   background-color: #ffffff;
   color: #2563eb;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #dbeafe;
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 11.5px;
@@ -1407,3 +1408,39 @@
     word-break: break-word !important;
   }
 }
+
+/* Interactive Tab Color Coding */
+.pt-tabs-bar { gap: 8px !important; padding-bottom: 10px !important; margin-bottom: 12px !important; flex-wrap: wrap; }
+.pt-tab-btn { border-radius: 9999px !important; padding: 6px 14px !important; transition: all 0.15s ease; }
+.pt-tab-btn:nth-child(1) { color: #0052cc !important; background-color: #eff6ff !important; border: 1px solid #dbeafe !important; }
+.pt-tab-btn:nth-child(1).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.pt-tab-btn:nth-child(2) { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; }
+.pt-tab-btn:nth-child(2).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.pt-tab-btn:nth-child(3) { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; }
+.pt-tab-btn:nth-child(3).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.pt-tab-btn:nth-child(4) { color: #0284c7 !important; background-color: #f0f9ff !important; border: 1px solid #bae6fd !important; }
+.pt-tab-btn:nth-child(4).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.pt-tab-btn:nth-child(5) { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; }
+.pt-tab-btn:nth-child(5).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.pt-tab-btn:nth-child(6) { color: #0891b2 !important; background-color: #ecfeff !important; border: 1px solid #cffafe !important; }
+.pt-tab-btn:nth-child(6).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+.pt-tab-btn:nth-child(7) { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; }
+.pt-tab-btn:nth-child(7).active { box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700 !important; }
+
+/* Unified Semantic Status Pills */
+.pt-status-pill.active { color: #0052cc !important; background-color: #eff6ff !important; border: 1px solid #dbeafe !important; border-radius: 9999px !important; }
+.pt-status-pill.pending { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; border-radius: 9999px !important; }
+.pt-status-pill.approval { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; border-radius: 9999px !important; }
+.pt-status-pill.open { color: #ca8a04 !important; background-color: #fef9c3 !important; border: 1px solid #fef08a !important; border-radius: 9999px !important; }
+.pt-status-pill.in-progress { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; border-radius: 9999px !important; }
+.pt-status-pill.verification { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; border-radius: 9999px !important; }
+.pt-status-pill.under-review { color: #6d28d9 !important; background-color: #f5f3ff !important; border: 1px solid #ede9fe !important; border-radius: 9999px !important; }
+.pt-status-pill.completed { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.pt-status-pill.settlement { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.pt-status-pill.settled { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.pt-status-pill.resolved { color: #059669 !important; background-color: #ecfdf5 !important; border: 1px solid #d1fae5 !important; border-radius: 9999px !important; }
+.pt-status-pill.overdue { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.pt-status-pill.failed { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.pt-status-pill.escalated { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.pt-status-pill.rejected { color: #dc2626 !important; background-color: #fef2f2 !important; border: 1px solid #fee2e2 !important; border-radius: 9999px !important; }
+.pt-status-pill.on-hold { color: #0891b2 !important; background-color: #ecfeff !important; border: 1px solid #cffafe !important; border-radius: 9999px !important; }

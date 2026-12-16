@@ -6,12 +6,15 @@
 .ca-container {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background-color: #f8fafc;
   width: 100%;
 }
 
 .ca-content {
+  flex: 1;
+  overflow-y: auto;
   padding: 16px 20px 24px;
   display: flex;
   flex-direction: column;
@@ -261,14 +264,14 @@
    ========================================================================== */
 .ca-table-details-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 295px;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 14px;
   align-items: stretch;
   width: 100%;
 }
 
 .ca-table-details-grid.details-closed {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ca-card {
@@ -294,9 +297,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 12px;
+  padding: 6px 12px;
   border-bottom: 1px solid #f1f5f9;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 10px;
   min-height: 44px;
 }
@@ -307,6 +310,8 @@
   gap: 16px;
   overflow-x: auto;
   scrollbar-width: none;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .ca-tabs-nav::-webkit-scrollbar {
@@ -350,23 +355,28 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 1 260px;
+  min-width: 180px;
+  max-width: 100%;
 }
 
 .ca-search-box {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 4px 8px;
-  width: 210px;
+  border-radius: 7px;
+  padding: 6px 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
 
 .ca-search-box:focus-within {
   border-color: #3b82f6;
-  box-shadow: 0 0 0 1px #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
 }
 
 .ca-search-box svg {
@@ -378,9 +388,11 @@
   border: none;
   background: transparent;
   outline: none;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #1e293b;
   width: 100%;
+  min-width: 0;
+  flex: 1;
 }
 
 .ca-search-box input::placeholder {
@@ -412,6 +424,7 @@
    ========================================================================== */
 .ca-table-wrapper {
   width: 100%;
+  min-height: 360px;
   overflow-x: auto;
 }
 
@@ -656,6 +669,16 @@
 /* ==========================================================================
    Right Column: Approver Details Card
    ========================================================================== */
+.ca-status-dot-inline {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
 .ca-details-card {
   height: 100%;
   display: flex;
@@ -1253,7 +1276,17 @@
     gap: 14px;
   }
   .ca-table-card,
-  .ca-details-card {
+  .ca-status-dot-inline {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.ca-details-card {
     width: 100%;
     height: auto;
   }
@@ -1333,7 +1366,17 @@
     gap: 12px;
   }
   .ca-table-card,
-  .ca-details-card {
+  .ca-status-dot-inline {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.ca-details-card {
     width: 100%;
     height: auto;
   }
@@ -1365,9 +1408,12 @@
   }
   .ca-table-controls {
     width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
   }
   .ca-search-box {
     width: 100%;
+    box-sizing: border-box;
   }
   .ca-search-box input {
     width: 100%;

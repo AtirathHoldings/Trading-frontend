@@ -9,7 +9,7 @@ import {
   PieChart, Pie, Cell
 } from 'recharts';
 import Header from '../../components/Header';
-import { adminComplianceApi } from '../adminApi';
+import { adminComplianceApi, adminParentApi } from '../adminApi';
 import '../../adminstyle/Compliancestyle/compliancecases.css';
 
 interface ComplianceCaseItem {
@@ -36,30 +36,34 @@ interface ComplianceCaseItem {
 }
 
 
-const typeDistributionData = [
-  { name: 'Market Abuse', percent: '25.0%', count: 6, color: '#2563eb' },
-  { name: 'KYC/AML', percent: '16.7%', count: 4, color: '#f59e0b' },
-  { name: 'Regulatory Breach', percent: '16.7%', count: 4, color: '#ea580c' },
-  { name: 'Insider Trading', percent: '12.5%', count: 3, color: '#ef4444' },
-  { name: 'Fraud', percent: '12.5%', count: 3, color: '#a855f7' },
-  { name: 'Others', percent: '16.7%', count: 4, color: '#10b981' }
-];
-
-const statusTrendData = [
-  { month: 'Apr', open: 2, progress: 1, review: 1, resolved: 1, closed: 1 },
-  { month: 'May', open: 2, progress: 2, review: 1, resolved: 1, closed: 1 },
-  { month: 'Jun', open: 3, progress: 1, review: 2, resolved: 1, closed: 1 },
-  { month: 'Jul', open: 2, progress: 2, review: 1, resolved: 2, closed: 1 },
-  { month: 'Aug', open: 3, progress: 2, review: 1, resolved: 2, closed: 2 },
-  { month: 'Sep', open: 4, progress: 2, review: 2, resolved: 2, closed: 2 }
-];
+const TYPE_COLORS = ['#2563eb', '#f59e0b', '#ea580c', '#ef4444', '#a855f7', '#10b981', '#06b6d4', '#64748b'];
 
 const ComplianceCases: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'All Cases' | 'Open' | 'In Progress' | 'Under Review' | 'Resolved' | 'Closed'>('All Cases');
-  const [selectedEntity] = useState<string>('Atirath Holdings');
-  const [dateRange, setDateRange] = useState<string>('01 Apr 2026 - 30 Sep 2026');
+  const [selectedEntity, setSelectedEntity] = useState<string>('All Subsidiaries');
+  const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [datePreset, setDatePreset] = useState<string>('All Dates');
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
+  const [newCaseForm, setNewCaseForm] = useState({
+    title: '',
+    entity: '',
+    caseType: '',
+    riskLevel: 'Medium' as 'Critical' | 'High' | 'Medium' | 'Low',
+    description: ''
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    adminParentApi.getDashboard().then((data: any) => {
+      if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
+      setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
+    }).catch(() => { });
+    return () => { isMounted = false; };
+  }, []);
 
   const [entityFilter, setEntityFilter] = useState<string>('All Entities');
   const [caseTypeFilter, setCaseTypeFilter] = useState<string>('All Case Types');
@@ -70,12 +74,21 @@ const ComplianceCases: React.FC = () => {
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [activeDetailsTab, setActiveDetailsTab] = useState<'Details' | 'Investigation' | 'Related Data' | 'Activity Log'>('Details');
   const [casesList, setCasesList] = useState<ComplianceCaseItem[]>([]);
+  const [apiTypeDist, setApiTypeDist] = useState<any[] | null>(null);
+  const [apiStatusTrend, setApiStatusTrend] = useState<any[] | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     adminComplianceApi.getCases(activeTab, searchQuery, entityFilter, caseTypeFilter, riskFilter, statusFilter)
       .then((data: any) => {
-        if (isMounted && data?.cases && data.cases.length > 0) {
+        if (!isMounted || !data) return;
+        if (Array.isArray(data.typeDistribution) && data.typeDistribution.length > 0) {
+          setApiTypeDist(data.typeDistribution);
+        }
+        if (Array.isArray(data.statusTrend) && data.statusTrend.length > 0) {
+          setApiStatusTrend(data.statusTrend);
+        }
+        if (data?.cases && data.cases.length > 0) {
           const mapped = data.cases.map((cs: any, idx: number) => ({
             id: cs.id || cs.number || idx + 1,
             caseId: cs.caseId || `CAS-2026-${String(idx + 1).padStart(4, '0')}`,
@@ -110,6 +123,44 @@ const ComplianceCases: React.FC = () => {
     return () => { isMounted = false; };
   }, [activeTab, searchQuery, entityFilter, caseTypeFilter, riskFilter, statusFilter]);
 
+  const typeDistributionData = React.useMemo(() => {
+    if (apiTypeDist && apiTypeDist.length > 0) return apiTypeDist;
+    if (casesList.length === 0) return [];
+    const counts: Record<string, number> = {};
+    casesList.forEach((c) => {
+      const key = c.caseType || 'Others';
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, count], idx) => ({
+      name,
+      count,
+      percent: `${((count / casesList.length) * 100).toFixed(1)}%`,
+      color: TYPE_COLORS[idx % TYPE_COLORS.length]
+    }));
+  }, [apiTypeDist, casesList]);
+
+  const statusTrendData = React.useMemo(() => {
+    if (apiStatusTrend && apiStatusTrend.length > 0) return apiStatusTrend;
+    if (casesList.length === 0) return [];
+    const byMonth: Record<string, { month: string; open: number; progress: number; review: number; resolved: number; closed: number }> = {};
+    casesList.forEach((c) => {
+      const parsed = c.createdOn ? new Date(c.createdOn) : null;
+      const month = parsed && !isNaN(parsed.getTime())
+        ? parsed.toLocaleString('en-US', { month: 'short' })
+        : 'Current';
+      if (!byMonth[month]) {
+        byMonth[month] = { month, open: 0, progress: 0, review: 0, resolved: 0, closed: 0 };
+      }
+      const st = (c.status || '').toLowerCase();
+      if (st === 'open') byMonth[month].open += 1;
+      else if (st === 'in progress') byMonth[month].progress += 1;
+      else if (st === 'under review') byMonth[month].review += 1;
+      else if (st === 'resolved') byMonth[month].resolved += 1;
+      else if (st === 'closed') byMonth[month].closed += 1;
+    });
+    return Object.values(byMonth);
+  }, [apiStatusTrend, casesList]);
+
   const filteredData = casesList.filter(item => {
     if (activeTab === 'Open' && item.status !== 'Open') return false;
     if (activeTab === 'In Progress' && item.status !== 'In Progress') return false;
@@ -117,6 +168,7 @@ const ComplianceCases: React.FC = () => {
     if (activeTab === 'Resolved' && item.status !== 'Resolved') return false;
     if (activeTab === 'Closed' && item.status !== 'Closed') return false;
 
+    if (selectedEntity !== 'All Subsidiaries' && item.entity !== selectedEntity) return false;
     if (entityFilter !== 'All Entities' && item.entity !== entityFilter) return false;
     if (caseTypeFilter !== 'All Case Types' && item.caseType !== caseTypeFilter) return false;
     if (riskFilter !== 'All Risk Levels' && item.riskLevel !== riskFilter) return false;
@@ -196,18 +248,22 @@ const ComplianceCases: React.FC = () => {
 
           <div className="cc-header-controls">
             <div className="cc-select-btn">
-              <span>{selectedEntity}</span>
-              <ChevronDown size={13} color="#64748b" />
+              <select
+                value={selectedEntity}
+                onChange={(e) => { setSelectedEntity(e.target.value); setCurrentPage(1); }}
+                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="All Subsidiaries">All Subsidiaries</option>
+                {entityOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="cc-date-btn">
-              <Calendar size={13} color="#64748b" />
-              <span>{dateRange}</span>
-              <ChevronDown size={13} color="#64748b" />
-            </div>
-
-            <button className="cc-create-btn">
-              <Plus size={15} color="#ffffff" strokeWidth={2.5} />
+            <button className="cc-create-btn" onClick={() => setShowCreateModal(true)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
               <span>Create Case</span>
             </button>
           </div>
@@ -224,7 +280,7 @@ const ComplianceCases: React.FC = () => {
               <span className="cc-kpi-label">Total Cases</span>
               <div className="cc-kpi-value">{casesList.length}</div>
               <div className="cc-kpi-trend positive-green">
-                <span>+14%</span>
+                <span>+0%</span>
                 <span className="cc-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -239,7 +295,7 @@ const ComplianceCases: React.FC = () => {
               <span className="cc-kpi-label">Open Cases</span>
               <div className="cc-kpi-value">{casesList.filter(c => c.status === 'Open').length}</div>
               <div className="cc-kpi-trend negative-red">
-                <span>+25%</span>
+                <span>+0%</span>
                 <span className="cc-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -254,7 +310,7 @@ const ComplianceCases: React.FC = () => {
               <span className="cc-kpi-label">In Progress Cases</span>
               <div className="cc-kpi-value">{casesList.filter(c => c.status === 'In Progress').length}</div>
               <div className="cc-kpi-trend positive-green">
-                <span>+18%</span>
+                <span>+0%</span>
                 <span className="cc-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -269,7 +325,7 @@ const ComplianceCases: React.FC = () => {
               <span className="cc-kpi-label">Resolved Cases</span>
               <div className="cc-kpi-value">{casesList.filter(c => c.status === 'Resolved').length}</div>
               <div className="cc-kpi-trend positive-green">
-                <span>+32%</span>
+                <span>+0%</span>
                 <span className="cc-kpi-subtext">vs last quarter</span>
               </div>
             </div>
@@ -342,13 +398,9 @@ const ComplianceCases: React.FC = () => {
               onChange={(e) => setEntityFilter(e.target.value)}
             >
               <option value="All Entities">All Entities</option>
-              <option value="Atirath Traders">Atirath Traders</option>
-              <option value="Farm Vantara">Farm Vantara</option>
-              <option value="Atirath Holdings">Atirath Holdings</option>
-              <option value="Atirath Technologies">Atirath Technologies</option>
-              <option value="Green Future Fund">Green Future Fund</option>
-              <option value="Sunrise Ventures">Sunrise Ventures</option>
-              <option value="Others">Others</option>
+              {entityOptions.map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
             </select>
 
             <select
@@ -357,15 +409,9 @@ const ComplianceCases: React.FC = () => {
               onChange={(e) => setCaseTypeFilter(e.target.value)}
             >
               <option value="All Case Types">All Case Types</option>
-              <option value="Market Abuse">Market Abuse</option>
-              <option value="KYC/AML">KYC/AML</option>
-              <option value="Market Manipulation">Market Manipulation</option>
-              <option value="Policy Violation">Policy Violation</option>
-              <option value="Sanctions">Sanctions</option>
-              <option value="Regulatory Breach">Regulatory Breach</option>
-              <option value="Insider Trading">Insider Trading</option>
-              <option value="Ownership Violation">Ownership Violation</option>
-              <option value="Fraud">Fraud</option>
+              {Array.from(new Set(casesList.map((c: any) => c.caseType).filter(Boolean))).map((t: any) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
               <option value="Financial Irregularity">Financial Irregularity</option>
             </select>
 
@@ -393,26 +439,6 @@ const ComplianceCases: React.FC = () => {
               <option value="Resolved">Resolved</option>
               <option value="Closed">Closed</option>
             </select>
-
-            <div className="cc-filter-date-wrapper">
-              <button
-                className={`cc-filter-btn ${showDatePicker ? 'active' : ''}`}
-                onClick={() => setShowDatePicker(prev => !prev)}
-                title="Select Date Range"
-              >
-                <Calendar size={13} color="#64748b" />
-                <span>Date Range</span>
-              </button>
-
-              {showDatePicker && (
-                <div className="cc-date-popup">
-                  <div className="cc-date-preset" onClick={() => { setDateRange('Last 7 Days'); setShowDatePicker(false); }}>Last 7 Days</div>
-                  <div className="cc-date-preset" onClick={() => { setDateRange('Last 30 Days'); setShowDatePicker(false); }}>Last 30 Days</div>
-                  <div className="cc-date-preset" onClick={() => { setDateRange('This Month'); setShowDatePicker(false); }}>This Month</div>
-                  <div className="cc-date-preset" onClick={() => { setDateRange('01 Apr 2026 - 30 Sep 2026'); setShowDatePicker(false); }}>Default (Apr - Sep 2026)</div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -425,7 +451,6 @@ const ComplianceCases: React.FC = () => {
                 <table className="cc-table">
                   <thead>
                     <tr>
-                      <th>#</th>
                       <th>Case ID</th>
                       <th>Title</th>
                       <th>Entity</th>
@@ -447,81 +472,98 @@ const ComplianceCases: React.FC = () => {
                       </tr>
                     ) : (
                       filteredData.map((row) => {
-                      const isSelected = row.id === selectedCaseId;
+                        const isSelected = row.id === selectedCaseId;
 
-                      return (
-                        <tr
-                          key={row.id}
-                          className={`cc-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedCaseId(row.id);
-                            setShowRightPanel(true);
-                          }}
-                        >
-                          <td>{row.id}</td>
-                          <td
-                            className="cc-id-cell clickable"
-                            title="Click Case ID to view details"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        return (
+                          <tr
+                            key={row.id}
+                            className={`cc-table-row ${isSelected && showRightPanel ? 'selected' : ''}`}
+                            onClick={() => {
                               setSelectedCaseId(row.id);
                               setShowRightPanel(true);
                             }}
                           >
-                            {row.caseId}
-                          </td>
-                          <td className="cc-title-cell" title={row.title}>{row.title}</td>
-                          <td>{row.entity}</td>
-                          <td>{row.caseType}</td>
-                          <td>
-                            <span className={`cc-badge ${getRiskClass(row.riskLevel)}`}>
-                              {row.riskLevel}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`cc-badge ${getStatusClass(row.status)}`}>
-                              {row.status}
-                            </span>
-                          </td>
-                          <td>{row.assignedTo}</td>
-                          <td>{row.createdOn}</td>
-                          <td>{row.dueDate}</td>
-                          <td>
-                            <button
-                              className="cc-action-eye-btn"
-                              title="View Case Details"
+                            <td
+                              className="cc-id-cell clickable"
+                              title="Click Case ID to view details"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedCaseId(row.id);
                                 setShowRightPanel(true);
                               }}
                             >
-                              <Eye size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }))}
+                              {row.caseId}
+                            </td>
+                            <td className="cc-title-cell" title={row.title}>{row.title}</td>
+                            <td>{row.entity}</td>
+                            <td>{row.caseType}</td>
+                            <td>
+                              <span className={`cc-badge ${getRiskClass(row.riskLevel)}`}>
+                                {row.riskLevel}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`cc-badge ${getStatusClass(row.status)}`}>
+                                {row.status}
+                              </span>
+                            </td>
+                            <td>{row.assignedTo}</td>
+                            <td>{row.createdOn}</td>
+                            <td>{row.dueDate}</td>
+                            <td>
+                              <button
+                                className="cc-action-eye-btn"
+                                title="View Case Details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedCaseId(row.id);
+                                  setShowRightPanel(true);
+                                }}
+                              >
+                                <Eye size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }))}
                   </tbody>
                 </table>
               </div>
 
               {/* Table Pagination Footer */}
               <div className="cc-pagination-footer">
-                <span className="cc-pagination-info">Showing {filteredData.length > 0 ? 1 : 0} to {Math.min(filteredData.length, 10)} of {casesList.length} cases</span>
+                <span className="cc-pagination-info">
+                  Showing {filteredData.length === 0 ? 0 : (Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) - 1) * pageSize + 1} to {Math.min(Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) * pageSize, filteredData.length)} of {filteredData.length} cases
+                </span>
                 <div className="cc-pagination-controls">
                   <div className="cc-page-numbers">
-                    <button className="cc-page-btn">&lt;</button>
-                    <button className="cc-page-btn active">1</button>
-                    <button className="cc-page-btn">2</button>
-                    <button className="cc-page-btn">3</button>
-                    <button className="cc-page-btn">&gt;</button>
+                    <button
+                      className={`cc-page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >&lt;</button>
+                    {Array.from({ length: Math.max(1, Math.ceil(filteredData.length / pageSize)) }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`cc-page-btn ${Math.min(currentPage, Math.max(1, Math.ceil(filteredData.length / pageSize))) === page ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                      >{page}</button>
+                    ))}
+                    <button
+                      className={`cc-page-btn ${currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize)) ? 'disabled' : ''}`}
+                      disabled={currentPage >= Math.max(1, Math.ceil(filteredData.length / pageSize))}
+                      onClick={() => setCurrentPage(p => Math.min(Math.max(1, Math.ceil(filteredData.length / pageSize)), p + 1))}
+                    >&gt;</button>
                   </div>
 
-                  <select className="cc-page-size-select" defaultValue="10 / page">
-                    <option value="10 / page">10 / page</option>
-                    <option value="25 / page">25 / page</option>
-                    <option value="50 / page">50 / page</option>
+                  <select
+                    className="cc-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
                   </select>
                 </div>
               </div>
@@ -538,48 +580,47 @@ const ComplianceCases: React.FC = () => {
                   <span>Cases by Type</span>
                 </div>
                 <div className="cc-donut-container">
-                  <div style={{ width: 140, height: 140, position: 'relative' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={typeDistributionData}
-                          dataKey="count"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={42}
-                          outerRadius={65}
-                          paddingAngle={2}
-                        >
-                          {typeDistributionData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      textAlign: 'center'
-                    }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>24</div>
-                      <div style={{ fontSize: 8.5, color: '#64748b', whiteSpace: 'nowrap' }}>Total Cases</div>
+                  {typeDistributionData.length === 0 ? (
+                    <div style={{ width: '100%', textAlign: 'center', padding: '40px 0', color: '#64748b', fontSize: 13 }}>
+                      No case data available
                     </div>
-                  </div>
-
-                  <div className="cc-donut-legend">
-                    {typeDistributionData.map((item, idx) => (
-                      <div className="cc-donut-legend-row" key={idx}>
-                        <div className="cc-donut-legend-label">
-                          <span className="cc-legend-dot" style={{ backgroundColor: item.color }}></span>
-                          <span>{item.name}</span>
-                        </div>
-                        <span className="cc-donut-legend-val">{item.percent} ({item.count})</span>
+                  ) : (
+                    <>
+                      <div style={{ width: 140, height: 140, position: 'relative' }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={typeDistributionData}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={0}
+                              outerRadius={65}
+                              paddingAngle={1}
+                            >
+                              {typeDistributionData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <Tooltip contentStyle={{ fontSize: 11, borderRadius: 6, borderColor: '#e2e8f0' }} />
+                          </PieChart>
+                        </ResponsiveContainer>
                       </div>
-                    ))}
-                  </div>
+
+                      <div className="cc-donut-legend">
+                        {typeDistributionData.map((item, idx) => (
+                          <div className="cc-donut-legend-row" key={idx}>
+                            <div className="cc-donut-legend-label">
+                              <span className="cc-legend-dot" style={{ backgroundColor: item.color }}></span>
+                              <span>{item.name}</span>
+                            </div>
+                            <span className="cc-donut-legend-val">{item.percent} ({item.count})</span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -832,6 +873,183 @@ const ComplianceCases: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Create Case Modal */}
+      {showCreateModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '460px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>Create Compliance Case</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>Open an investigation case and assign an officer</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCreateModal(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newCaseForm.title.trim() || !newCaseForm.entity || !newCaseForm.caseType.trim() || !newCaseForm.description.trim()) return;
+                const created: ComplianceCaseItem = {
+                  id: Date.now(),
+                  caseId: `CAS-2026-${String(casesList.length + 1).padStart(4, '0')}`,
+                  title: newCaseForm.title.trim(),
+                  initials: newCaseForm.title.trim().slice(0, 2).toUpperCase(),
+                  entity: newCaseForm.entity,
+                  caseType: newCaseForm.caseType.trim(),
+                  riskLevel: newCaseForm.riskLevel,
+                  status: 'Open',
+                  assignedTo: 'Compliance Officer',
+                  createdOn: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  dueDate: new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  priority: newCaseForm.riskLevel,
+                  source: 'Manual Entry',
+                  description: newCaseForm.description.trim(),
+                  investigationOwner: 'Compliance Team',
+                  startDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  targetCompletion: new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  currentStage: 'Open',
+                  findings: 'Pending initial review.',
+                  riskIndicators: ['Manual Review']
+                };
+                setCasesList(prev => [created, ...prev]);
+                setNewCaseForm({ title: '', entity: '', caseType: 'KYC/AML', riskLevel: 'Medium', description: '' });
+                setShowCreateModal(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Case Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={newCaseForm.title}
+                  onChange={(e) => setNewCaseForm({ ...newCaseForm, title: e.target.value })}
+                  placeholder="Enter case title..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity *</label>
+                <select
+                  required
+                  value={newCaseForm.entity}
+                  onChange={(e) => setNewCaseForm({ ...newCaseForm, entity: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="">Select Subsidiary</option>
+                  {entityOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Case Type *</label>
+                <input
+                  type="text"
+                  required
+                  value={newCaseForm.caseType}
+                  onChange={(e) => setNewCaseForm({ ...newCaseForm, caseType: e.target.value })}
+                  placeholder="e.g. KYC/AML"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Risk Level *</label>
+                <select
+                  required
+                  value={newCaseForm.riskLevel}
+                  onChange={(e) => setNewCaseForm({ ...newCaseForm, riskLevel: e.target.value as 'Critical' | 'High' | 'Medium' | 'Low' })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                >
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Description *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newCaseForm.description}
+                  onChange={(e) => setNewCaseForm({ ...newCaseForm, description: e.target.value })}
+                  placeholder="Enter case description..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Create Case
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

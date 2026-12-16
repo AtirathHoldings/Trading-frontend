@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -9,7 +9,8 @@ import {
   Search,
   Download,
   Eye,
-  Plus
+  Plus,
+  ChevronDown
 } from 'lucide-react';
 import Header from '../../components/Header';
 import { adminParentApi } from '../adminApi';
@@ -21,27 +22,48 @@ const SubsidiaryCompanies = () => {
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [sectorFilter, setSectorFilter] = useState('All Sectors');
   const [subsidiariesList, setSubsidiariesList] = useState<any[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const [selectedSectorCompany, setSelectedSectorCompany] = useState('All');
+  const [sectorCompanyDropdownOpen, setSectorCompanyDropdownOpen] = useState(false);
+  const [sectorCompanySearch, setSectorCompanySearch] = useState('');
+  const [hoveredSector, setHoveredSector] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
+  const sectorCompanyDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sectorCompanyDropdownRef.current && !sectorCompanyDropdownRef.current.contains(e.target as Node)) {
+        setSectorCompanyDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
     adminParentApi.getSubsidiaries(searchTerm).then((data: any) => {
       if (isMounted) {
         if (data?.subsidiaries && data.subsidiaries.length > 0) {
-          const mapped = data.subsidiaries.map((s: any) => ({
-            id: s.id || s.number,
-            acronym: s.initials || s.acronym || (s.companyName || s.name || '').substring(0, 2).toUpperCase(),
-            name: s.companyName || s.name || '',
-            desc: s.subIndustry || s.desc || '',
-            sector: s.sector || '',
-            date: s.incorporationDate || s.date || '',
-            cin: s.cin || '',
-            hq: s.headquarters || s.hq || '',
-            status: s.status || 'Active',
-            members: s.totalMembers ?? s.members ?? 0,
-            value: s.totalTradeValue || s.value || '₹ 0 Cr',
-            color: s.color || '#eff6ff',
-            textColor: s.textColor || '#3b82f6'
-          }));
+          const mapped = data.subsidiaries.map((s: any) => {
+            const companyName = s.companyName || s.name || '';
+            const acronym = s.initials || s.acronym || (companyName.split(' ').filter(Boolean).slice(0, 2).map((w: string) => w[0]?.toUpperCase() || '').join('') || 'CO');
+            return {
+              id: s.id || s.number,
+              acronym,
+              name: companyName,
+              desc: s.subIndustry || s.desc || '',
+              sector: s.sector || '',
+              date: s.incorporationDate || s.date || '',
+              cin: s.cin || '',
+              hq: s.headquarters || s.hq || '',
+              status: s.status || 'Active',
+              members: typeof s.members === 'object' && s.members !== null ? (s.members.totalMembers ?? 0) : (s.totalMembers ?? s.members ?? 0),
+              value: s.totalTradeValue || s.value || '₹ 0 Cr',
+              color: s.color || '#eff6ff',
+              textColor: s.textColor || '#3b82f6'
+            };
+          });
           setSubsidiariesList(mapped);
         } else {
           setSubsidiariesList([]);
@@ -53,15 +75,19 @@ const SubsidiaryCompanies = () => {
     return () => { isMounted = false; };
   }, [searchTerm]);
 
+  const sectorSourceList = selectedSectorCompany === 'All'
+    ? subsidiariesList
+    : subsidiariesList.filter(s => s.name === selectedSectorCompany);
+
   const sectorCounts: { [key: string]: number } = {};
-  subsidiariesList.forEach(s => {
+  sectorSourceList.forEach(s => {
     const sec = s.sector || 'Other';
     sectorCounts[sec] = (sectorCounts[sec] || 0) + 1;
   });
   const sectorList = Object.entries(sectorCounts).map(([name, count]) => ({
     name,
     count,
-    pct: subsidiariesList.length > 0 ? (count / subsidiariesList.length) * 100 : 0
+    pct: sectorSourceList.length > 0 ? (count / sectorSourceList.length) * 100 : 0
   }));
 
   const filteredSubsidiaries = subsidiariesList.filter(sub => {
@@ -105,7 +131,7 @@ const SubsidiaryCompanies = () => {
               <p>Manage and monitor all subsidiary companies under the group.</p>
             </div>
             <button className="add-subsidiary-btn">
-              <Plus size={16} /> Add Subsidiary
+              <Building2 size={16} /> Add Subsidiary
             </button>
           </div>
         </div>
@@ -190,12 +216,9 @@ const SubsidiaryCompanies = () => {
                 onChange={(e) => setSectorFilter(e.target.value)}
               >
                 <option value="All Sectors">All Sectors</option>
-                <option value="Financial Services">Financial Services</option>
-                <option value="Agritech">Agritech</option>
-                <option value="Technology">Technology</option>
-                <option value="Renewable Energy">Renewable Energy</option>
-                <option value="Asset Management">Asset Management</option>
-                <option value="Commodity Trading">Commodity Trading</option>
+                {Array.from(new Set(subsidiariesList.map((s: any) => s.sector).filter(Boolean))).map((sec: any) => (
+                  <option key={sec} value={sec}>{sec}</option>
+                ))}
               </select>
               <button className="export-btn" onClick={handleExport}>
                 <Download size={16} /> Export
@@ -207,7 +230,6 @@ const SubsidiaryCompanies = () => {
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
                   <th>Company Name</th>
                   <th>Sector</th>
                   <th>Incorporation Date</th>
@@ -220,23 +242,19 @@ const SubsidiaryCompanies = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredSubsidiaries.length > 0 ? filteredSubsidiaries.map((sub, index) => (
+                {filteredSubsidiaries.length > 0 ? filteredSubsidiaries.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((sub, index) => (
                   <tr
                     key={sub.id}
                     onClick={() => navigate(`/subsidiaries/${sub.id}`)}
                     style={{ cursor: 'pointer' }}
                     title={`Click to view details for ${sub.name}`}
                   >
-                    <td>{index + 1}</td>
                     <td>
                       <div className="company-name-cell">
                         <div className="company-avatar" style={{ backgroundColor: sub.color, color: sub.textColor }}>
                           {sub.acronym}
                         </div>
-                        <div className="company-info">
-                          <span className="company-title">{sub.name}</span>
-                          <span className="company-desc">{sub.desc}</span>
-                        </div>
+                        <span className="company-title">{sub.name}</span>
                       </div>
                     </td>
                     <td>{sub.sector}</td>
@@ -277,11 +295,33 @@ const SubsidiaryCompanies = () => {
             </table>
           </div>
           <div className="pagination-info">
-            <span>Showing {filteredSubsidiaries.length === 0 ? 0 : 1} to {filteredSubsidiaries.length} of {subsidiariesList.length} companies</span>
+            <span>
+              Showing {filteredSubsidiaries.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredSubsidiaries.length)} of {filteredSubsidiaries.length} companies
+            </span>
             <div className="pagination-controls">
-              <button className="page-btn disabled">&lt;</button>
-              <button className="page-btn active">1</button>
-              <button className="page-btn disabled">&gt;</button>
+              <button
+                className={`page-btn ${currentPage <= 1 ? 'disabled' : ''}`}
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              >
+                &lt;
+              </button>
+              {Array.from({ length: Math.max(1, Math.ceil(filteredSubsidiaries.length / itemsPerPage)) }, (_, i) => i + 1).map(page => (
+                <button
+                  key={page}
+                  className={`page-btn ${currentPage === page ? 'active' : ''}`}
+                  onClick={() => setCurrentPage(page)}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                className={`page-btn ${currentPage >= Math.ceil(filteredSubsidiaries.length / itemsPerPage) ? 'disabled' : ''}`}
+                disabled={currentPage >= Math.ceil(filteredSubsidiaries.length / itemsPerPage)}
+                onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredSubsidiaries.length / itemsPerPage), p + 1))}
+              >
+                &gt;
+              </button>
             </div>
           </div>
         </div>
@@ -289,7 +329,7 @@ const SubsidiaryCompanies = () => {
         {/* Bottom Widgets Row */}
         <div className="bottom-widgets">
           <div className="widget-card">
-            <div className="widget-header">
+            <div className="widget-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <div className="widget-title">
                 <div className="widget-icon-box"><Users size={16} /></div>
                 <div>
@@ -304,27 +344,206 @@ const SubsidiaryCompanies = () => {
                   No sector distribution data available
                 </div>
               ) : (
-                <>
-                  <div className="chart-wrapper">
-                    <div className="donut-chart" style={{ background: '#3b82f6' }}>
-                      <div className="donut-inner">
-                        <span className="donut-value">{subsidiariesList.length}</span>
-                        <span className="donut-label">Subsidiaries</span>
+                (() => {
+                  const palette = [
+                    '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
+                    '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#84cc16',
+                    '#e11d48', '#0ea5e9', '#a855f7', '#22c55e', '#eab308'
+                  ];
+                  const sortedSectors = [...sectorList].sort((a, b) => b.count - a.count);
+                  const totalCount = sortedSectors.reduce((s, item) => s + item.count, 0) || 1;
+                  const cx = 90;
+                  const cy = 90;
+                  const radius = 82;
+                  let currentAngle = -Math.PI / 2;
+
+                  const slices = sortedSectors.map((sec, idx) => {
+                    const pctNum = (sec.count / totalCount) * 100;
+                    const sliceAngle = (sec.count / totalCount) * 2 * Math.PI;
+                    const startAngle = currentAngle;
+                    const endAngle = currentAngle + sliceAngle;
+                    const midAngle = startAngle + sliceAngle / 2;
+                    currentAngle = endAngle;
+
+                    const x1 = cx + radius * Math.cos(startAngle);
+                    const y1 = cy + radius * Math.sin(startAngle);
+                    const x2 = cx + radius * Math.cos(endAngle);
+                    const y2 = cy + radius * Math.sin(endAngle);
+                    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+                    const pathData = sliceAngle >= 2 * Math.PI - 0.001
+                      ? `M ${cx} ${cy - radius} A ${radius} ${radius} 0 1 1 ${cx - 0.01} ${cy - radius} Z`
+                      : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+                    const labelRadius = radius * 0.62;
+                    return {
+                      name: sec.name,
+                      count: sec.count,
+                      pct: pctNum.toFixed(1),
+                      pctNum,
+                      color: palette[idx % palette.length],
+                      pathData,
+                      sliceAngle,
+                      labelX: cx + labelRadius * Math.cos(midAngle),
+                      labelY: cy + labelRadius * Math.sin(midAngle),
+                      popX: 5 * Math.cos(midAngle),
+                      popY: 5 * Math.sin(midAngle),
+                    };
+                  });
+
+                  const top3 = slices.slice(0, 3);
+                  const othersPct = slices.slice(3).reduce((s, c) => s + c.pctNum, 0);
+
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '16px', flexWrap: 'wrap' }}>
+                      {/* Solid Pie Chart */}
+                      <div style={{ position: 'relative', width: '185px', height: '185px', flexShrink: 0, margin: '0 auto' }}>
+                        {hoveredSector && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '-36px',
+                              left: '50%',
+                              transform: 'translateX(-50%)',
+                              backgroundColor: '#0f172a',
+                              color: '#ffffff',
+                              padding: '5px 10px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 500,
+                              whiteSpace: 'nowrap',
+                              zIndex: 20,
+                              pointerEvents: 'none',
+                              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: hoveredSector.color, flexShrink: 0 }} />
+                            <span>{hoveredSector.name}</span>
+                            <span style={{ color: '#93c5fd', fontWeight: 600 }}>({hoveredSector.count} • {hoveredSector.pct}%)</span>
+                            <span
+                              style={{
+                                position: 'absolute',
+                                bottom: '-5px',
+                                left: '50%',
+                                transform: 'translateX(-50%)',
+                                width: 0,
+                                height: 0,
+                                borderLeft: '5px solid transparent',
+                                borderRight: '5px solid transparent',
+                                borderTop: '5px solid #0f172a',
+                              }}
+                            />
+                          </div>
+                        )}
+                        <svg width="185" height="185" viewBox="0 0 180 180" style={{ overflow: 'visible' }}>
+                          {slices.map((slice) => {
+                            const isHovered = hoveredSector?.name === slice.name;
+                            const isDimmed = hoveredSector !== null && !isHovered;
+                            return (
+                              <g
+                                key={slice.name}
+                                style={{
+                                  cursor: 'pointer',
+                                  transition: 'transform 0.18s ease, opacity 0.18s ease',
+                                  transform: isHovered ? `translate(${slice.popX.toFixed(1)}px, ${slice.popY.toFixed(1)}px)` : 'translate(0px, 0px)',
+                                }}
+                                opacity={isDimmed ? 0.55 : 1}
+                                onMouseEnter={() => setHoveredSector({ name: slice.name, count: slice.count, pct: slice.pct, color: slice.color })}
+                                onMouseLeave={() => setHoveredSector(null)}
+                              >
+                                <path d={slice.pathData} fill={slice.color} stroke="#ffffff" strokeWidth="1.2" />
+                                {slice.sliceAngle > 0.38 && (
+                                  <text
+                                    x={slice.labelX}
+                                    y={slice.labelY}
+                                    fill="#ffffff"
+                                    fontSize="9"
+                                    fontWeight="600"
+                                    textAnchor="middle"
+                                    dominantBaseline="central"
+                                    style={{ pointerEvents: 'none' }}
+                                  >
+                                    {slice.pct}%
+                                  </text>
+                                )}
+                                
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+
+                      {/* Side Legend: Top 3 Sectors + Others */}
+                      <div style={{ flex: 1, minWidth: '155px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {top3.map((item) => {
+                          const isHovered = hoveredSector?.name === item.name;
+                          return (
+                            <div
+                              key={item.name}
+                              onMouseEnter={() => setHoveredSector({ name: item.name, count: item.count, pct: item.pct, color: item.color })}
+                              onMouseLeave={() => setHoveredSector(null)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '8px',
+                                padding: '5px 8px',
+                                borderRadius: '6px',
+                                backgroundColor: isHovered ? '#f1f5f9' : 'transparent',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
+                                <span
+                                  title={item.name}
+                                  style={{
+                                    fontSize: '12px',
+                                    fontWeight: isHovered ? 600 : 500,
+                                    color: '#1e293b',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                  }}
+                                >
+                                  {item.name}
+                                </span>
+                              </div>
+                              <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', flexShrink: 0 }}>
+                                {item.pct}%
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {slices.length > 3 && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                              padding: '5px 8px',
+                              borderTop: '1px solid #f1f5f9',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                              <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#94a3b8', flexShrink: 0 }} />
+                              <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>
+                                Others ({slices.length - 3})
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', flexShrink: 0 }}>
+                              {othersPct.toFixed(1)}%
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                  <div className="chart-legend">
-                    {sectorList.map((sec, idx) => {
-                      const colors = ['#3b82f6', '#22c55e', '#f87171', '#c084fc', '#facc15', '#38bdf8'];
-                      return (
-                        <div className="legend-item" key={sec.name}>
-                          <span className="legend-dot" style={{ background: colors[idx % colors.length] }}></span>
-                          {sec.name} <span className="legend-val">{sec.count} ({sec.pct.toFixed(1)}%)</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
+                  );
+                })()
               )}
             </div>
           </div>

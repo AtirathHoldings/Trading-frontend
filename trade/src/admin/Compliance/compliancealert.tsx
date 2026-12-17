@@ -300,7 +300,6 @@ const ComplianceAlert: React.FC = () => {
             overflowY: 'visible',
             position: 'relative',
             zIndex: 20,
-            overflow: 'visible',
             boxSizing: 'border-box'
           }}
         >

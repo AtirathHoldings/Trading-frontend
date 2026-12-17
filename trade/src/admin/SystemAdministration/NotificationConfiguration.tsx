@@ -432,7 +432,7 @@ const NotificationConfiguration: React.FC = () => {
                   <span className="nc-kpi-title">Notification Channels</span>
                   <span className="nc-kpi-value">{allChannels.length}</span>
                   <span className="nc-kpi-subtext">
-                    {allChannels.map(c => c.toUpperCase() === 'IN_APP' ? 'In-App' : c.toUpperCase() === 'SMS' ? 'SMS' : c.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\B\w+/g, s => s.toLowerCase())).join(', ') || 'None'}
+                    {allChannels.map(c => c.toUpperCase() === 'IN_APP' ? 'In-App' : c.toUpperCase() === 'SMS' ? 'SMS' : c.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()).replace(/\B\w+/g, (s: string) => s.toLowerCase())).join(', ') || 'None'}
                   </span>
                 </div>
               </div>

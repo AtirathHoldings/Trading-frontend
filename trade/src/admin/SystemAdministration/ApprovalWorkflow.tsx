@@ -37,6 +37,7 @@ export interface WorkflowItem {
   module: string;
   description: string;
   levels: number;
+  approvalLevels?: number;
   status: 'Active' | 'Inactive';
   lastUpdated: string;
   createdOn: string;

@@ -316,12 +316,12 @@ const ParentDashboard = () => {
                         <path d={buildPath(sellVals)} fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
 
                         {/* Data points */}
-                        {buyVals.map((v, i) => (
+                        {buyVals.map((v: number, i: number) => (
                           <circle key={`b-${i}`} cx={getX(i)} cy={getY(v)} r="4" fill="#2563eb" stroke="#ffffff" strokeWidth="1.5">
                             <title>{`Buy: ${v}`}</title>
                           </circle>
                         ))}
-                        {sellVals.map((v, i) => (
+                        {sellVals.map((v: number, i: number) => (
                           <circle key={`s-${i}`} cx={getX(i)} cy={getY(v)} r="4" fill="#16a34a" stroke="#ffffff" strokeWidth="1.5">
                             <title>{`Sell: ${v}`}</title>
                           </circle>

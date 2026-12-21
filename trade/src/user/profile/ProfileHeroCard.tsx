@@ -18,15 +18,23 @@ const ProfileHeroCard: React.FC<ProfileHeroCardProps> = ({
   entityType = 'personal',
 }) => {
   const isOrg = entityType === 'organization';
-  const storedUserName = localStorage.getItem('userName');
-
-  const initials = isOrg
-    ? (profile?.companyName ? profile.companyName.substring(0, 2).toUpperCase() : 'CO')
-    : (profile?.avatarInitials || (storedUserName ? storedUserName.substring(0, 2).toUpperCase() : 'KU'));
+  const storedUserName = (localStorage.getItem('userName') || '').trim();
+  const isGenericIndividual = (val?: string | null) =>
+    !val || !val.trim() || val.trim() === '-' || val.trim().toLowerCase() === 'individual investor';
 
   const fullName = isOrg
-    ? profile?.companyName || profile?.fullName || 'Organization'
-    : (profile?.fullName && profile.fullName !== 'Individual Investor' ? profile.fullName : (storedUserName || profile?.fullName || 'Individual Investor'));
+    ? (!isGenericIndividual(profile?.companyName)
+        ? profile!.companyName.trim()
+        : (!isGenericIndividual(profile?.fullName) ? profile!.fullName.trim() : 'Organization'))
+    : (!isGenericIndividual(profile?.fullName)
+        ? profile!.fullName.trim()
+        : (storedUserName || profile?.fullName || 'Individual Investor'));
+
+  const initials = isOrg
+    ? (fullName ? fullName.substring(0, 2).toUpperCase() : 'CO')
+    : (!isGenericIndividual(profile?.fullName) && profile?.avatarInitials && profile.avatarInitials.toUpperCase() !== 'IN'
+        ? profile.avatarInitials
+        : (fullName ? fullName.substring(0, 2).toUpperCase() : 'US'));
 
   const badge = profile?.memberBadge || (isOrg ? 'Organization' : 'Verified Member');
   const email = profile?.email || '-';

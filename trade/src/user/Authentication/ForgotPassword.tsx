@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { clearPendingRegistration } from './authUtils';
 import { motion } from 'framer-motion';
 import { 
   ArrowLeft, ArrowRight, ShieldCheck, Zap, Users, Mail, Phone, Info, Lock, Eye, EyeOff
@@ -352,7 +353,7 @@ export default function ForgotPassword() {
       <div className="forgot-right">
         <div className="forgot-right-header">
           <span className="already-acc">Don't have an account?</span>
-          <button onClick={() => navigate('/register')} className="btn-link">Sign Up</button>
+          <button onClick={() => { clearPendingRegistration(); navigate('/register'); }} className="btn-link">Sign Up</button>
         </div>
 
         <div className="forgot-card">

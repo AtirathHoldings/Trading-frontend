@@ -10,7 +10,8 @@ import {
   Download,
   Eye,
   Plus,
-  ChevronDown
+  ChevronDown,
+  X
 } from 'lucide-react';
 import Header from '../../components/Header';
 import { adminParentApi } from '../adminApi';
@@ -29,6 +30,20 @@ const SubsidiaryCompanies = () => {
   const [sectorCompanySearch, setSectorCompanySearch] = useState('');
   const [hoveredSector, setHoveredSector] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
   const sectorCompanyDropdownRef = useRef<HTMLDivElement>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [addForm, setAddForm] = useState({
+    companyName: '',
+    sector: '',
+    subIndustry: '',
+    incorporationDate: '',
+    cin: '',
+    headquarters: '',
+    status: 'Active',
+    totalMembers: '0',
+    totalTradeValue: '₹ 0 Cr'
+  });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -130,7 +145,7 @@ const SubsidiaryCompanies = () => {
               <h1>Subsidiary Companies</h1>
               <p>Manage and monitor all subsidiary companies under the group.</p>
             </div>
-            <button className="add-subsidiary-btn">
+            <button className="add-subsidiary-btn" onClick={() => { setFormError(''); setShowAddModal(true); }}>
               <Building2 size={16} /> Add Subsidiary
             </button>
           </div>
@@ -469,7 +484,7 @@ const SubsidiaryCompanies = () => {
                                     {slice.pct}%
                                   </text>
                                 )}
-                                
+
                               </g>
                             );
                           })}
@@ -578,6 +593,242 @@ const SubsidiaryCompanies = () => {
           </div>
         </div>
       </div>
+
+      {/* Add Subsidiary Modal */}
+      {showAddModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => !isSubmitting && setShowAddModal(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '14px',
+              width: '100%',
+              maxWidth: '540px',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '18px 22px',
+                borderBottom: '1px solid #e2e8f0'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: 34, height: 34, borderRadius: 8, background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Building2 size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Add New Subsidiary</h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Register a subsidiary company under the group</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isSubmitting && setShowAddModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: 4 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!addForm.companyName.trim() || !addForm.sector.trim() || !addForm.cin.trim() || !addForm.headquarters.trim()) {
+                  setFormError('Please fill in Company Name, Sector, CIN, and Headquarters.');
+                  return;
+                }
+                setFormError('');
+                setIsSubmitting(true);
+                try {
+                  const payload = {
+                    companyName: addForm.companyName.trim(),
+                    sector: addForm.sector.trim(),
+                    subIndustry: addForm.subIndustry.trim(),
+                    incorporationDate: addForm.incorporationDate.trim() || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                    cin: addForm.cin.trim(),
+                    headquarters: addForm.headquarters.trim(),
+                    status: addForm.status,
+                    totalMembers: Number(addForm.totalMembers) || 0,
+                    totalTradeValue: addForm.totalTradeValue.trim() || '₹ 0 Cr'
+                  };
+                  const res: any = await adminParentApi.createSubsidiary(payload);
+                  const created = res?.subsidiary || res;
+                  const companyName = created?.companyName || payload.companyName;
+                  const acronym = companyName.split(' ').filter(Boolean).slice(0, 2).map((w: string) => w[0]?.toUpperCase() || '').join('') || 'CO';
+                  const newItem = {
+                    id: created?.id || Date.now(),
+                    acronym,
+                    name: companyName,
+                    desc: created?.subIndustry || payload.subIndustry,
+                    sector: created?.sector || payload.sector,
+                    date: created?.incorporationDate || payload.incorporationDate,
+                    cin: created?.cin || payload.cin,
+                    hq: created?.headquarters || payload.headquarters,
+                    status: created?.status || payload.status,
+                    members: created?.totalMembers ?? payload.totalMembers,
+                    value: created?.totalTradeValue || payload.totalTradeValue,
+                    color: '#eff6ff',
+                    textColor: '#3b82f6'
+                  };
+                  setSubsidiariesList((prev) => [newItem, ...prev]);
+                  setAddForm({
+                    companyName: '',
+                    sector: '',
+                    subIndustry: '',
+                    incorporationDate: '',
+                    cin: '',
+                    headquarters: '',
+                    status: 'Active',
+                    totalMembers: '0',
+                    totalTradeValue: '₹ 0 Cr'
+                  });
+                  setShowAddModal(false);
+                } catch {
+                  setFormError('Failed to add subsidiary. Please try again.');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              {formError && (
+                <div style={{ padding: '10px 12px', borderRadius: 8, background: '#fef2f2', color: '#dc2626', fontSize: '13px', border: '1px solid #fecaca' }}>
+                  {formError}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Company Name *</label>
+                  <input
+                    type="text"
+                    value={addForm.companyName}
+                    onChange={(e) => setAddForm({ ...addForm, companyName: e.target.value })}
+                    placeholder="e.g. Tata Technologies"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Sector *</label>
+                  <input
+                    type="text"
+                    value={addForm.sector}
+                    onChange={(e) => setAddForm({ ...addForm, sector: e.target.value })}
+                    placeholder="e.g. Information Technology"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>CIN *</label>
+                  <input
+                    type="text"
+                    value={addForm.cin}
+                    onChange={(e) => setAddForm({ ...addForm, cin: e.target.value })}
+                    placeholder="e.g. CMP-011"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Headquarters *</label>
+                  <input
+                    type="text"
+                    value={addForm.headquarters}
+                    onChange={(e) => setAddForm({ ...addForm, headquarters: e.target.value })}
+                    placeholder="e.g. Mumbai, India"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Incorporation Date</label>
+                  <input
+                    type="text"
+                    value={addForm.incorporationDate}
+                    onChange={(e) => setAddForm({ ...addForm, incorporationDate: e.target.value })}
+                    placeholder="e.g. 18 Dec 2026"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Status</label>
+                  <select
+                    value={addForm.status}
+                    onChange={(e) => setAddForm({ ...addForm, status: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Under Setup">Under Setup</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Total Members</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={addForm.totalMembers}
+                    onChange={(e) => setAddForm({ ...addForm, totalMembers: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Total Trade Value</label>
+                  <input
+                    type="text"
+                    value={addForm.totalTradeValue}
+                    onChange={(e) => setAddForm({ ...addForm, totalTradeValue: e.target.value })}
+                    placeholder="e.g. ₹ 0.05 Cr"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setShowAddModal(false)}
+                  style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', opacity: isSubmitting ? 0.7 : 1 }}
+                >
+                  {isSubmitting ? 'Adding...' : 'Add Subsidiary'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

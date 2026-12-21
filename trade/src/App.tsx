@@ -43,6 +43,7 @@ import TradeTerminal from './user/Trade/TradeTerminal';
 import BuyShares from './user/Trade/BuyShares';
 import OrderReview from './user/Trade/OrderReview';
 import OrderConfirmation from './user/Trade/OrderConfirmation';
+import OrderMatching from './user/Trade/OrderMatching';
 import OrderDetails from './user/Orders/OrderDetails';
 import OrderStatus from './user/Orders/OrderStatus';
 import Positions from './user/portfolio/Positions';
@@ -189,6 +190,7 @@ function App() {
           <Route path="/trade/buy" element={<BuyShares />} />
           <Route path="/trade/review" element={<OrderReview />} />
           <Route path="/trade/confirmation" element={<OrderConfirmation />} />
+          <Route path="/trade/matching" element={<OrderMatching />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/orders/details" element={<OrderDetails />} />
           <Route path="/orders/status" element={<OrderStatus />} />

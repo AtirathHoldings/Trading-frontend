@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   RefreshCcw, IndianRupee, Users, Building2, Clock, Calendar, ChevronDown,
   Search, Download, Eye, Filter, AlertTriangle, ShieldCheck,
-  ArrowUpRight, BarChart3, FileCheck
+  ArrowUpRight, BarChart3, FileCheck, X
 } from 'lucide-react';
 import Header from '../../components/Header';
 import { adminParentApi } from '../adminApi';
@@ -16,6 +16,7 @@ const GroupTradeMonitoring = () => {
 
   const [tradesList, setTradesList] = useState<any[]>([]);
   const [unusualActivityList, setUnusualActivityList] = useState<any[]>([]);
+  const [selectedTrade, setSelectedTrade] = useState<any | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
@@ -546,23 +547,24 @@ const GroupTradeMonitoring = () => {
             </div>
           </div>
 
-          <div className="gtm-table-wrapper">
-            <table>
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'stretch' }}>
+            <div className="gtm-table-wrapper" style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr>
-                  <th>Trade ID</th>
-                  <th>Date & Time</th>
-                  <th>Buyer</th>
-                  <th>Seller</th>
-                  <th>Company</th>
-                  <th>Security</th>
-                  <th>Quantity</th>
-                  <th>Price (₹)</th>
-                  <th>Trade Value (₹)</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Settlement Date</th>
-                  <th>Actions</th>
+                <tr style={{ whiteSpace: 'nowrap' }}>
+                  <th style={{ whiteSpace: 'nowrap' }}>Trade ID</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Date & Time</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Buyer</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Seller</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Company</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Security</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Quantity</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Price (₹)</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Trade Value (₹)</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Type</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Status</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Settlement Date</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -573,32 +575,135 @@ const GroupTradeMonitoring = () => {
                     </td>
                   </tr>
                 ) : filteredTrades.slice((Math.min(currentPage, Math.max(1, Math.ceil(filteredTrades.length / pageSize))) - 1) * pageSize, Math.min(currentPage, Math.max(1, Math.ceil(filteredTrades.length / pageSize))) * pageSize).map((row, idx) => (
-                  <tr key={row.id}>
-                    <td>{row.tradeId}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{row.date}</td>
-                    <td>{row.buyer}</td>
-                    <td>{row.seller}</td>
-                    <td>{row.company}</td>
-                    <td>{row.security}</td>
-                    <td>{row.qty}</td>
-                    <td>{row.price}</td>
-                    <td>{row.tradeVal}</td>
-                    <td><span className={`gtm-type-badge ${row.typeClass}`}>{row.type}</span></td>
-                    <td>
+                  <tr
+                    key={row.id}
+                    onClick={() => setSelectedTrade(row)}
+                    style={{ cursor: 'pointer', backgroundColor: selectedTrade?.id === row.id ? '#eff6ff' : undefined }}
+                  >
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.tradeId}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.date}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.buyer}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.seller}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.company}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.security}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.qty}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.price}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.tradeVal}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}><span className={`gtm-type-badge ${row.typeClass}`}>{row.type}</span></td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
                       <span className={`gtm-status-badge ${row.statusClass}`}>
                         <span className="dot"></span> {row.status}
                       </span>
                     </td>
-                    <td>{row.settleDate}</td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{row.settleDate}</td>
+                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
                       <div className="gtm-actions">
-                        <button><Eye size={16} /></button>
+                        <button
+                          type="button"
+                          title="View Trade Details"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTrade(row);
+                          }}
+                        >
+                          <Eye size={16} />
+                        </button>
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
+
+            {selectedTrade && (
+              <div
+                style={{
+                  width: '330px',
+                  flexShrink: 0,
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 16px',
+                    background: '#ffffff',
+                    borderBottom: '1px solid #e2e8f0'
+                  }}
+                >
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                      Trade Details
+                    </h4>
+                    <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                      {selectedTrade.tradeId}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTrade(null)}
+                    style={{
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      width: '28px',
+                      height: '28px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+
+                <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', flex: 1 }}>
+                  {[
+                    { label: 'Trade ID', value: selectedTrade.tradeId },
+                    { label: 'Date & Time', value: selectedTrade.date },
+                    { label: 'Company', value: selectedTrade.company },
+                    { label: 'Security', value: selectedTrade.security },
+                    { label: 'Buyer', value: selectedTrade.buyer },
+                    { label: 'Seller', value: selectedTrade.seller },
+                    { label: 'Quantity', value: selectedTrade.qty },
+                    { label: 'Price (₹)', value: selectedTrade.price },
+                    { label: 'Trade Value (₹)', value: selectedTrade.tradeVal },
+                    { label: 'Type', value: selectedTrade.type },
+                    { label: 'Status', value: selectedTrade.status },
+                    { label: 'Settlement Date', value: selectedTrade.settleDate }
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        paddingBottom: '6px',
+                        borderBottom: '1px solid #e2e8f0',
+                        gap: '8px'
+                      }}
+                    >
+                      <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 500 }}>
+                        {item.label}
+                      </span>
+                      <span style={{ fontSize: '12px', color: '#0f172a', fontWeight: 600, textAlign: 'right' }}>
+                        {item.value || '—'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {(() => {

@@ -1,30 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { 
-  Building2, 
-  MapPin, 
-  Globe, 
-  Mail, 
-  Phone, 
-  ExternalLink, 
-  Edit3, 
-  ChevronDown, 
-  PieChart as PieChartIcon, 
-  BarChart2, 
-  Users, 
-  Activity, 
-  IndianRupee, 
-  Factory, 
-  Mountain, 
-  Building, 
-  CheckCircle2, 
-  FileText, 
+import {
+  Building2,
+  MapPin,
+  Globe,
+  Mail,
+  Phone,
+  ExternalLink,
+  Edit3,
+  ChevronDown,
+  PieChart as PieChartIcon,
+  BarChart2,
+  Users,
+  Activity,
+  IndianRupee,
+  Factory,
+  Mountain,
+  Building,
+  CheckCircle2,
+  FileText,
   MessageSquare,
   ArrowUp,
   Sparkles,
   Zap,
   Landmark,
-  Clock
+  Clock,
+  Eye,
+  ArrowLeft
 } from 'lucide-react';
 import Header from '../../components/Header';
 import { adminSubsidiaryApi, adminParentApi } from '../adminApi';
@@ -109,7 +111,7 @@ const CompanyProfile = () => {
       if (!isMounted || !data || !Array.isArray(data.subsidiaries)) return;
       setSubsidiariesList(data.subsidiaries);
       setEntityOptions(data.subsidiaries.map((s: any) => s.name).filter(Boolean));
-    }).catch(() => {});
+    }).catch(() => { });
     return () => { isMounted = false; };
   }, []);
   const [profileData, setProfileData] = useState<any>(null);
@@ -204,8 +206,8 @@ const CompanyProfile = () => {
   return (
     <div className="company-profile-container">
       {/* Header */}
-      <Header 
-        placeholder="Search companies, subsidiaries, trades, members, reports..." 
+      <Header
+        placeholder="Search companies, subsidiaries, trades, members, reports..."
         userSubtitle="Subsidiary Administration"
       />
 
@@ -218,6 +220,28 @@ const CompanyProfile = () => {
           </div>
 
           <div className="profile-actions-area">
+            {selectedSubsidiary !== 'All Subsidiaries' && (
+              <button
+                type="button"
+                onClick={() => setSelectedSubsidiary('All Subsidiaries')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                <ArrowLeft size={15} />
+                Back
+              </button>
+            )}
             <div className="profile-select-btn">
               <select
                 value={selectedSubsidiary}
@@ -313,92 +337,92 @@ const CompanyProfile = () => {
 
         {/* Company Summary Banner Card */}
         {selectedSubsidiary !== 'All Subsidiaries' && (
-        <div className="company-summary-card">
-          <img 
-            src={buildingImg} 
-            alt="Atirath Holdings Building" 
-            className="company-building-img"
-          />
-          <div className="company-summary-details">
-            <div className="company-title-line">
-              <h2>{profileData?.companyName || selectedSubsidiary}</h2>
-              <span className="badge-active-green">{profileData?.status || 'Active'}</span>
-            </div>
-            <div className="company-sub-line">
-              <span><strong>CIN:</strong> {profileData?.cin || '-'}</span>
-              <span className="sub-line-sep">|</span>
-              <span><strong>Incorporation Date:</strong> {profileData?.incorporationDate || '-'}</span>
-            </div>
-            <p className="company-desc-text">
-              {profileData?.description || '-'}
-            </p>
-            <div className="company-meta-strip">
-              <div className="meta-strip-item">
-                <div className="meta-strip-icon-box">
-                  <Landmark size={18} color="#2563eb" />
-                </div>
-                <div className="meta-strip-text-box">
-                  <span className="meta-strip-label">Company Type</span>
-                  <span className="meta-strip-value">{profileData?.companyType || '-'}</span>
-                </div>
+          <div className="company-summary-card">
+            <img
+              src={buildingImg}
+              alt="Atirath Holdings Building"
+              className="company-building-img"
+            />
+            <div className="company-summary-details">
+              <div className="company-title-line">
+                <h2>{profileData?.companyName || selectedSubsidiary}</h2>
+                <span className="badge-active-green">{profileData?.status || 'Active'}</span>
               </div>
-
-              <div className="meta-strip-divider" />
-
-              <div className="meta-strip-item">
-                <div className="meta-strip-icon-box">
-                  <Factory size={18} color="#2563eb" />
-                </div>
-                <div className="meta-strip-text-box">
-                  <span className="meta-strip-label">Industry</span>
-                  <span className="meta-strip-value">{profileData?.industry || '-'}</span>
-                </div>
+              <div className="company-sub-line">
+                <span><strong>CIN:</strong> {profileData?.cin || '-'}</span>
+                <span className="sub-line-sep">|</span>
+                <span><strong>Incorporation Date:</strong> {profileData?.incorporationDate || '-'}</span>
               </div>
-
-              <div className="meta-strip-divider" />
-
-              <div className="meta-strip-item">
-                <div className="meta-strip-icon-box">
-                  <MapPin size={18} color="#2563eb" />
+              <p className="company-desc-text">
+                {profileData?.description || '-'}
+              </p>
+              <div className="company-meta-strip">
+                <div className="meta-strip-item">
+                  <div className="meta-strip-icon-box">
+                    <Landmark size={18} color="#2563eb" />
+                  </div>
+                  <div className="meta-strip-text-box">
+                    <span className="meta-strip-label">Company Type</span>
+                    <span className="meta-strip-value">{profileData?.companyType || '-'}</span>
+                  </div>
                 </div>
-                <div className="meta-strip-text-box">
-                  <span className="meta-strip-label">Head Office</span>
-                  <span className="meta-strip-value">{profileData?.headOffice || '-'}</span>
-                </div>
-              </div>
 
-              <div className="meta-strip-divider" />
+                <div className="meta-strip-divider" />
 
-              <div className="meta-strip-item">
-                <div className="meta-strip-icon-box">
-                  <MapPin size={18} color="#2563eb" />
+                <div className="meta-strip-item">
+                  <div className="meta-strip-icon-box">
+                    <Factory size={18} color="#2563eb" />
+                  </div>
+                  <div className="meta-strip-text-box">
+                    <span className="meta-strip-label">Industry</span>
+                    <span className="meta-strip-value">{profileData?.industry || '-'}</span>
+                  </div>
                 </div>
-                <div className="meta-strip-text-box">
-                  <span className="meta-strip-label">Registered Office</span>
-                  <span className="meta-strip-value">{profileData?.registeredOffice || '-'}</span>
-                </div>
-              </div>
 
-              <div className="meta-strip-divider" />
+                <div className="meta-strip-divider" />
 
-              <div className="meta-strip-item">
-                <div className="meta-strip-icon-box">
-                  <Globe size={18} color="#2563eb" />
+                <div className="meta-strip-item">
+                  <div className="meta-strip-icon-box">
+                    <MapPin size={18} color="#2563eb" />
+                  </div>
+                  <div className="meta-strip-text-box">
+                    <span className="meta-strip-label">Head Office</span>
+                    <span className="meta-strip-value">{profileData?.headOffice || '-'}</span>
+                  </div>
                 </div>
-                <div className="meta-strip-text-box">
-                  <span className="meta-strip-label">Website</span>
-                  {profileData?.website ? (
-                    <a href={profileData.website.startsWith('http') ? profileData.website : `https://${profileData.website}`} target="_blank" rel="noreferrer" className="meta-strip-link">
-                      {profileData.website}
-                    </a>
-                  ) : (
-                    <span className="meta-strip-value">-</span>
-                  )}
+
+                <div className="meta-strip-divider" />
+
+                <div className="meta-strip-item">
+                  <div className="meta-strip-icon-box">
+                    <MapPin size={18} color="#2563eb" />
+                  </div>
+                  <div className="meta-strip-text-box">
+                    <span className="meta-strip-label">Registered Office</span>
+                    <span className="meta-strip-value">{profileData?.registeredOffice || '-'}</span>
+                  </div>
+                </div>
+
+                <div className="meta-strip-divider" />
+
+                <div className="meta-strip-item">
+                  <div className="meta-strip-icon-box">
+                    <Globe size={18} color="#2563eb" />
+                  </div>
+                  <div className="meta-strip-text-box">
+                    <span className="meta-strip-label">Website</span>
+                    {profileData?.website ? (
+                      <a href={profileData.website.startsWith('http') ? profileData.website : `https://${profileData.website}`} target="_blank" rel="noreferrer" className="meta-strip-link">
+                        {profileData.website}
+                      </a>
+                    ) : (
+                      <span className="meta-strip-value">-</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
         )}
 
         {/* Tabs Bar */}
@@ -422,6 +446,7 @@ const CompanyProfile = () => {
                     <th>Investment (₹ Cr)</th>
                     <th>Revenue (₹ Cr)</th>
                     <th>Status</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -445,6 +470,31 @@ const CompanyProfile = () => {
                         <td>
                           <span className="badge-active-green">{row.status || 'Active'}</span>
                         </td>
+                        <td>
+                          <button
+                            type="button"
+                            title={`View ${row.name || 'subsidiary'} profile`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedSubsidiary(row.name);
+                              setActiveTab('Overview');
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '30px',
+                              height: '30px',
+                              borderRadius: '8px',
+                              border: '1px solid #e2e8f0',
+                              background: '#ffffff',
+                              color: '#2563eb',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <Eye size={15} />
+                          </button>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -454,433 +504,433 @@ const CompanyProfile = () => {
           </div>
         ) : (
           <>
-        <div className="profile-tabs-bar">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              className={`profile-tab-btn ${activeTab === tab ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab)}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        {activeTab === 'Overview' && (
-          <>
-            {/* 5 KPI Stat Cards in 1 Row */}
-        <div className="profile-kpi-row">
-          {kpiStats.map((kpi, idx) => (
-            <div key={idx} className={`profile-kpi-card ${kpi.colorClass}`}>
-              <div className={`profile-kpi-icon ${kpi.colorClass}`}>
-                {kpi.icon}
-              </div>
-              <div className="profile-kpi-info">
-                <span className="profile-kpi-title">{kpi.title}</span>
-                <span className="profile-kpi-value">{kpi.value}</span>
-                <div className="profile-kpi-trend">
-                  <ArrowUp size={11} strokeWidth={3} />
-                  <span>{kpi.trend}</span>
-                  <span className="subtext">{kpi.subtext}</span>
-                </div>
-              </div>
+            <div className="profile-tabs-bar">
+              {tabs.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`profile-tab-btn ${activeTab === tab ? 'active' : ''}`}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* Main Dashboard Layout: 3 Equal-Height Columns */}
-        <div className="profile-dashboard-layout" style={{ alignItems: 'stretch' }}>
-          {/* Left Column: Company Information (Full Height Spanning Both Rows) */}
-          <div className="profile-info-column">
-            <div className="profile-card company-info-tall-card">
-              <div className="profile-card-header">
-                <div className="profile-card-title-wrap">
-                  <span style={{ color: '#2563eb' }}><Building2 size={16} /></span>
-                  <h3>Company Information</h3>
-                </div>
-                <button className="btn-card-action" type="button" onClick={() => setShowEditModal(true)}>Edit</button>
-              </div>
-
-              <div className="company-info-list">
-                <div className="info-row">
-                  <span className="info-label">Company Name</span>
-                  <span className="info-val">{profileData?.companyName || profileData?.name || selectedSubsidiary}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">CIN</span>
-                  <span className="info-val">{profileData?.cin || '-'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">PAN</span>
-                  <span className="info-val">{profileData?.pan || '-'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">GSTIN</span>
-                  <span className="info-val">{profileData?.gstin || '-'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Incorporation Date</span>
-                  <span className="info-val">{profileData?.incorporationDate || '-'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Company Type</span>
-                  <span className="info-val">{profileData?.companyType || '-'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Industry</span>
-                  <span className="info-val">{profileData?.industry || profileData?.sector || '-'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Authorised Capital</span>
-                  <span className="info-val">{profileData?.authorisedCapital || '₹ 0'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Paid-up Capital</span>
-                  <span className="info-val">{profileData?.paidUpCapital || '₹ 0'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Registered Office</span>
-                  <span className="info-val">
-                    {profileData?.registeredOffice || '-'}
-                  </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Head Office</span>
-                  <span className="info-val">
-                    {profileData?.headOffice || '-'}
-                  </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Website</span>
-                  <span className="info-val">
-                    {profileData?.website ? (
-                      <a href={profileData.website.startsWith('http') ? profileData.website : `https://${profileData.website}`} target="_blank" rel="noreferrer" className="info-link">
-                        <ExternalLink size={12} />
-                        <span>{profileData.website}</span>
-                      </a>
-                    ) : '-'}
-                  </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Email</span>
-                  <span className="info-val">
-                    {profileData?.email ? (
-                      <a href={`mailto:${profileData.email}`} className="info-link">
-                        <Mail size={12} />
-                        <span>{profileData.email}</span>
-                      </a>
-                    ) : '-'}
-                  </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Phone</span>
-                  <span className="info-val">
-                    {profileData?.phone ? (
-                      <a href={`tel:${profileData.phone}`} className="info-link">
-                        <Phone size={12} />
-                        <span>{profileData.phone}</span>
-                      </a>
-                    ) : '-'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Key Management & Recent Activities */}
-          <div className="profile-right-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr', alignItems: 'stretch', height: '100%' }}>
-            {/* Card 3: Key Management */}
-            <div className="profile-card" style={{ height: '100%', minHeight: '420px', boxSizing: 'border-box' }}>
-              <div className="profile-card-header">
-                <div className="profile-card-title-wrap">
-                  <span style={{ color: '#2563eb' }}><Users size={16} /></span>
-                  <h3>Key Management</h3>
-                </div>
-                <button className="btn-card-action" type="button">View All</button>
-              </div>
-
-              <div className="management-list">
-                {managementList.length === 0 ? (
-                  <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
-                    No key management records found
-                  </div>
-                ) : (
-                  managementList.map((m, idx) => (
-                    <div key={idx} className="management-item">
-                      <div className="management-left">
-                        <div className="management-avatar" style={{ backgroundColor: m.bgColor || '#3b82f6' }}>
-                          {m.initials || 'MG'}
-                        </div>
-                        <div className="management-name-block">
-                          <span className="management-name">{m.name}</span>
-                          <span className="management-role">{m.role}</span>
+            {activeTab === 'Overview' && (
+              <>
+                {/* 5 KPI Stat Cards in 1 Row */}
+                <div className="profile-kpi-row">
+                  {kpiStats.map((kpi, idx) => (
+                    <div key={idx} className={`profile-kpi-card ${kpi.colorClass}`}>
+                      <div className={`profile-kpi-icon ${kpi.colorClass}`}>
+                        {kpi.icon}
+                      </div>
+                      <div className="profile-kpi-info">
+                        <span className="profile-kpi-title">{kpi.title}</span>
+                        <span className="profile-kpi-value">{kpi.value}</span>
+                        <div className="profile-kpi-trend">
+                          <ArrowUp size={11} strokeWidth={3} />
+                          <span>{kpi.trend}</span>
+                          <span className="subtext">{kpi.subtext}</span>
                         </div>
                       </div>
-                      <button className="btn-message-mgmt" type="button" title={`Email ${m.name}`}>
-                        <Mail size={14} color="#2563eb" />
-                      </button>
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* Card 4: Recent Activities */}
-            <div className="profile-card recent-activities-card" style={{ height: '100%', minHeight: '420px', boxSizing: 'border-box' }}>
-              <div className="profile-card-header">
-                <div className="profile-card-title-wrap">
-                  <span style={{ color: '#2563eb' }}><Activity size={16} /></span>
-                  <h3>Recent Activities</h3>
+                  ))}
                 </div>
-                <button className="btn-card-action" type="button" onClick={() => setActiveTab('Activity Log')}>View All</button>
-              </div>
 
-              <div className="activities-table-wrapper">
-                <table className="profile-activities-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '38%' }}>Date & Time</th>
-                      <th style={{ width: '38%' }}>Activity</th>
-                      <th style={{ width: '24%', textAlign: 'right' }}>User</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentActivities.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
-                          No recent activities found
-                        </td>
-                      </tr>
-                    ) : (
-                      recentActivities.map((act, idx) => (
-                        <tr key={idx}>
-                          <td>
-                            <div className="profile-activity-time">
-                              <span 
-                                className="profile-activity-icon" 
-                                style={{ backgroundColor: act.iconBg || '#3b82f6' }}
-                              >
-                                {act.icon || <CheckCircle2 size={10} color="#ffffff" strokeWidth={3} />}
-                              </span>
-                              <span className="profile-activity-time-text" title={act.time}>
-                                {act.time}
-                              </span>
+                {/* Main Dashboard Layout: 3 Equal-Height Columns */}
+                <div className="profile-dashboard-layout" style={{ alignItems: 'stretch' }}>
+                  {/* Left Column: Company Information (Full Height Spanning Both Rows) */}
+                  <div className="profile-info-column">
+                    <div className="profile-card company-info-tall-card">
+                      <div className="profile-card-header">
+                        <div className="profile-card-title-wrap">
+                          <span style={{ color: '#2563eb' }}><Building2 size={16} /></span>
+                          <h3>Company Information</h3>
+                        </div>
+                        <button className="btn-card-action" type="button" onClick={() => setShowEditModal(true)}>Edit</button>
+                      </div>
+
+                      <div className="company-info-list">
+                        <div className="info-row">
+                          <span className="info-label">Company Name</span>
+                          <span className="info-val">{profileData?.companyName || profileData?.name || selectedSubsidiary}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">CIN</span>
+                          <span className="info-val">{profileData?.cin || '-'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">PAN</span>
+                          <span className="info-val">{profileData?.pan || '-'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">GSTIN</span>
+                          <span className="info-val">{profileData?.gstin || '-'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Incorporation Date</span>
+                          <span className="info-val">{profileData?.incorporationDate || '-'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Company Type</span>
+                          <span className="info-val">{profileData?.companyType || '-'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Industry</span>
+                          <span className="info-val">{profileData?.industry || profileData?.sector || '-'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Authorised Capital</span>
+                          <span className="info-val">{profileData?.authorisedCapital || '₹ 0'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Paid-up Capital</span>
+                          <span className="info-val">{profileData?.paidUpCapital || '₹ 0'}</span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Registered Office</span>
+                          <span className="info-val">
+                            {profileData?.registeredOffice || '-'}
+                          </span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Head Office</span>
+                          <span className="info-val">
+                            {profileData?.headOffice || '-'}
+                          </span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Website</span>
+                          <span className="info-val">
+                            {profileData?.website ? (
+                              <a href={profileData.website.startsWith('http') ? profileData.website : `https://${profileData.website}`} target="_blank" rel="noreferrer" className="info-link">
+                                <ExternalLink size={12} />
+                                <span>{profileData.website}</span>
+                              </a>
+                            ) : '-'}
+                          </span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Email</span>
+                          <span className="info-val">
+                            {profileData?.email ? (
+                              <a href={`mailto:${profileData.email}`} className="info-link">
+                                <Mail size={12} />
+                                <span>{profileData.email}</span>
+                              </a>
+                            ) : '-'}
+                          </span>
+                        </div>
+                        <div className="info-row">
+                          <span className="info-label">Phone</span>
+                          <span className="info-val">
+                            {profileData?.phone ? (
+                              <a href={`tel:${profileData.phone}`} className="info-link">
+                                <Phone size={12} />
+                                <span>{profileData.phone}</span>
+                              </a>
+                            ) : '-'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Key Management & Recent Activities */}
+                  <div className="profile-right-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr', alignItems: 'stretch', height: '100%' }}>
+                    {/* Card 3: Key Management */}
+                    <div className="profile-card" style={{ height: '100%', minHeight: '420px', boxSizing: 'border-box' }}>
+                      <div className="profile-card-header">
+                        <div className="profile-card-title-wrap">
+                          <span style={{ color: '#2563eb' }}><Users size={16} /></span>
+                          <h3>Key Management</h3>
+                        </div>
+                        <button className="btn-card-action" type="button">View All</button>
+                      </div>
+
+                      <div className="management-list">
+                        {managementList.length === 0 ? (
+                          <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                            No key management records found
+                          </div>
+                        ) : (
+                          managementList.map((m, idx) => (
+                            <div key={idx} className="management-item">
+                              <div className="management-left">
+                                <div className="management-avatar" style={{ backgroundColor: m.bgColor || '#3b82f6' }}>
+                                  {m.initials || 'MG'}
+                                </div>
+                                <div className="management-name-block">
+                                  <span className="management-name">{m.name}</span>
+                                  <span className="management-role">{m.role}</span>
+                                </div>
+                              </div>
+                              <button className="btn-message-mgmt" type="button" title={`Email ${m.name}`}>
+                                <Mail size={14} color="#2563eb" />
+                              </button>
                             </div>
-                          </td>
-                          <td>
-                            <span className="profile-activity-desc" title={act.activity}>
-                              {act.activity}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <span className="profile-activity-user" title={act.user}>
-                              {act.user}
-                            </span>
-                          </td>
-                        </tr>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Card 4: Recent Activities */}
+                    <div className="profile-card recent-activities-card" style={{ height: '100%', minHeight: '420px', boxSizing: 'border-box' }}>
+                      <div className="profile-card-header">
+                        <div className="profile-card-title-wrap">
+                          <span style={{ color: '#2563eb' }}><Activity size={16} /></span>
+                          <h3>Recent Activities</h3>
+                        </div>
+                        <button className="btn-card-action" type="button" onClick={() => setActiveTab('Activity Log')}>View All</button>
+                      </div>
+
+                      <div className="activities-table-wrapper">
+                        <table className="profile-activities-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: '38%' }}>Date & Time</th>
+                              <th style={{ width: '38%' }}>Activity</th>
+                              <th style={{ width: '24%', textAlign: 'right' }}>User</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {recentActivities.length === 0 ? (
+                              <tr>
+                                <td colSpan={3} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
+                                  No recent activities found
+                                </td>
+                              </tr>
+                            ) : (
+                              recentActivities.map((act, idx) => (
+                                <tr key={idx}>
+                                  <td>
+                                    <div className="profile-activity-time">
+                                      <span
+                                        className="profile-activity-icon"
+                                        style={{ backgroundColor: act.iconBg || '#3b82f6' }}
+                                      >
+                                        {act.icon || <CheckCircle2 size={10} color="#ffffff" strokeWidth={3} />}
+                                      </span>
+                                      <span className="profile-activity-time-text" title={act.time}>
+                                        {act.time}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td>
+                                    <span className="profile-activity-desc" title={act.activity}>
+                                      {act.activity}
+                                    </span>
+                                  </td>
+                                  <td style={{ textAlign: 'right' }}>
+                                    <span className="profile-activity-user" title={act.user}>
+                                      {act.user}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'Financials' && (
+              <div className="profile-card">
+                <div className="profile-card-header">
+                  <div className="profile-card-title-wrap">
+                    <span style={{ color: '#2563eb' }}><BarChart2 size={16} /></span>
+                    <h3>Financial Summary <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>(₹ Cr)</span></h3>
+                  </div>
+                </div>
+
+                <div className="financial-chart-content">
+                  {financialData.length === 0 ? (
+                    <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                      No financial data available
+                    </div>
+                  ) : (
+                    <>
+                      <div className="financial-legend">
+                        <div className="financial-legend-item">
+                          <span className="financial-legend-box" style={{ backgroundColor: '#3b82f6' }} />
+                          <span>Revenue</span>
+                        </div>
+                        <div className="financial-legend-item">
+                          <span className="financial-legend-box" style={{ backgroundColor: '#22c55e' }} />
+                          <span>EBITDA</span>
+                        </div>
+                        <div className="financial-legend-item">
+                          <span className="financial-legend-box" style={{ backgroundColor: '#eab308' }} />
+                          <span>Net Profit</span>
+                        </div>
+                      </div>
+
+                      <svg className="financial-svg-wrap" viewBox="0 0 320 160" preserveAspectRatio="none">
+                        {[0, 50, 100, 150].map((val, idx) => {
+                          const y = 135 - (val / 150) * 115;
+                          return (
+                            <g key={idx}>
+                              <text x="20" y={y + 3.5} fill="#94a3b8" fontSize="8.5" textAnchor="end">
+                                {val}
+                              </text>
+                              <line x1="26" y1={y} x2="315" y2={y} stroke="#f1f5f9" strokeDasharray="2 2" />
+                            </g>
+                          );
+                        })}
+
+                        {financialData.map((item, idx) => {
+                          const groupX = 42 + idx * 70;
+                          const revHeight = (item.revenue / 150) * 115;
+                          const ebitdaHeight = (item.ebitda / 150) * 115;
+                          const profitHeight = (item.profit / 150) * 115;
+
+                          return (
+                            <g key={idx}>
+                              <rect x={groupX} y={135 - revHeight} width="11" height={revHeight} fill="#3b82f6" rx="1.5" />
+                              <rect x={groupX + 13} y={135 - ebitdaHeight} width="11" height={ebitdaHeight} fill="#22c55e" rx="1.5" />
+                              <rect x={groupX + 26} y={135 - profitHeight} width="11" height={profitHeight} fill="#eab308" rx="1.5" />
+                              <text x={groupX + 5} y={135 - revHeight - 3} fill="#0f172a" fontSize="7.5" fontWeight="700" textAnchor="middle">
+                                {item.revenue}
+                              </text>
+                              <text x={groupX + 18} y="150" fill="#64748b" fontSize="9" textAnchor="middle">
+                                {item.year}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'Shareholding' && (
+              <div className="profile-card">
+                <div className="profile-card-header">
+                  <div className="profile-card-title-wrap">
+                    <span style={{ color: '#2563eb' }}><PieChartIcon size={16} /></span>
+                    <h3>Shareholding Pattern</h3>
+                  </div>
+                </div>
+
+                <div className="shareholding-content">
+                  <ShareholdingDonut data={shareholdingPattern} />
+
+                  <div className="shareholding-legend">
+                    {shareholdingPattern.length === 0 ? (
+                      <div style={{ padding: '16px', color: '#94a3b8', fontSize: '12px', textAlign: 'center' }}>
+                        No shareholding pattern data available
+                      </div>
+                    ) : (
+                      shareholdingPattern.map((item: any, idx: number) => (
+                        <div key={idx} className="shareholding-item">
+                          <div className="shareholding-item-left">
+                            <span className="shareholding-dot" style={{ backgroundColor: item.color || '#2563eb' }} />
+                            <span>{item.label}</span>
+                          </div>
+                          <span className="shareholding-percent">{item.percent}%</span>
+                        </div>
                       ))
                     )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-          </>
-        )}
-
-        {activeTab === 'Financials' && (
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <div className="profile-card-title-wrap">
-                <span style={{ color: '#2563eb' }}><BarChart2 size={16} /></span>
-                <h3>Financial Summary <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>(₹ Cr)</span></h3>
-              </div>
-            </div>
-
-            <div className="financial-chart-content">
-              {financialData.length === 0 ? (
-                <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
-                  No financial data available
+                  </div>
                 </div>
-              ) : (
-                <>
-                  <div className="financial-legend">
-                    <div className="financial-legend-item">
-                      <span className="financial-legend-box" style={{ backgroundColor: '#3b82f6' }} />
-                      <span>Revenue</span>
-                    </div>
-                    <div className="financial-legend-item">
-                      <span className="financial-legend-box" style={{ backgroundColor: '#22c55e' }} />
-                      <span>EBITDA</span>
-                    </div>
-                    <div className="financial-legend-item">
-                      <span className="financial-legend-box" style={{ backgroundColor: '#eab308' }} />
-                      <span>Net Profit</span>
-                    </div>
-                  </div>
-
-                  <svg className="financial-svg-wrap" viewBox="0 0 320 160" preserveAspectRatio="none">
-                    {[0, 50, 100, 150].map((val, idx) => {
-                      const y = 135 - (val / 150) * 115;
-                      return (
-                        <g key={idx}>
-                          <text x="20" y={y + 3.5} fill="#94a3b8" fontSize="8.5" textAnchor="end">
-                            {val}
-                          </text>
-                          <line x1="26" y1={y} x2="315" y2={y} stroke="#f1f5f9" strokeDasharray="2 2" />
-                        </g>
-                      );
-                    })}
-
-                    {financialData.map((item, idx) => {
-                      const groupX = 42 + idx * 70;
-                      const revHeight = (item.revenue / 150) * 115;
-                      const ebitdaHeight = (item.ebitda / 150) * 115;
-                      const profitHeight = (item.profit / 150) * 115;
-
-                      return (
-                        <g key={idx}>
-                          <rect x={groupX} y={135 - revHeight} width="11" height={revHeight} fill="#3b82f6" rx="1.5" />
-                          <rect x={groupX + 13} y={135 - ebitdaHeight} width="11" height={ebitdaHeight} fill="#22c55e" rx="1.5" />
-                          <rect x={groupX + 26} y={135 - profitHeight} width="11" height={profitHeight} fill="#eab308" rx="1.5" />
-                          <text x={groupX + 5} y={135 - revHeight - 3} fill="#0f172a" fontSize="7.5" fontWeight="700" textAnchor="middle">
-                            {item.revenue}
-                          </text>
-                          <text x={groupX + 18} y="150" fill="#64748b" fontSize="9" textAnchor="middle">
-                            {item.year}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </svg>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'Shareholding' && (
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <div className="profile-card-title-wrap">
-                <span style={{ color: '#2563eb' }}><PieChartIcon size={16} /></span>
-                <h3>Shareholding Pattern</h3>
               </div>
-            </div>
+            )}
 
-            <div className="shareholding-content">
-              <ShareholdingDonut data={shareholdingPattern} />
-
-              <div className="shareholding-legend">
-                {shareholdingPattern.length === 0 ? (
-                  <div style={{ padding: '16px', color: '#94a3b8', fontSize: '12px', textAlign: 'center' }}>
-                    No shareholding pattern data available
+            {activeTab === 'Compliance' && (
+              <div className="profile-card">
+                <div className="profile-card-header">
+                  <div className="profile-card-title-group">
+                    <span className="card-title-icon"><Building2 size={15} color="#2563eb" /></span>
+                    <h3>Compliance Overview</h3>
                   </div>
+                </div>
+                <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
+                  {profileData?.complianceStatus || 'No compliance records available'}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'Documents' && (
+              <div className="profile-card">
+                <div className="profile-card-header">
+                  <div className="profile-card-title-group">
+                    <span className="card-title-icon"><FileText size={15} color="#2563eb" /></span>
+                    <h3>Company Documents</h3>
+                  </div>
+                </div>
+                {(!profileData?.documents || profileData.documents.length === 0) ? (
+                  <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>No documents available</div>
                 ) : (
-                  shareholdingPattern.map((item: any, idx: number) => (
-                    <div key={idx} className="shareholding-item">
-                      <div className="shareholding-item-left">
-                        <span className="shareholding-dot" style={{ backgroundColor: item.color || '#2563eb' }} />
-                        <span>{item.label}</span>
-                      </div>
-                      <span className="shareholding-percent">{item.percent}%</span>
-                    </div>
-                  ))
+                  <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
+                    <table className="profile-table">
+                      <thead>
+                        <tr>
+                          <th>Document Name</th>
+                          <th>Category</th>
+                          <th>Format</th>
+                          <th>Uploaded On</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {profileData.documents.map((d: any, i: number) => (
+                          <tr key={i}>
+                            <td>{d.name || d.title || '-'}</td>
+                            <td>{d.category || '-'}</td>
+                            <td>{d.format || 'PDF'}</td>
+                            <td>{d.uploadedOn || d.date || '-'}</td>
+                            <td>{d.status || 'Verified'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {activeTab === 'Compliance' && (
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <div className="profile-card-title-group">
-                <span className="card-title-icon"><Building2 size={15} color="#2563eb" /></span>
-                <h3>Compliance Overview</h3>
-              </div>
-            </div>
-            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
-              {profileData?.complianceStatus || 'No compliance records available'}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'Documents' && (
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <div className="profile-card-title-group">
-                <span className="card-title-icon"><FileText size={15} color="#2563eb" /></span>
-                <h3>Company Documents</h3>
-              </div>
-            </div>
-            {(!profileData?.documents || profileData.documents.length === 0) ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>No documents available</div>
-            ) : (
-              <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
-                <table className="profile-table">
-                  <thead>
-                    <tr>
-                      <th>Document Name</th>
-                      <th>Category</th>
-                      <th>Format</th>
-                      <th>Uploaded On</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {profileData.documents.map((d: any, i: number) => (
-                      <tr key={i}>
-                        <td>{d.name || d.title || '-'}</td>
-                        <td>{d.category || '-'}</td>
-                        <td>{d.format || 'PDF'}</td>
-                        <td>{d.uploadedOn || d.date || '-'}</td>
-                        <td>{d.status || 'Verified'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {activeTab === 'Activity Log' && (
+              <div className="profile-card">
+                <div className="profile-card-header">
+                  <div className="profile-card-title-group">
+                    <span className="card-title-icon"><Activity size={15} color="#2563eb" /></span>
+                    <h3>Activity Log</h3>
+                  </div>
+                </div>
+                {(!profileData?.recentActivities || profileData.recentActivities.length === 0) ? (
+                  <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>No activity logs available</div>
+                ) : (
+                  <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
+                    <table className="profile-table">
+                      <thead>
+                        <tr>
+                          <th>Date & Time</th>
+                          <th>Activity</th>
+                          <th>User</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {profileData.recentActivities.map((a: any, i: number) => (
+                          <tr key={i}>
+                            <td>{a.date || a.dateTime || '-'}</td>
+                            <td>{a.activity || a.description || '-'}</td>
+                            <td>{a.user || 'System'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-
-        {activeTab === 'Activity Log' && (
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <div className="profile-card-title-group">
-                <span className="card-title-icon"><Activity size={15} color="#2563eb" /></span>
-                <h3>Activity Log</h3>
-              </div>
-            </div>
-            {(!profileData?.recentActivities || profileData.recentActivities.length === 0) ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>No activity logs available</div>
-            ) : (
-              <div className="profile-table-wrap" style={{ overflowX: 'auto' }}>
-                <table className="profile-table">
-                  <thead>
-                    <tr>
-                      <th>Date & Time</th>
-                      <th>Activity</th>
-                      <th>User</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {profileData.recentActivities.map((a: any, i: number) => (
-                      <tr key={i}>
-                        <td>{a.date || a.dateTime || '-'}</td>
-                        <td>{a.activity || a.description || '-'}</td>
-                        <td>{a.user || 'System'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
           </>
         )}
       </div>

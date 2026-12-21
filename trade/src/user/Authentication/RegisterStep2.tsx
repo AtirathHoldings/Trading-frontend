@@ -321,7 +321,7 @@ export default function RegisterStep2() {
                     Verify
                   </button>
                 )}
-                <button className="veri-edit" onClick={() => navigate('/register')}>Edit</button>
+                <button className="veri-edit" onClick={() => navigate('/register', { state: { preserveRegistration: true } })}>Edit</button>
               </div>
             </div>
 
@@ -383,7 +383,7 @@ export default function RegisterStep2() {
                     Verify
                   </button>
                 )}
-                <button className="veri-edit" onClick={() => navigate('/register')}>Edit</button>
+                <button className="veri-edit" onClick={() => navigate('/register', { state: { preserveRegistration: true } })}>Edit</button>
               </div>
             </div>
 
@@ -449,7 +449,7 @@ export default function RegisterStep2() {
           </div>
 
           <div className="reg2-actions">
-            <button type="button" className="btn-outline" onClick={() => navigate('/register')}>
+            <button type="button" className="btn-outline" onClick={() => navigate('/register', { state: { preserveRegistration: true } })}>
               <ArrowLeft size={18} /> Previous
             </button>
             <button type="button" className="btn-primary" onClick={handleContinue}>

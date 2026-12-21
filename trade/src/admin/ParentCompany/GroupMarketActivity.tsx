@@ -8,8 +8,9 @@ import { adminParentApi } from '../adminApi';
 import '../../adminstyle/parentcompanystyle/GroupMarketActivity.css';
 
 const GroupMarketActivity = () => {
-  const [searchTerm, setSearchTerm] = useState('');
+
   const [selectedRow, setSelectedRow] = useState<any | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
   const [sectorFilter, setSectorFilter] = useState('All Sectors');
   const [companyFilter, setCompanyFilter] = useState('All Companies');
 
@@ -818,7 +819,6 @@ const GroupMarketActivity = () => {
                 <BarChart3 size={18} className="icon-blue" />
                 Market Activity Highlights
               </div>
-              <a href="#" className="gma-view-all">View All</a>
             </div>
             <div className="gma-insights-list">
               {marketList.length === 0 ? (

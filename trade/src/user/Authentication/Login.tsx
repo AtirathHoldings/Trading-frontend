@@ -25,7 +25,7 @@ const MicrosoftIcon = () => (
 );
 
 import { API_BASE_URL } from '../../config/api';
-import { saveAuthSession, getOrCreateDeviceId, getDeviceName } from './authUtils';
+import { saveAuthSession, getOrCreateDeviceId, getDeviceName, clearPendingRegistration } from './authUtils';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -163,7 +163,20 @@ export default function Login() {
           setShowDeviceLimitModal(true);
           return;
         }
-        throw new Error(response.message || response.error || 'Login failed. Please check your credentials.');
+        const rawMsg = String(response.message || response.error || '');
+        const lowerMsg = rawMsg.toLowerCase();
+        if (
+          res.status === 401 ||
+          res.status === 404 ||
+          lowerMsg.includes('invalid credential') ||
+          lowerMsg.includes('invalid email') ||
+          lowerMsg.includes('invalid password') ||
+          lowerMsg.includes('bad credential') ||
+          lowerMsg.includes('user not found')
+        ) {
+          throw new Error('User not found');
+        }
+        throw new Error(rawMsg || 'User not found');
       }
       
       const token = response?.data?.accessToken || response?.accessToken || response?.token;
@@ -493,7 +506,7 @@ export default function Login() {
           )}
 
           <p className="create-account">
-            Don't have an account? <span onClick={() => navigate('/register')} style={{ color: 'var(--primary-blue)', cursor: 'pointer', fontWeight: 600 }}>Create an account</span>
+            Don't have an account? <span onClick={() => { clearPendingRegistration(); navigate('/register'); }} style={{ color: 'var(--primary-blue)', cursor: 'pointer', fontWeight: 600 }}>Create an account</span>
           </p>
         </div>
 

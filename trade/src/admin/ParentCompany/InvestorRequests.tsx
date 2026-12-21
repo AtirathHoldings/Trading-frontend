@@ -64,6 +64,19 @@ export default function InvestorRequests() {
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('All');
   const [activeDetailsTab, setActiveDetailsTab] = useState<string>('Details');
+  const [showNewModal, setShowNewModal] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [formError, setFormError] = useState<string>('');
+  const [newForm, setNewForm] = useState({
+    investorName: '',
+    investorType: 'Individual (HNI)',
+    email: '',
+    company: '',
+    sector: '',
+    investmentType: 'Equity',
+    investmentAmount: '',
+    status: 'Pending'
+  });
 
   // Filters
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -232,7 +245,7 @@ export default function InvestorRequests() {
             <button
               type="button"
               className="inv-primary-btn"
-              onClick={() => showToast('New Investor Request modal opened')}
+              onClick={() => { setFormError(''); setShowNewModal(true); }}
             >
               <FileText size={15} />
               <span>New Investor Request</span>
@@ -1087,6 +1100,243 @@ export default function InvestorRequests() {
           </div>
         </div>
       </div>
+
+      {/* New Investor Request Modal */}
+      {showNewModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => !isSubmitting && setShowNewModal(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '14px',
+              width: '100%',
+              maxWidth: '540px',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '18px 22px',
+                borderBottom: '1px solid #e2e8f0'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: 34, height: 34, borderRadius: 8, background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <FileText size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>New Investor Request</h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Submit a new external investment request</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isSubmitting && setShowNewModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: 4 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newForm.investorName.trim() || !newForm.company.trim() || !newForm.investmentAmount.trim()) {
+                  setFormError('Please fill in Investor Name, Company, and Investment Amount.');
+                  return;
+                }
+                setFormError('');
+                setIsSubmitting(true);
+                try {
+                  const payload = {
+                    investorName: newForm.investorName.trim(),
+                    investorType: newForm.investorType,
+                    email: newForm.email.trim(),
+                    company: newForm.company.trim(),
+                    sector: newForm.sector.trim() || 'General',
+                    investmentType: newForm.investmentType,
+                    investmentAmount: newForm.investmentAmount.trim(),
+                    status: newForm.status
+                  };
+                  const res: any = await adminParentApi.createInvestorRequest(payload);
+                  const created = res?.request || res;
+                  const newItem: any = {
+                    id: created?.id || Date.now(),
+                    requestId: created?.requestId || `REQ-${Date.now().toString().slice(-6)}`,
+                    dateTime: created?.dateTime || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                    investorName: created?.investorName || payload.investorName,
+                    investorType: created?.investorType || payload.investorType,
+                    email: created?.email || payload.email,
+                    company: created?.company || payload.company,
+                    sector: created?.sector || payload.sector,
+                    investmentType: created?.investmentType || payload.investmentType,
+                    investmentAmount: created?.investmentAmount || payload.investmentAmount,
+                    status: created?.status || payload.status
+                  };
+                  setRequests((prev) => [newItem, ...prev]);
+                  setNewForm({
+                    investorName: '',
+                    investorType: 'Individual (HNI)',
+                    email: '',
+                    company: '',
+                    sector: '',
+                    investmentType: 'Equity',
+                    investmentAmount: '',
+                    status: 'Pending'
+                  });
+                  setShowNewModal(false);
+                  showToast('New investor request added successfully');
+                } catch {
+                  setFormError('Failed to submit investor request. Please try again.');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              {formError && (
+                <div style={{ padding: '10px 12px', borderRadius: 8, background: '#fef2f2', color: '#dc2626', fontSize: '13px', border: '1px solid #fecaca' }}>
+                  {formError}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Investor Name *</label>
+                  <input
+                    type="text"
+                    value={newForm.investorName}
+                    onChange={(e) => setNewForm({ ...newForm, investorName: e.target.value })}
+                    placeholder="Enter investor name"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Investor Type</label>
+                  <select
+                    value={newForm.investorType}
+                    onChange={(e) => setNewForm({ ...newForm, investorType: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Individual (HNI)">Individual (HNI)</option>
+                    <option value="Institutional">Institutional</option>
+                    <option value="Venture Capital">Venture Capital</option>
+                    <option value="Private Equity">Private Equity</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Company *</label>
+                  <input
+                    type="text"
+                    value={newForm.company}
+                    onChange={(e) => setNewForm({ ...newForm, company: e.target.value })}
+                    placeholder="Enter company name"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Sector</label>
+                  <input
+                    type="text"
+                    value={newForm.sector}
+                    onChange={(e) => setNewForm({ ...newForm, sector: e.target.value })}
+                    placeholder="Enter sector"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Investment Amount (₹) *</label>
+                  <input
+                    type="text"
+                    value={newForm.investmentAmount}
+                    onChange={(e) => setNewForm({ ...newForm, investmentAmount: e.target.value })}
+                    placeholder="e.g. 1,00,000"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Investment Type</label>
+                  <select
+                    value={newForm.investmentType}
+                    onChange={(e) => setNewForm({ ...newForm, investmentType: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Equity">Equity</option>
+                    <option value="Preference Shares">Preference Shares</option>
+                    <option value="Convertible Note">Convertible Note</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Email</label>
+                  <input
+                    type="email"
+                    value={newForm.email}
+                    onChange={(e) => setNewForm({ ...newForm, email: e.target.value })}
+                    placeholder="investor@example.com"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Status</label>
+                  <select
+                    value={newForm.status}
+                    onChange={(e) => setNewForm({ ...newForm, status: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Under Evaluation">Under Evaluation</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setShowNewModal(false)}
+                  style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', opacity: isSubmitting ? 0.7 : 1 }}
+                >
+                  {isSubmitting ? 'Submitting...' : 'Submit Request'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,56 +1,90 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BarChart3, ShieldCheck, Users, Leaf, User, Mail,
   Phone, Lock, Tag, Building2, EyeOff, ChevronDown,
-  ArrowRight, CheckCircle2, Circle, Calendar, FileText, CreditCard, Globe
+  ArrowRight, CheckCircle2, Circle, Calendar, FileText, CreditCard, MapPin
 } from 'lucide-react';
 import '../../style/authenticationstyle/Register.css';
 import logoFull from '../../assets/images/logo-full.png';
 
 import { API_BASE_URL } from '../../config/api';
+import { clearPendingRegistration } from './authUtils';
 
 export default function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const shouldPreserve = Boolean((location.state as { preserveRegistration?: boolean } | null)?.preserveRegistration);
+
   const [accountType, setAccountType] = useState<'individual' | 'corporate'>(() => {
+    if (!shouldPreserve) return 'individual';
     return (localStorage.getItem('pendingAccountType') as 'individual' | 'corporate') || 'individual';
   });
 
-  const [fullName, setFullName] = useState(() => localStorage.getItem('pendingAuthName') || '');
+  const [fullName, setFullName] = useState(() => (shouldPreserve ? localStorage.getItem('pendingAuthName') || '' : ''));
   const [individualCompanyName, setIndividualCompanyName] = useState(() => {
+    if (!shouldPreserve) return '';
     const saved = localStorage.getItem('pendingIndividualCompany') || '';
     return saved.toLowerCase().includes('atirath') ? '' : saved;
   });
-  const [gender, setGender] = useState(() => localStorage.getItem('pendingGender') || 'Male');
-  const [nationality, setNationality] = useState(() => localStorage.getItem('pendingNationality') || 'Indian');
+  const [gender, setGender] = useState(() => (shouldPreserve ? localStorage.getItem('pendingGender') || '' : ''));
   const [companyName, setCompanyName] = useState(() => {
+    if (!shouldPreserve) return '';
     const saved = localStorage.getItem('pendingCompanyName') || '';
     return saved.toLowerCase().includes('atirath') ? '' : saved;
   });
-  const [industry, setIndustry] = useState(() => localStorage.getItem('pendingIndustry') || '');
-  const [cin, setCin] = useState(() => localStorage.getItem('pendingCin') || '');
-  const [incorporationDate, setIncorporationDate] = useState(() => localStorage.getItem('pendingIncorporationDate') || '');
-  const [companyPan, setCompanyPan] = useState(() => localStorage.getItem('pendingCompanyPan') || '');
-  const [gst, setGst] = useState(() => localStorage.getItem('pendingGst') || '');
-  const [tan, setTan] = useState(() => localStorage.getItem('pendingTan') || '');
-  const [contactPersonName, setContactPersonName] = useState(() => localStorage.getItem('pendingContactPersonName') || '');
-  const [email, setEmail] = useState(() => localStorage.getItem('pendingAuthEmail') || '');
-  const [mobile, setMobile] = useState(() => localStorage.getItem('pendingAuthMobile') || '');
-  const [password, setPassword] = useState(() => localStorage.getItem('pendingPassword') || '');
-  const [referralCode, setReferralCode] = useState(() => localStorage.getItem('pendingReferralCode') || '');
-  const [termsAccepted, setTermsAccepted] = useState(() => localStorage.getItem('pendingTermsAccepted') === 'true');
+  const [industry, setIndustry] = useState(() => (shouldPreserve ? localStorage.getItem('pendingIndustry') || '' : ''));
+  const [cin, setCin] = useState(() => (shouldPreserve ? localStorage.getItem('pendingCin') || '' : ''));
+  const [incorporationDate, setIncorporationDate] = useState(() => (shouldPreserve ? localStorage.getItem('pendingIncorporationDate') || '' : ''));
+  const [companyPan, setCompanyPan] = useState(() => (shouldPreserve ? localStorage.getItem('pendingCompanyPan') || '' : ''));
+  const [gst, setGst] = useState(() => (shouldPreserve ? localStorage.getItem('pendingGst') || '' : ''));
+  const [tan, setTan] = useState(() => (shouldPreserve ? localStorage.getItem('pendingTan') || '' : ''));
+  const [contactPersonName, setContactPersonName] = useState(() => (shouldPreserve ? localStorage.getItem('pendingContactPersonName') || '' : ''));
+  const [email, setEmail] = useState(() => (shouldPreserve ? localStorage.getItem('pendingAuthEmail') || '' : ''));
+  const [mobile, setMobile] = useState(() => (shouldPreserve ? localStorage.getItem('pendingAuthMobile') || '' : ''));
+  const [password, setPassword] = useState(() => (shouldPreserve ? localStorage.getItem('pendingPassword') || '' : ''));
+  const [confirmPassword, setConfirmPassword] = useState(() => (shouldPreserve ? localStorage.getItem('pendingPassword') || '' : ''));
+  const [address, setAddress] = useState(() => (shouldPreserve ? localStorage.getItem('pendingAddress') || '' : ''));
+  const [referralCode, setReferralCode] = useState(() => (shouldPreserve ? localStorage.getItem('pendingReferralCode') || '' : ''));
+  const [termsAccepted, setTermsAccepted] = useState(() => (shouldPreserve ? localStorage.getItem('pendingTermsAccepted') === 'true' : false));
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState('');
 
-  // Clear errors on mount without wiping user input, and clean up any stale default company names
+  // Clear errors and wipe stale registration/KYC data on fresh entry to Create Account
   useEffect(() => {
     setErrors({});
     setApiError('');
 
     // Ensure company name is never defaulted to Atirath / stale user company
     localStorage.removeItem('userCompanyName');
+
+    if (!shouldPreserve) {
+      clearPendingRegistration();
+      setAccountType('individual');
+      setFullName('');
+      setIndividualCompanyName('');
+      setGender('');
+      setCompanyName('');
+      setIndustry('');
+      setCin('');
+      setIncorporationDate('');
+      setCompanyPan('');
+      setGst('');
+      setTan('');
+      setContactPersonName('');
+      setEmail('');
+      setMobile('');
+      setPassword('');
+      setConfirmPassword('');
+      setAddress('');
+      setReferralCode('');
+      setTermsAccepted(false);
+      return;
+    }
+
     const curInd = localStorage.getItem('pendingIndividualCompany') || '';
     if (curInd.toLowerCase().includes('atirath')) {
       localStorage.removeItem('pendingIndividualCompany');
@@ -61,7 +95,7 @@ export default function Register() {
       localStorage.removeItem('pendingCompanyName');
       setCompanyName('');
     }
-  }, []);
+  }, [shouldPreserve]);
 
   const validateEmailFormat = (val: string) => {
     const trimmed = val.trim();
@@ -214,6 +248,21 @@ export default function Register() {
     }
   };
 
+  const handleConfirmPasswordChange = (val: string) => {
+    setConfirmPassword(val);
+    if (!val) {
+      setErrors(prev => ({ ...prev, confirmPassword: 'Please confirm your password' }));
+    } else if (val !== password) {
+      setErrors(prev => ({ ...prev, confirmPassword: 'Passwords do not match' }));
+    } else {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.confirmPassword;
+        return next;
+      });
+    }
+  };
+
   const handleTermsChange = (checked: boolean) => {
     setTermsAccepted(checked);
     setErrors(prev => {
@@ -222,6 +271,23 @@ export default function Register() {
       else next.terms = 'Please accept Terms & Conditions';
       return next;
     });
+  };
+
+  const handleAddressChange = (val: string) => {
+    setAddress(val);
+    if (!val.trim()) {
+      setErrors(prev => ({ ...prev, address: 'Address is required' }));
+    } else if (val.trim().length < 5) {
+      setErrors(prev => ({ ...prev, address: 'Address must be at least 5 characters' }));
+    } else if (val.trim().length > 250) {
+      setErrors(prev => ({ ...prev, address: 'Address cannot exceed 250 characters' }));
+    } else {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.address;
+        return next;
+      });
+    }
   };
 
   const validate = () => {
@@ -272,6 +338,20 @@ export default function Register() {
       err.password = 'Password cannot exceed 50 characters';
     }
 
+    if (!confirmPassword) {
+      err.confirmPassword = 'Please confirm your password';
+    } else if (confirmPassword !== password) {
+      err.confirmPassword = 'Passwords do not match';
+    }
+
+    if (!address.trim()) {
+      err.address = 'Address is required';
+    } else if (address.trim().length < 5) {
+      err.address = 'Address must be at least 5 characters';
+    } else if (address.trim().length > 250) {
+      err.address = 'Address cannot exceed 250 characters';
+    }
+
     if (!termsAccepted) {
       err.terms = 'Please accept Terms & Conditions';
     }
@@ -285,11 +365,18 @@ export default function Register() {
     if (!validate()) return;
 
     try {
-      // Clear any stale session tokens so new registration creates fresh account on final submit
+      // Clear any stale session tokens and previous step 2/3 state when starting a new registration flow
       localStorage.removeItem('accessToken');
       localStorage.removeItem('token');
       localStorage.removeItem('refreshToken');
       localStorage.removeItem('user');
+      localStorage.removeItem('pendingMobileVerified');
+      localStorage.removeItem('pendingEmailVerified');
+      localStorage.removeItem('pendingRegMobileOtpExpiresIn');
+      localStorage.removeItem('pendingRegEmailOtpExpiresIn');
+      if (!shouldPreserve) {
+        clearPendingRegistration();
+      }
 
       // Store in localStorage for steps 2, 3, 4 (Account is NOT created yet until final submit)
       localStorage.setItem('pendingAuthEmail', email.trim());
@@ -297,6 +384,7 @@ export default function Register() {
       localStorage.setItem('pendingAuthName', accountType === 'individual' ? fullName.trim() : companyName.trim());
       localStorage.setItem('pendingAccountType', accountType);
       localStorage.setItem('pendingPassword', password);
+      localStorage.setItem('pendingAddress', address.trim());
       if (referralCode.trim()) localStorage.setItem('pendingReferralCode', referralCode.trim());
       localStorage.setItem('pendingTermsAccepted', 'true');
 
@@ -306,7 +394,6 @@ export default function Register() {
           localStorage.setItem('pendingCompanyName', individualCompanyName.trim());
         }
         if (gender.trim()) localStorage.setItem('pendingGender', gender.trim());
-        if (nationality.trim()) localStorage.setItem('pendingNationality', nationality.trim());
       } else {
         localStorage.setItem('pendingCompanyName', companyName.trim());
         if (industry.trim()) localStorage.setItem('pendingIndustry', industry.trim());
@@ -587,29 +674,13 @@ export default function Register() {
                         value={gender}
                         onChange={(e) => handleGenderChange(e.target.value)}
                       >
+                        <option value="">Select Gender</option>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
                         <option value="Other">Other</option>
                       </select>
                     </div>
                     {errors.gender && <span className="reg-error-text">{errors.gender}</span>}
-                  </div>
-
-                  {/* Nationality */}
-                  <div className="reg-input-group">
-                    <label className="reg-input-label">Nationality</label>
-                    <div className="input-wrapper">
-                      <Globe className="input-icon" size={18} />
-                      <input
-                        type="text"
-                        name="reg_user_nationality"
-                        autoComplete="off"
-                        className="reg-input-field"
-                        placeholder="e.g. Indian"
-                        value={nationality}
-                        onChange={(e) => setNationality(e.target.value)}
-                      />
-                    </div>
                   </div>
                 </>
               ) : (
@@ -738,6 +809,25 @@ export default function Register() {
                 {errors.mobile && <span className="reg-error-text">{errors.mobile}</span>}
               </div>
 
+              {/* Address */}
+              <div className="reg-input-group full-width">
+                <label className="reg-input-label">Address <span className="text-red">*</span></label>
+                <div className={`input-wrapper ${errors.address ? 'has-error' : ''}`}>
+                  <MapPin className="input-icon" size={18} />
+                  <input
+                    type="text"
+                    name="reg_user_address"
+                    autoComplete="off"
+                    className="reg-input-field"
+                    placeholder="Enter your full address"
+                    value={address}
+                    maxLength={250}
+                    onChange={(e) => handleAddressChange(e.target.value)}
+                  />
+                </div>
+                {errors.address && <span className="reg-error-text">{errors.address}</span>}
+              </div>
+
               {/* Password */}
               <div className="reg-input-group">
                 <label className="reg-input-label">Create Password <span className="text-red">*</span></label>
@@ -757,6 +847,27 @@ export default function Register() {
                   </button>
                 </div>
                 {errors.password && <span className="reg-error-text">{errors.password}</span>}
+              </div>
+
+              {/* Confirm Password */}
+              <div className="reg-input-group">
+                <label className="reg-input-label">Confirm Password <span className="text-red">*</span></label>
+                <div className={`input-wrapper ${errors.confirmPassword ? 'has-error' : ''}`}>
+                  <Lock className="input-icon" size={18} />
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    name="reg_user_confirm_password"
+                    autoComplete="new-password"
+                    className="reg-input-field"
+                    placeholder="Retype your password"
+                    value={confirmPassword}
+                    onChange={(e) => handleConfirmPasswordChange(e.target.value)}
+                  />
+                  <button type="button" className="input-action" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                    <EyeOff size={18} />
+                  </button>
+                </div>
+                {errors.confirmPassword && <span className="reg-error-text">{errors.confirmPassword}</span>}
               </div>
 
               {/* Referral Code */}

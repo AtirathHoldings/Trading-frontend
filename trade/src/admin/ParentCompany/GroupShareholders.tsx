@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Users, User, Building2, Globe, Search, Download,
   Eye, MoreVertical, Calendar, BarChart3, Briefcase, Plus,
-  CheckCircle, BriefcaseBusiness
+  CheckCircle, BriefcaseBusiness, X
 } from 'lucide-react';
 import Header from '../../components/Header';
 import { adminParentApi } from '../adminApi';
@@ -16,6 +16,20 @@ const GroupShareholders = () => {
   const [hoveredCategory, setHoveredCategory] = useState<{ name: string; count: number; pct: string; color: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [addForm, setAddForm] = useState({
+    name: '',
+    type: 'Individual',
+    category: 'Individual',
+    country: '',
+    shares: '',
+    shareholdingPct: '',
+    totalValue: '',
+    kycStatus: 'Verified',
+    status: 'Active'
+  });
 
   useEffect(() => {
     setCurrentPage(1);
@@ -120,7 +134,7 @@ const GroupShareholders = () => {
             <p>View and manage all shareholders across the group companies.</p>
           </div>
           <div className="sh-header-right">
-            <button className="sh-add-btn">
+            <button className="sh-add-btn" onClick={() => { setFormError(''); setShowAddModal(true); }}>
               <User size={16} /> Add Shareholder
             </button>
           </div>
@@ -529,6 +543,254 @@ const GroupShareholders = () => {
         </div>
 
       </div>
+
+      {/* Add Shareholder Modal */}
+      {showAddModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+          onClick={() => !isSubmitting && setShowAddModal(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '14px',
+              width: '100%',
+              maxWidth: '540px',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '18px 22px',
+                borderBottom: '1px solid #e2e8f0'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: 34, height: 34, borderRadius: 8, background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <User size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Add New Shareholder</h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Register a shareholder across group companies</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isSubmitting && setShowAddModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: 4 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!addForm.name.trim() || !addForm.country.trim()) {
+                  setFormError('Please fill in Shareholder Name and Country.');
+                  return;
+                }
+                setFormError('');
+                setIsSubmitting(true);
+                try {
+                  const payload = {
+                    name: addForm.name.trim(),
+                    type: addForm.type,
+                    category: addForm.category,
+                    country: addForm.country.trim(),
+                    shares: Number(addForm.shares) || 0,
+                    shareholdingPct: addForm.shareholdingPct.trim() || '0%',
+                    totalValue: addForm.totalValue.trim() || '₹ 0',
+                    kycStatus: addForm.kycStatus,
+                    status: addForm.status
+                  };
+                  const res: any = await adminParentApi.createShareholder(payload);
+                  const created = res?.shareholder || res;
+                  const newItem = {
+                    id: created?.id || Date.now(),
+                    name: created?.name || payload.name,
+                    type: created?.type || payload.type,
+                    category: created?.category || payload.category,
+                    country: created?.country || payload.country,
+                    shares: created?.shares ?? payload.shares,
+                    shareholdingPct: created?.shareholdingPct || payload.shareholdingPct,
+                    totalValue: created?.totalValue || payload.totalValue,
+                    kycStatus: created?.kycStatus || payload.kycStatus,
+                    status: created?.status || payload.status
+                  };
+                  setShareholdersList((prev) => [newItem, ...prev]);
+                  setAddForm({
+                    name: '',
+                    type: 'Individual',
+                    category: 'Individual',
+                    country: 'India',
+                    shares: '',
+                    shareholdingPct: '',
+                    totalValue: '',
+                    kycStatus: 'Verified',
+                    status: 'Active'
+                  });
+                  setShowAddModal(false);
+                } catch {
+                  setFormError('Failed to add shareholder. Please try again.');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              {formError && (
+                <div style={{ padding: '10px 12px', borderRadius: 8, background: '#fef2f2', color: '#dc2626', fontSize: '13px', border: '1px solid #fecaca' }}>
+                  {formError}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Shareholder Name *</label>
+                  <input
+                    type="text"
+                    value={addForm.name}
+                    onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
+                    placeholder="e.g. Ratan Tata"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Country *</label>
+                  <input
+                    type="text"
+                    value={addForm.country}
+                    onChange={(e) => setAddForm({ ...addForm, country: e.target.value })}
+                    placeholder="e.g. India"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Type</label>
+                  <select
+                    value={addForm.type}
+                    onChange={(e) => setAddForm({ ...addForm, type: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Individual">Individual</option>
+                    <option value="Corporate">Corporate</option>
+                    <option value="Institutional">Institutional</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Category</label>
+                  <select
+                    value={addForm.category}
+                    onChange={(e) => setAddForm({ ...addForm, category: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Individual">Individual</option>
+                    <option value="Institutional">Institutional</option>
+                    <option value="Promoter">Promoter</option>
+                    <option value="Foreign">Foreign</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>No. of Shares</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={addForm.shares}
+                    onChange={(e) => setAddForm({ ...addForm, shares: e.target.value })}
+                    placeholder="e.g. 10000"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Shareholding %</label>
+                  <input
+                    type="text"
+                    value={addForm.shareholdingPct}
+                    onChange={(e) => setAddForm({ ...addForm, shareholdingPct: e.target.value })}
+                    placeholder="e.g. 5.2%"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Total Value (₹)</label>
+                  <input
+                    type="text"
+                    value={addForm.totalValue}
+                    onChange={(e) => setAddForm({ ...addForm, totalValue: e.target.value })}
+                    placeholder="e.g. ₹ 50,00,000"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>KYC Status</label>
+                  <select
+                    value={addForm.kycStatus}
+                    onChange={(e) => setAddForm({ ...addForm, kycStatus: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Verified">Verified</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>Status</label>
+                  <select
+                    value={addForm.status}
+                    onChange={(e) => setAddForm({ ...addForm, status: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box', background: '#fff' }}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setShowAddModal(false)}
+                  style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', opacity: isSubmitting ? 0.7 : 1 }}
+                >
+                  {isSubmitting ? 'Adding...' : 'Add Shareholder'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -12,11 +12,58 @@ const PENDING_KEYS = [
   'pendingChannel',
 ];
 
+const REGISTRATION_KEYS = [
+  'pendingAccountType',
+  'pendingAuthEmail',
+  'pendingAuthMobile',
+  'pendingAuthName',
+  'pendingIndividualCompany',
+  'pendingGender',
+  'pendingNationality',
+  'pendingAddress',
+  'pendingCompanyName',
+  'pendingIndustry',
+  'pendingCin',
+  'pendingIncorporationDate',
+  'pendingCompanyPan',
+  'pendingGst',
+  'pendingTan',
+  'pendingContactPersonName',
+  'pendingPassword',
+  'pendingReferralCode',
+  'pendingTermsAccepted',
+  'pendingMobileVerified',
+  'pendingEmailVerified',
+  'pendingRegMobileOtpExpiresIn',
+  'pendingRegEmailOtpExpiresIn',
+  'pendingKycFormData',
+  'pendingKycPhoto',
+];
+
 const RESET_KEYS = [
   'pendingResetIdentifier',
   'pendingResetMethod',
   'pendingResetToken',
 ];
+
+export function clearPendingRegistration() {
+  REGISTRATION_KEYS.forEach((k) => localStorage.removeItem(k));
+  if (typeof indexedDB !== 'undefined') {
+    try {
+      const request = indexedDB.open('TradeKycStorage', 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (db.objectStoreNames.contains('kyc_documents')) {
+          const tx = db.transaction('kyc_documents', 'readwrite');
+          tx.objectStore('kyc_documents').clear();
+        }
+        db.close();
+      };
+    } catch {
+      // Ignore IndexedDB cleanup errors
+    }
+  }
+}
 
 export function getOrCreateDeviceId(): string {
   let id = localStorage.getItem('app_device_id');
@@ -181,8 +228,10 @@ export function clearAuthSession() {
     'tradingEligible',
     'isAdmin',
     ...PENDING_KEYS,
+    ...REGISTRATION_KEYS,
     ...RESET_KEYS,
   ].forEach((k) => localStorage.removeItem(k));
+  clearPendingRegistration();
 }
 
 export async function refreshAccessToken(): Promise<string | null> {

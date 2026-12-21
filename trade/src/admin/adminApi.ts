@@ -64,6 +64,9 @@ export const adminParentApi = {
   getSubsidiaries: (query?: string, sector?: string) =>
     fetchAdminData(`/admin/parent/subsidiaries?query=${encodeURIComponent(query || '')}&sector=${encodeURIComponent(sector || '')}`, null),
 
+  createSubsidiary: (payload: any) =>
+    postAdminData('/admin/parent/subsidiaries', payload, null),
+
   getSubsidiaryDetail: (id: string | number) =>
     fetchAdminData(`/admin/parent/subsidiaries/${id}`, null),
 
@@ -72,6 +75,9 @@ export const adminParentApi = {
 
   getShareholders: (subsidiary?: string, category?: string, query?: string) =>
     fetchAdminData(`/admin/parent/shareholders?subsidiary=${encodeURIComponent(subsidiary || '')}&category=${encodeURIComponent(category || '')}&query=${encodeURIComponent(query || '')}`, null),
+
+  createShareholder: (payload: any) =>
+    postAdminData('/admin/parent/shareholders', payload, null),
 
   getHoldings: (subsidiary?: string, holdingType?: string) =>
     fetchAdminData(`/admin/parent/holdings?subsidiary=${encodeURIComponent(subsidiary || '')}&holdingType=${encodeURIComponent(holdingType || '')}`, null),
@@ -90,6 +96,9 @@ export const adminParentApi = {
 
   getInvestorRequests: (type?: string, status?: string) =>
     fetchAdminData(`/admin/parent/investor-requests?type=${encodeURIComponent(type || '')}&status=${encodeURIComponent(status || '')}`, null),
+
+  createInvestorRequest: (payload: any) =>
+    postAdminData('/admin/parent/investor-requests', payload, null),
 
   getReports: (reportType?: string, subsidiary?: string) =>
     fetchAdminData(`/admin/parent/reports?reportType=${encodeURIComponent(reportType || '')}&subsidiary=${encodeURIComponent(subsidiary || '')}`, null),

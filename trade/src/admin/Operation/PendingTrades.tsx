@@ -482,109 +482,215 @@ const PendingTrades: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-trend-chart-container">
-              <svg viewBox="0 0 360 115" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="trackGradTrades" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="#f1f5f9" stopOpacity="0.4" />
-                  </linearGradient>
-                </defs>
+            {(() => {
+              const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+              const monthMap = new Map<string, {
+                label: string;
+                shortLabel: string;
+                sortKey: number;
+                approval: number;
+                verification: number;
+                settlement: number;
+                overdue: number;
+                total: number;
+              }>();
 
-                {/* Y-axis guidelines */}
-                <line x1="32" y1="16" x2="350" y2="16" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="26" y="19" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">80</text>
+              tradeListState.forEach((t) => {
+                const rawDate = t.tradeDate || '';
+                let year = new Date().getFullYear();
+                let monthIdx = new Date().getMonth();
 
-                <line x1="32" y1="35" x2="350" y2="35" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="26" y="38" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">60</text>
+                const parsed = new Date(rawDate);
+                if (!isNaN(parsed.getTime())) {
+                  year = parsed.getFullYear();
+                  monthIdx = parsed.getMonth();
+                } else {
+                  const foundIdx = monthNames.findIndex((m) => rawDate.toLowerCase().includes(m.toLowerCase()));
+                  if (foundIdx !== -1) monthIdx = foundIdx;
+                  const yearMatch = rawDate.match(/\b(20\d{2})\b/);
+                  if (yearMatch) year = parseInt(yearMatch[1], 10);
+                }
 
-                <line x1="32" y1="54" x2="350" y2="54" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="26" y="57" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">40</text>
+                const shortLabel = monthNames[monthIdx];
+                const label = `${shortLabel} ${year}`;
+                const sortKey = year * 100 + monthIdx;
 
-                <line x1="32" y1="73" x2="350" y2="73" stroke="#f1f5f9" strokeDasharray="3 3" />
-                <text x="26" y="76" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">20</text>
+                if (!monthMap.has(label)) {
+                  monthMap.set(label, {
+                    label,
+                    shortLabel,
+                    sortKey,
+                    approval: 0,
+                    verification: 0,
+                    settlement: 0,
+                    overdue: 0,
+                    total: 0,
+                  });
+                }
 
-                <line x1="32" y1="92" x2="350" y2="92" stroke="#e2e8f0" strokeWidth="1" />
-                <text x="26" y="94.5" fontSize="7.5" fill="#94a3b8" textAnchor="end" fontWeight="500">0</text>
+                const entry = monthMap.get(label)!;
+                const st = (t.status || '').toLowerCase();
+                if (st.includes('approval')) entry.approval += 1;
+                else if (st.includes('verification')) entry.verification += 1;
+                else if (st.includes('settlement')) entry.settlement += 1;
+                else if (st.includes('overdue')) entry.overdue += 1;
+                entry.total = entry.approval + entry.verification + entry.settlement + entry.overdue;
+              });
 
-                {/* Stacked Bars with rounded top, background track & monthly totals */}
-                {/* 1. Apr 2026 (Total: 30) */}
-                <rect x="49" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                <text x="62" y="58" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">30</text>
-                <rect x="51" y="80.5" width="22" height="11.5" fill="#f59e0b" />
-                <rect x="51" y="74.8" width="22" height="5.7" fill="#3b82f6" />
-                <rect x="51" y="67.2" width="22" height="7.6" fill="#10b981" />
-                <rect x="51" y="63.2" width="22" height="4" rx="3" fill="#ef4444" />
-                <text x="62" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Apr 2026</text>
+              const months = Array.from(monthMap.values())
+                .sort((a, b) => a.sortKey - b.sortKey)
+                .slice(-6);
 
-                {/* 2. May 2026 (Total: 38) */}
-                <rect x="103" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                <text x="116" y="50.8" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">38</text>
-                <rect x="105" y="76.8" width="22" height="15.2" fill="#f59e0b" />
-                <rect x="105" y="70.15" width="22" height="6.65" fill="#3b82f6" />
-                <rect x="105" y="60.65" width="22" height="9.5" fill="#10b981" />
-                <rect x="105" y="55.85" width="22" height="4.8" rx="3" fill="#ef4444" />
-                <text x="116" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">May 2026</text>
+              const rawMax = months.reduce((max, m) => Math.max(max, m.total), 0);
+              const yMax = Math.max(4, Math.ceil(rawMax / 4) * 4);
+              const yTicks = [yMax, (yMax * 3) / 4, yMax / 2, yMax / 4, 0];
+              const chartBottom = 92;
+              const chartTop = 16;
+              const chartHeight = chartBottom - chartTop; // 76
 
-                {/* 3. Jun 2026 (Total: 40) */}
-                <rect x="157" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                <text x="170" y="49" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">40</text>
-                <rect x="159" y="77.75" width="22" height="14.25" fill="#f59e0b" />
-                <rect x="159" y="69.2" width="22" height="8.55" fill="#3b82f6" />
-                <rect x="159" y="59.7" width="22" height="9.5" fill="#10b981" />
-                <rect x="159" y="54" width="22" height="5.7" rx="3" fill="#ef4444" />
-                <text x="170" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jun 2026</text>
+              const slotStart = 49;
+              const slotStep = months.length > 1 ? Math.min(54, 270 / (months.length - 1)) : 0;
 
-                {/* 4. Jul 2026 (Total: 46) */}
-                <rect x="211" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                <text x="224" y="43.3" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">46</text>
-                <rect x="213" y="74.9" width="22" height="17.1" fill="#f59e0b" />
-                <rect x="213" y="65.4" width="22" height="9.5" fill="#3b82f6" />
-                <rect x="213" y="54" width="22" height="11.4" fill="#10b981" />
-                <rect x="213" y="48.3" width="22" height="5.7" rx="3" fill="#ef4444" />
-                <text x="224" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Jul 2026</text>
+              const totalPipeline = months.reduce((sum, m) => sum + m.total, 0);
+              const firstMonth = months[0];
+              const lastMonth = months[months.length - 1];
+              const hasGrowth = months.length >= 2 && firstMonth.total > 0;
+              const growthPct = hasGrowth ? ((lastMonth.total - firstMonth.total) / firstMonth.total) * 100 : 0;
+              const growthStr = hasGrowth ? `${growthPct >= 0 ? '+' : ''}${growthPct.toFixed(1)}%` : 'N/A';
 
-                {/* 5. Aug 2026 (Total: 52) */}
-                <rect x="265" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                <text x="278" y="37.6" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">52</text>
-                <rect x="267" y="71.1" width="22" height="20.9" fill="#f59e0b" />
-                <rect x="267" y="60.65" width="22" height="10.45" fill="#3b82f6" />
-                <rect x="267" y="48.3" width="22" height="12.35" fill="#10b981" />
-                <rect x="267" y="42.6" width="22" height="5.7" rx="3" fill="#ef4444" />
-                <text x="278" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Aug 2026</text>
+              const peakMonth = months.reduce(
+                (best, m) => (m.total > best.total ? m : best),
+                months[0] || { shortLabel: '—', total: 0 }
+              );
 
-                {/* 6. Sep 2026 (Total: 61) */}
-                <rect x="319" y="16" width="26" height="76" rx="4" fill="url(#trackGradTrades)" />
-                <text x="332" y="29" fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">61</text>
-                <rect x="321" y="65.4" width="22" height="26.6" fill="#f59e0b" />
-                <rect x="321" y="54" width="22" height="11.4" fill="#3b82f6" />
-                <rect x="321" y="40.7" width="22" height="13.3" fill="#10b981" />
-                <rect x="321" y="34.05" width="22" height="6.65" rx="3" fill="#ef4444" />
-                <text x="332" y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">Sep 2026</text>
-              </svg>
-            </div>
+              const phaseTotals = months.reduce(
+                (acc, m) => {
+                  acc.Approval += m.approval;
+                  acc.Verification += m.verification;
+                  acc.Settlement += m.settlement;
+                  acc.Overdue += m.overdue;
+                  return acc;
+                },
+                { Approval: 0, Verification: 0, Settlement: 0, Overdue: 0 }
+              );
+              const leadingPhase = (Object.entries(phaseTotals).sort((a, b) => b[1] - a[1])[0] || ['Approval'])[0];
 
-            {/* Micro Metric Stat Strip to utilize vertical gap */}
-            <div className="pt-trend-stats-strip">
-              <div className="pt-trend-stat-chip">
-                <span className="chip-label">6M Pipeline:</span>
-                <span className="chip-val">267 Trades</span>
-              </div>
-              <div className="pt-trend-stat-chip">
-                <span className="chip-label">Growth Rate:</span>
-                <span className="chip-val highlight">+103.3%</span>
-              </div>
-              <div className="pt-trend-stat-chip">
-                <span className="chip-label">Peak:</span>
-                <span className="chip-val">Sep (61)</span>
-              </div>
-            </div>
+              return (
+                <>
+                  <div className="pt-trend-chart-container">
+                    {months.length === 0 ? (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '140px', color: '#94a3b8', fontSize: '13px' }}>
+                        No pending trades trend data available
+                      </div>
+                    ) : (
+                      <svg viewBox="0 0 360 115" preserveAspectRatio="none">
+                        <defs>
+                          <linearGradient id="trackGradTrades" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.9" />
+                            <stop offset="100%" stopColor="#f1f5f9" stopOpacity="0.4" />
+                          </linearGradient>
+                        </defs>
 
-            {/* Footer Insight Pill matching left Donut Card */}
-            <div className="pt-donut-footer-insight" style={{ marginTop: 'auto' }}>
-              <span className="pt-donut-insight-dot" />
-              <span>Pending trade volume doubled (<strong>+103.3%</strong>) from 30 in April to <strong>61 trades</strong> in September, led by <strong>Approval phase</strong>.</span>
-            </div>
+                        {/* Y-axis guidelines */}
+                        {yTicks.map((tick, i) => {
+                          const yPos = chartTop + (i * chartHeight) / 4;
+                          const isZero = tick === 0;
+                          return (
+                            <g key={tick}>
+                              <line
+                                x1="32"
+                                y1={yPos}
+                                x2="350"
+                                y2={yPos}
+                                stroke={isZero ? '#e2e8f0' : '#f1f5f9'}
+                                strokeDasharray={isZero ? undefined : '3 3'}
+                                strokeWidth={isZero ? '1' : undefined}
+                              />
+                              <text
+                                x="26"
+                                y={yPos + 3}
+                                fontSize="7.5"
+                                fill="#94a3b8"
+                                textAnchor="end"
+                                fontWeight="500"
+                              >
+                                {tick}
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Stacked Bars */}
+                        {months.map((m, idx) => {
+                          const xTrack = months.length === 1 ? 167 : slotStart + idx * slotStep;
+                          const xBar = xTrack + 2;
+                          const xCenter = xTrack + 13;
+
+                          const hApproval = (m.approval / yMax) * chartHeight;
+                          const hVerification = (m.verification / yMax) * chartHeight;
+                          const hSettlement = (m.settlement / yMax) * chartHeight;
+                          const hOverdue = (m.overdue / yMax) * chartHeight;
+
+                          const yApproval = chartBottom - hApproval;
+                          const yVerification = yApproval - hVerification;
+                          const ySettlement = yVerification - hSettlement;
+                          const yOverdue = ySettlement - hOverdue;
+                          const topY = Math.min(yApproval, yVerification, ySettlement, yOverdue);
+
+                          return (
+                            <g key={m.label}>
+                              <rect x={xTrack} y={chartTop} width="26" height={chartHeight} rx="4" fill="url(#trackGradTrades)" />
+                              <text x={xCenter} y={Math.max(11, topY - 4)} fontSize="7.5" fontWeight="700" fill="#0f172a" textAnchor="middle">
+                                {m.total}
+                              </text>
+                              {hApproval > 0 && <rect x={xBar} y={yApproval} width="22" height={hApproval} fill="#f59e0b" />}
+                              {hVerification > 0 && <rect x={xBar} y={yVerification} width="22" height={hVerification} fill="#3b82f6" />}
+                              {hSettlement > 0 && <rect x={xBar} y={ySettlement} width="22" height={hSettlement} fill="#10b981" />}
+                              {hOverdue > 0 && <rect x={xBar} y={yOverdue} width="22" height={hOverdue} rx="3" fill="#ef4444" />}
+                              <text x={xCenter} y="104" fontSize="7.5" fill="#64748b" textAnchor="middle" fontWeight="500">
+                                {m.label}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    )}
+                  </div>
+
+                  {/* Micro Metric Stat Strip */}
+                  <div className="pt-trend-stats-strip">
+                    <div className="pt-trend-stat-chip">
+                      <span className="chip-label">6M Pipeline:</span>
+                      <span className="chip-val">{totalPipeline} Trades</span>
+                    </div>
+                    <div className="pt-trend-stat-chip">
+                      <span className="chip-label">Growth Rate:</span>
+                      <span className={`chip-val ${hasGrowth && growthPct >= 0 ? 'highlight' : ''}`}>{growthStr}</span>
+                    </div>
+                    <div className="pt-trend-stat-chip">
+                      <span className="chip-label">Peak:</span>
+                      <span className="chip-val">{months.length > 0 ? `${peakMonth.shortLabel} (${peakMonth.total})` : '—'}</span>
+                    </div>
+                  </div>
+
+                  {/* Footer Insight Pill */}
+                  <div className="pt-donut-footer-insight" style={{ marginTop: 'auto' }}>
+                    <span className="pt-donut-insight-dot" />
+                    {months.length >= 2 && hasGrowth ? (
+                      <span>
+                        Pending trade volume {growthPct >= 0 ? 'increased' : 'decreased'} (<strong>{growthStr}</strong>) from {firstMonth.total} in {firstMonth.shortLabel} to <strong>{lastMonth.total} trades</strong> in {lastMonth.shortLabel}, led by <strong>{leadingPhase} phase</strong>.
+                      </span>
+                    ) : months.length > 0 ? (
+                      <span>
+                        <strong>{totalPipeline} pending trades</strong> recorded{lastMonth ? ` in ${lastMonth.label}` : ''}, led by <strong>{leadingPhase} phase</strong>.
+                      </span>
+                    ) : (
+                      <span>No pending trade trend data available from the API.</span>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
         <div className="pt-split-layout">

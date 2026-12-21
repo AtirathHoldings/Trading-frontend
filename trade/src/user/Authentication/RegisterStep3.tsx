@@ -450,14 +450,32 @@ export default function RegisterStep3() {
     }
   };
 
+  const validateAadhaarNumber = (digits: string): string | null => {
+    if (!digits.trim()) return 'Aadhaar number is required';
+    if (!/^\d{12}$/.test(digits)) return 'Aadhaar must be exactly 12 digits (numbers only)';
+    if (/^[01]/.test(digits)) return 'Aadhaar number cannot start with 0 or 1';
+    if (/^(\d)\1{11}$/.test(digits)) return 'Aadhaar number cannot have all 12 identical digits';
+    return null;
+  };
+
+  const validateDobValue = (val: string, isCorp: boolean): string | null => {
+    const today = new Date().toISOString().split('T')[0];
+    if (!val.trim()) return isCorp ? 'Incorporation date is required' : 'Date of birth is required';
+    if (val >= today) return isCorp ? 'Incorporation date must be in the past' : 'Date of birth must be in the past';
+    if (!isCorp) {
+      const age = calculateAgeFromDob(val);
+      if (age === null || age < 18) return 'You must be at least 18 years old';
+    }
+    return null;
+  };
+
   const handleAadhaarChange = (val: string) => {
     const digits = val.replace(/\D/g, '').slice(0, 12);
     setFormData(prev => ({ ...prev, aadhaar: digits }));
 
-    if (!digits) {
-      setErrors(prev => ({ ...prev, aadhaar: 'Aadhaar number is required' }));
-    } else if (digits.length !== 12) {
-      setErrors(prev => ({ ...prev, aadhaar: 'Aadhaar must be exactly 12 digits (numbers only)' }));
+    const err = validateAadhaarNumber(digits);
+    if (err) {
+      setErrors(prev => ({ ...prev, aadhaar: err }));
     } else {
       setErrors(prev => {
         const next = { ...prev };
@@ -519,11 +537,9 @@ export default function RegisterStep3() {
 
   const handleDobChange = (val: string) => {
     setFormData(prev => ({ ...prev, dob: val }));
-    const today = new Date().toISOString().split('T')[0];
-    if (!val) {
-      setErrors(prev => ({ ...prev, dob: isCorporate ? 'Incorporation date is required' : 'Date of birth is required' }));
-    } else if (val >= today) {
-      setErrors(prev => ({ ...prev, dob: isCorporate ? 'Incorporation date must be in the past' : 'Date of birth must be in the past' }));
+    const err = validateDobValue(val, isCorporate);
+    if (err) {
+      setErrors(prev => ({ ...prev, dob: err }));
     } else {
       setErrors(prev => {
         const next = { ...prev };
@@ -649,11 +665,10 @@ export default function RegisterStep3() {
     }
 
     if (!isCorporate) {
-      // Aadhaar validation (12 digits numbers only for Individual)
-      if (!formData.aadhaar.trim()) {
-        newErrors.aadhaar = 'Aadhaar number is required';
-      } else if (formData.aadhaar.length !== 12 || !/^\d{12}$/.test(formData.aadhaar)) {
-        newErrors.aadhaar = 'Aadhaar must be exactly 12 digits (numbers only)';
+      // Aadhaar validation (12 digits, cannot start with 0/1, cannot be all identical digits)
+      const aadhaarErr = validateAadhaarNumber(formData.aadhaar);
+      if (aadhaarErr) {
+        newErrors.aadhaar = aadhaarErr;
       }
     } else {
       // GST validation (15 chars for Corporate)
@@ -683,11 +698,9 @@ export default function RegisterStep3() {
     }
 
     // DOB / Incorporation Date validation
-    const today = new Date().toISOString().split('T')[0];
-    if (!formData.dob.trim()) {
-      newErrors.dob = isCorporate ? 'Incorporation date is required' : 'Date of birth is required';
-    } else if (formData.dob >= today) {
-      newErrors.dob = isCorporate ? 'Incorporation date must be in the past' : 'Date of birth must be in the past';
+    const dobErr = validateDobValue(formData.dob, isCorporate);
+    if (dobErr) {
+      newErrors.dob = dobErr;
     }
     
     // Bank validations (letters and spaces only)
@@ -802,6 +815,7 @@ export default function RegisterStep3() {
               email: (localStorage.getItem('pendingAuthEmail') || userEmail || '').trim(),
               mobileNumber: (localStorage.getItem('pendingAuthMobile') || userMobile || '').trim(),
               password: localStorage.getItem('pendingPassword') || '',
+              address: localStorage.getItem('pendingAddress') || undefined,
               referralCode: localStorage.getItem('pendingReferralCode') || undefined,
             }
           : {
@@ -812,6 +826,7 @@ export default function RegisterStep3() {
               email: (localStorage.getItem('pendingAuthEmail') || userEmail || '').trim(),
               mobileNumber: (localStorage.getItem('pendingAuthMobile') || userMobile || '').trim(),
               password: localStorage.getItem('pendingPassword') || '',
+              address: localStorage.getItem('pendingAddress') || undefined,
               referralCode: localStorage.getItem('pendingReferralCode') || undefined,
             };
 
@@ -1184,7 +1199,7 @@ export default function RegisterStep3() {
                     </div>
                     Basic Details
                   </h4>
-                  <button onClick={() => navigate('/register')} style={{ background: '#f1f5f9', border: 'none', color: '#475569', fontWeight: 600, fontSize: '0.8rem', padding: '0.4rem 0.75rem', borderRadius: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s' }}>
+                  <button onClick={() => navigate('/register', { state: { preserveRegistration: true } })} style={{ background: '#f1f5f9', border: 'none', color: '#475569', fontWeight: 600, fontSize: '0.8rem', padding: '0.4rem 0.75rem', borderRadius: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s' }}>
                     <Pencil size={12} /> Edit
                   </button>
                 </div>
@@ -1224,9 +1239,6 @@ export default function RegisterStep3() {
                       )}
                       {localStorage.getItem('pendingGender') && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Gender</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingGender')}</strong></div>
-                      )}
-                      {localStorage.getItem('pendingNationality') && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Nationality</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingNationality')}</strong></div>
                       )}
                     </>
                   )}

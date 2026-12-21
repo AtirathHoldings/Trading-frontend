@@ -675,43 +675,18 @@ const AuditActivityLogs: React.FC = () => {
                             {item.status}
                           </span>
                         </td>
-                        <td className="aal-col-actions" style={{ position: 'relative' }}>
-                          <button 
+                        <td className="aal-col-actions">
+                          <button
+                            type="button"
                             className="aal-action-menu-btn"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setOpenMenuId(openMenuId === item.id ? null : item.id);
+                              setSelectedLogId(item.id);
                             }}
-                            title="Actions"
+                            title="View Details"
                           >
-                            <MoreVertical size={13} />
+                            <Eye size={14} />
                           </button>
-
-                          {openMenuId === item.id && (
-                            <div className="aal-actions-popup" onClick={(e) => e.stopPropagation()}>
-                              <button 
-                                className="aal-actions-popup-item"
-                                onClick={() => {
-                                  setSelectedLogId(item.id);
-                                  setOpenMenuId(null);
-                                }}
-                              >
-                                <Eye size={12} />
-                                View Details
-                              </button>
-                              <button 
-                                className="aal-actions-popup-item"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(JSON.stringify(item, null, 2));
-                                  showToast('Audit log JSON copied to clipboard');
-                                  setOpenMenuId(null);
-                                }}
-                              >
-                                <Copy size={12} />
-                                Copy JSON
-                              </button>
-                            </div>
-                          )}
                         </td>
                       </tr>
                     );

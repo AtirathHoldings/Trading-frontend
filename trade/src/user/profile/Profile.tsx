@@ -36,34 +36,31 @@ const detectEntityType = (data?: MemberProfileDto | null): 'personal' | 'organiz
     if (qType === 'personal' || qType === 'individual') return 'personal';
   } catch {}
 
-  // 2. Check profile payload if already loaded
+  // 2. Check explicit accountType / investorType / userType on profile payload if present
   if (data) {
-    const orgCompany = data.organizationInfo?.companyName?.trim();
-    const hasOrgName = !!(orgCompany && orgCompany !== '-' && orgCompany.toLowerCase() !== 'individual investor');
-    const hasOrgReg = !!(data.organizationInfo?.registrationNumber?.trim() && data.organizationInfo.registrationNumber !== '-');
-    const hasOrgPan = !!(data.organizationInfo?.companyPan?.trim() && data.organizationInfo.companyPan !== '-');
-
-    if (hasOrgName || hasOrgReg || hasOrgPan) {
+    const payload = data as MemberProfileDto & {
+      accountType?: string;
+      userType?: string;
+      investorType?: string;
+    };
+    const payloadAcc = (payload.accountType || payload.userType || payload.investorType || '')
+      .toString()
+      .toLowerCase();
+    if (payloadAcc === 'corporate' || payloadAcc === 'organization' || payloadAcc === 'company' || payloadAcc === 'institutional') {
       return 'organization';
     }
-
-    const badge = (data.memberBadge || '').toLowerCase();
-    if (badge.includes('corporate') || badge.includes('organization') || badge.includes('company')) {
-      return 'organization';
-    }
-
-    if (badge.includes('individual') || badge.includes('member') || data.personalInfo?.fullName?.trim()) {
+    if (payloadAcc === 'individual' || payloadAcc === 'personal') {
       return 'personal';
     }
   }
 
-  // 3. Check stored user in localStorage
+  // 3. Check authenticated user's accountType stored in localStorage
   try {
     const rawUser = localStorage.getItem('user');
     if (rawUser) {
       const u = JSON.parse(rawUser);
-      const acc = (u.accountType || u.userType || u.type || '').toString().toLowerCase();
-      if (acc === 'corporate' || acc === 'organization' || acc === 'company') {
+      const acc = (u.accountType || u.userType || u.investorType || u.type || '').toString().toLowerCase();
+      if (acc === 'corporate' || acc === 'organization' || acc === 'company' || acc === 'institutional') {
         return 'organization';
       }
       if (acc === 'individual' || acc === 'personal') {
@@ -72,10 +69,31 @@ const detectEntityType = (data?: MemberProfileDto | null): 'personal' | 'organiz
     }
   } catch {}
 
-  // 4. Check localStorage accountType
+  // 4. Check localStorage accountType / pendingAccountType
   const storedAcc = (localStorage.getItem('accountType') || localStorage.getItem('pendingAccountType') || '').toLowerCase();
   if (storedAcc === 'corporate' || storedAcc === 'organization') {
     return 'organization';
+  }
+  if (storedAcc === 'individual' || storedAcc === 'personal') {
+    return 'personal';
+  }
+
+  // 5. Fallback to memberBadge & organization fields only when accountType is unavailable
+  if (data) {
+    const badge = (data.memberBadge || '').toLowerCase();
+    if (badge.includes('corporate') || badge.includes('organization') || badge.includes('company')) {
+      return 'organization';
+    }
+    if (badge.includes('individual')) {
+      return 'personal';
+    }
+
+    const hasOrgReg = !!(data.organizationInfo?.registrationNumber?.trim() && data.organizationInfo.registrationNumber !== '-');
+    const orgCompany = data.organizationInfo?.companyName?.trim();
+    const hasOrgName = !!(orgCompany && orgCompany !== '-' && orgCompany.toLowerCase() !== 'individual investor');
+    if (hasOrgReg || hasOrgName) {
+      return 'organization';
+    }
   }
 
   return 'personal';

@@ -865,18 +865,6 @@ const GroupEscrowSettlement: React.FC = () => {
                           >
                             <Eye size={13} />
                           </button>
-                          <button
-                            type="button"
-                            className="ges-icon-btn dots"
-                            title="More Options"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedTransaction(tx);
-                              setDrawerTab('Overview');
-                            }}
-                          >
-                            <MoreVertical size={13} />
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1188,7 +1176,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 <Clock size={15} color="#F97316" />
                 <span>Pending Settlement Summary</span>
               </div>
-              <span className="ges-bottom-view-all">View All</span>
+
             </div>
 
             <table className="ges-mini-table">
@@ -1218,7 +1206,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 <ArrowRightLeft size={15} color="#2563EB" />
                 <span>Recent Settlement Activity</span>
               </div>
-              <span className="ges-bottom-view-all">View All</span>
+
             </div>
 
             <table className="ges-mini-table">
@@ -1256,7 +1244,7 @@ const GroupEscrowSettlement: React.FC = () => {
                 <BarChart3 size={15} color="#2563EB" />
                 <span>Key Insights</span>
               </div>
-              <span className="ges-bottom-view-all">View All</span>
+
             </div>
 
             <div className="ges-insights-list">

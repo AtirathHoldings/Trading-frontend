@@ -439,6 +439,7 @@ const BuyShares: React.FC = () => {
                     setQuantityInput(e.target.value);
                     if (errorMsg) setErrorMsg('');
                   }}
+                  onWheel={(e) => e.currentTarget.blur()}
                 />
               </div>
               <div className="bs-quick-btns">
@@ -481,6 +482,7 @@ const BuyShares: React.FC = () => {
                     setPriceInput(e.target.value);
                     if (errorMsg) setErrorMsg('');
                   }}
+                  onWheel={(e) => e.currentTarget.blur()}
                 />
                 <ChevronRight
                   size={16}
@@ -567,6 +569,7 @@ const BuyShares: React.FC = () => {
                   value={stopPriceInput}
                   disabled={!stopLossEnabled}
                   onChange={(e) => setStopPriceInput(e.target.value)}
+                  onWheel={(e) => e.currentTarget.blur()}
                 />
               </div>
               <div>

@@ -201,6 +201,7 @@ export default function RegisterStep3() {
   const [showAccount, setShowAccount] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [yesterdayIso] = useState(() => new Date(Date.now() - 86400000).toISOString().split('T')[0]);
 
@@ -654,6 +655,7 @@ export default function RegisterStep3() {
   };
 
   const handleContinue = () => {
+    if (isPreviewing) return;
     const newErrors: Record<string, string> = {};
     
     // PAN validation (10 chars, ABCDE1234F)
@@ -764,7 +766,11 @@ export default function RegisterStep3() {
     }
 
     setApiError('');
-    setIsPreview(true);
+    setIsPreviewing(true);
+    setTimeout(() => {
+      setIsPreview(true);
+      setIsPreviewing(false);
+    }, 250);
   };
 
   const handleFileSelect = (key: 'addressProof' | 'identityProof' | 'bankPassbook', file?: File | null) => {
@@ -1419,7 +1425,8 @@ export default function RegisterStep3() {
                   className="btn-primary" 
                   onClick={handleSubmit}
                   disabled={isSubmitting || submitSuccess}
-                  style={{ opacity: (isSubmitting || submitSuccess) ? 0.85 : 1, cursor: (isSubmitting || submitSuccess) ? 'not-allowed' : 'pointer' }}
+                  aria-busy={isSubmitting}
+                  style={{ opacity: (isSubmitting || submitSuccess) ? 0.65 : 1, cursor: (isSubmitting || submitSuccess) ? 'not-allowed' : 'pointer' }}
                 >
                   {isSubmitting ? (
                     <>
@@ -1969,11 +1976,26 @@ export default function RegisterStep3() {
               </div>
 
               <div className="reg2-actions">
-                <button type="button" className="btn-outline" onClick={() => navigate('/register-step2')}>
+                <button type="button" className="btn-outline" onClick={() => navigate('/register-step2')} disabled={isPreviewing}>
                   <ArrowLeft size={18} /> Previous
                 </button>
-                <button type="button" className="btn-primary" onClick={handleContinue}>
-                  Preview Application <ArrowRight size={18} />
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleContinue}
+                  disabled={isPreviewing}
+                  aria-busy={isPreviewing}
+                  style={{ opacity: isPreviewing ? 0.65 : 1, cursor: isPreviewing ? 'not-allowed' : 'pointer' }}
+                >
+                  {isPreviewing ? (
+                    <>
+                      <RefreshCw size={18} className="spin" /> Loading Preview...
+                    </>
+                  ) : (
+                    <>
+                      Preview Application <ArrowRight size={18} />
+                    </>
+                  )}
                 </button>
               </div>
             </>

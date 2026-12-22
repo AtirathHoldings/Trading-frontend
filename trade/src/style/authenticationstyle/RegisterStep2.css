@@ -600,3 +600,24 @@
     margin-top: 13px;
   }
 }
+
+.reg2-actions .btn-primary:disabled,
+.reg2-actions .btn-outline:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+}
+
+.reg2-spin {
+  animation: reg2-spin-anim 1s linear infinite;
+}
+
+@keyframes reg2-spin-anim {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

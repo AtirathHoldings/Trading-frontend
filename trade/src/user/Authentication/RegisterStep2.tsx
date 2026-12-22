@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Phone, Mail, CheckCircle2, ChevronDown, ShieldCheck, ArrowLeft, ArrowRight
+  Phone, Mail, CheckCircle2, ChevronDown, ShieldCheck, ArrowLeft, ArrowRight, RefreshCw
 } from 'lucide-react';
 import '../../style/authenticationstyle/RegisterStep2.css';
 import logoFull from '../../assets/images/logo-full.png';
@@ -18,6 +18,7 @@ export default function RegisterStep2() {
   const [timeLeft, setTimeLeft] = useState(() => Number(localStorage.getItem('pendingRegMobileOtpExpiresIn')) || 60);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
+  const [isContinuing, setIsContinuing] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const [mobileVerified, setMobileVerified] = useState(() => localStorage.getItem('pendingMobileVerified') === 'true');
@@ -151,18 +152,22 @@ export default function RegisterStep2() {
   };
 
   const handleContinue = () => {
+    if (isContinuing) return;
     if (!mobileVerified || !emailVerified) {
       setError('Please verify both Mobile and Email to proceed.');
       return;
     }
     setError('');
+    setIsContinuing(true);
 
     localStorage.setItem('pendingMobileVerified', 'true');
     localStorage.setItem('pendingEmailVerified', 'true');
     localStorage.removeItem('pendingRegMobileOtpExpiresIn');
     localStorage.removeItem('pendingRegEmailOtpExpiresIn');
 
-    navigate('/register-step3');
+    setTimeout(() => {
+      navigate('/register-step3');
+    }, 250);
   };
 
   const handleChange = (index: number, value: string) => {
@@ -449,11 +454,30 @@ export default function RegisterStep2() {
           </div>
 
           <div className="reg2-actions">
-            <button type="button" className="btn-outline" onClick={() => navigate('/register', { state: { preserveRegistration: true } })}>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => navigate('/register', { state: { preserveRegistration: true } })}
+              disabled={isContinuing}
+            >
               <ArrowLeft size={18} /> Previous
             </button>
-            <button type="button" className="btn-primary" onClick={handleContinue}>
-              Continue to KYC <ArrowRight size={18} />
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleContinue}
+              disabled={isContinuing}
+              aria-busy={isContinuing}
+            >
+              {isContinuing ? (
+                <>
+                  <RefreshCw size={18} className="reg2-spin" /> Continuing...
+                </>
+              ) : (
+                <>
+                  Continue to KYC <ArrowRight size={18} />
+                </>
+              )}
             </button>
           </div>
 

@@ -997,6 +997,7 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
                   placeholder="Enter quantity"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
+                  onWheel={(e) => e.currentTarget.blur()}
                   min="1"
                 />
               </div>
@@ -1011,6 +1012,7 @@ export default function MarketAndChart({ setActiveTab, companyId, symbol, compan
                   placeholder="Enter price"
                   value={priceInput}
                   onChange={(e) => setPriceInput(e.target.value)}
+                  onWheel={(e) => e.currentTarget.blur()}
                   disabled={executionType === 'MARKET'}
                   step="0.05"
                 />

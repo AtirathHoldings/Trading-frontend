@@ -1242,6 +1242,7 @@ const TradeTerminal: React.FC = () => {
                       setQuantity(e.target.value);
                       if (formError) setFormError('');
                     }}
+                    onWheel={(e) => e.currentTarget.blur()}
                     min="1"
                   />
                 </div>

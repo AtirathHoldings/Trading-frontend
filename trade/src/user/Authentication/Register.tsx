@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   BarChart3, ShieldCheck, Users, Leaf, User, Mail,
   Phone, Lock, Tag, Building2, EyeOff, ChevronDown,
-  ArrowRight, CheckCircle2, Circle, Calendar, FileText, CreditCard, MapPin
+  ArrowRight, CheckCircle2, Circle, Calendar, FileText, CreditCard, MapPin, RefreshCw
 } from 'lucide-react';
 import '../../style/authenticationstyle/Register.css';
 import logoFull from '../../assets/images/logo-full.png';
@@ -52,6 +52,7 @@ export default function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState('');
+  const [isContinuing, setIsContinuing] = useState(false);
 
   // Clear errors and wipe stale registration/KYC data on fresh entry to Create Account
   useEffect(() => {
@@ -183,6 +184,19 @@ export default function Register() {
     }
   };
 
+  const handleIndustryChange = (val: string) => {
+    setIndustry(val);
+    if (val && !/^[A-Za-z\s]+$/.test(val)) {
+      setErrors(prev => ({ ...prev, industry: 'Only letters and spaces are allowed.' }));
+    } else {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.industry;
+        return next;
+      });
+    }
+  };
+
   const handleCinChange = (val: string) => {
     const cleaned = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 21);
     setCin(cleaned);
@@ -309,6 +323,9 @@ export default function Register() {
       if (!companyName.trim()) {
         err.companyName = 'Company Name is required';
       }
+      if (industry.trim() && !/^[A-Za-z\s]+$/.test(industry)) {
+        err.industry = 'Only letters and spaces are allowed.';
+      }
       const cinRegex = /^[LUu]\d{5}[A-Za-z]{2}\d{4}[A-Za-z]{3}\d{6}$/;
       if (!cin.trim()) {
         err.cin = 'Registration ID / CIN is required';
@@ -361,9 +378,11 @@ export default function Register() {
   };
 
   const handleContinue = async () => {
+    if (isContinuing) return;
     setApiError('');
     if (!validate()) return;
 
+    setIsContinuing(true);
     try {
       // Clear any stale session tokens and previous step 2/3 state when starting a new registration flow
       localStorage.removeItem('accessToken');
@@ -445,6 +464,7 @@ export default function Register() {
 
       navigate('/register-step2');
     } catch (err: any) {
+      setIsContinuing(false);
       setApiError(err.message || 'Failed to proceed to verification. Please try again.');
     }
   };
@@ -706,26 +726,19 @@ export default function Register() {
                   {/* Industry */}
                   <div className="reg-input-group">
                     <label className="reg-input-label">Industry</label>
-                    <div className="input-wrapper">
+                    <div className={`input-wrapper ${errors.industry ? 'has-error' : ''}`}>
                       <BarChart3 className="input-icon" size={18} />
-                      <select
+                      <input
+                        type="text"
                         name="reg_user_industry"
+                        autoComplete="off"
                         className="reg-input-field"
+                        placeholder="Enter industry"
                         value={industry}
-                        onChange={(e) => setIndustry(e.target.value)}
-                      >
-                        <option value="">Select Industry</option>
-                        <option value="Technology & IT">Technology & IT</option>
-                        <option value="Financial Services & BFSI">Financial Services & BFSI</option>
-                        <option value="Healthcare & Pharmaceuticals">Healthcare & Pharmaceuticals</option>
-                        <option value="Real Estate & Infrastructure">Real Estate & Infrastructure</option>
-                        <option value="Manufacturing & Industrial">Manufacturing & Industrial</option>
-                        <option value="Energy, Oil & Gas">Energy, Oil & Gas</option>
-                        <option value="Agriculture & Agro-Tech">Agriculture & Agro-Tech</option>
-                        <option value="Retail & Consumer Goods">Retail & Consumer Goods</option>
-                        <option value="Other">Other</option>
-                      </select>
+                        onChange={(e) => handleIndustryChange(e.target.value)}
+                      />
                     </div>
+                    {errors.industry && <span className="reg-error-text">{errors.industry}</span>}
                   </div>
 
                   {/* Registration Number / CIN */}
@@ -910,8 +923,21 @@ export default function Register() {
               </div>
             )}
 
-            <button type="submit" className="btn-primary reg-btn">
-              Continue <ArrowRight size={18} />
+            <button
+              type="submit"
+              className="btn-primary reg-btn"
+              disabled={isContinuing}
+              aria-busy={isContinuing}
+            >
+              {isContinuing ? (
+                <>
+                  <RefreshCw size={18} className="reg-spin" /> Processing...
+                </>
+              ) : (
+                <>
+                  Continue <ArrowRight size={18} />
+                </>
+              )}
             </button>
           </form>
         </div>

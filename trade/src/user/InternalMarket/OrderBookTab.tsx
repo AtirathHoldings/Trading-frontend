@@ -506,6 +506,7 @@ const OrderBookTab: React.FC<OrderBookTabProps> = ({ companyId, symbol, companyO
               placeholder="Enter quantity"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
+              onWheel={(e) => e.currentTarget.blur()}
               min="1"
             />
           </div>
@@ -518,6 +519,7 @@ const OrderBookTab: React.FC<OrderBookTabProps> = ({ companyId, symbol, companyO
               placeholder="Enter price"
               value={priceInput}
               onChange={(e) => setPriceInput(e.target.value)}
+              onWheel={(e) => e.currentTarget.blur()}
               disabled={executionType === 'Market Order'}
               step="0.05"
             />

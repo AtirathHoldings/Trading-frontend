@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BarChart3, ShieldCheck, Users, Leaf, User, Mail,
-  Phone, Lock, Tag, Building2, EyeOff, ChevronDown,
+  Phone, Lock, Building2, EyeOff, ChevronDown,
   ArrowRight, CheckCircle2, Circle, Calendar, FileText, CreditCard, MapPin, RefreshCw
 } from 'lucide-react';
 import '../../style/authenticationstyle/Register.css';
@@ -15,7 +15,12 @@ import { clearPendingRegistration } from './authUtils';
 export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
-  const shouldPreserve = Boolean((location.state as { preserveRegistration?: boolean } | null)?.preserveRegistration);
+  const hasPendingReg = Boolean(
+    localStorage.getItem('pendingAuthEmail') ||
+    localStorage.getItem('pendingAuthMobile') ||
+    localStorage.getItem('pendingAccountType')
+  );
+  const shouldPreserve = Boolean((location.state as { preserveRegistration?: boolean } | null)?.preserveRegistration) || hasPendingReg;
 
   const [accountType, setAccountType] = useState<'individual' | 'corporate'>(() => {
     if (!shouldPreserve) return 'individual';
@@ -46,7 +51,6 @@ export default function Register() {
   const [password, setPassword] = useState(() => (shouldPreserve ? localStorage.getItem('pendingPassword') || '' : ''));
   const [confirmPassword, setConfirmPassword] = useState(() => (shouldPreserve ? localStorage.getItem('pendingPassword') || '' : ''));
   const [address, setAddress] = useState(() => (shouldPreserve ? localStorage.getItem('pendingAddress') || '' : ''));
-  const [referralCode, setReferralCode] = useState(() => (shouldPreserve ? localStorage.getItem('pendingReferralCode') || '' : ''));
   const [termsAccepted, setTermsAccepted] = useState(() => (shouldPreserve ? localStorage.getItem('pendingTermsAccepted') === 'true' : false));
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -81,7 +85,6 @@ export default function Register() {
       setPassword('');
       setConfirmPassword('');
       setAddress('');
-      setReferralCode('');
       setTermsAccepted(false);
       return;
     }
@@ -179,6 +182,20 @@ export default function Register() {
       setErrors(prev => {
         const next = { ...prev };
         delete next.companyName;
+        return next;
+      });
+    }
+  };
+
+  const handleIncorporationDateChange = (val: string) => {
+    setIncorporationDate(val);
+    const today = new Date().toISOString().split('T')[0];
+    if (val && val > today) {
+      setErrors(prev => ({ ...prev, incorporationDate: 'Incorporation Date cannot be a future date.' }));
+    } else {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.incorporationDate;
         return next;
       });
     }
@@ -326,6 +343,10 @@ export default function Register() {
       if (industry.trim() && !/^[A-Za-z\s]+$/.test(industry)) {
         err.industry = 'Only letters and spaces are allowed.';
       }
+      const todayStr = new Date().toISOString().split('T')[0];
+      if (incorporationDate && incorporationDate > todayStr) {
+        err.incorporationDate = 'Incorporation Date cannot be a future date.';
+      }
       const cinRegex = /^[LUu]\d{5}[A-Za-z]{2}\d{4}[A-Za-z]{3}\d{6}$/;
       if (!cin.trim()) {
         err.cin = 'Registration ID / CIN is required';
@@ -377,6 +398,31 @@ export default function Register() {
     return Object.keys(err).length === 0;
   };
 
+  const handleAccountTypeSwitch = (nextType: 'individual' | 'corporate') => {
+    if (nextType === accountType) return;
+    clearPendingRegistration();
+    setAccountType(nextType);
+    setFullName('');
+    setIndividualCompanyName('');
+    setGender('');
+    setCompanyName('');
+    setIndustry('');
+    setCin('');
+    setIncorporationDate('');
+    setCompanyPan('');
+    setGst('');
+    setTan('');
+    setContactPersonName('');
+    setEmail('');
+    setMobile('');
+    setPassword('');
+    setConfirmPassword('');
+    setAddress('');
+    setTermsAccepted(false);
+    setErrors({});
+    setApiError('');
+  };
+
   const handleContinue = async () => {
     if (isContinuing) return;
     setApiError('');
@@ -384,27 +430,37 @@ export default function Register() {
 
     setIsContinuing(true);
     try {
-      // Clear any stale session tokens and previous step 2/3 state when starting a new registration flow
+      const prevMobile = (localStorage.getItem('pendingAuthMobile') || '').trim();
+      const prevEmail = (localStorage.getItem('pendingAuthEmail') || '').trim();
+      const nextMobile = mobile.trim();
+      const nextEmail = email.trim();
+      const isMobileChanged = prevMobile !== nextMobile;
+      const isEmailChanged = prevEmail !== nextEmail;
+      const isMobileAlreadyVerified = !isMobileChanged && localStorage.getItem('pendingMobileVerified') === 'true';
+      const isEmailAlreadyVerified = !isEmailChanged && localStorage.getItem('pendingEmailVerified') === 'true';
+
+      // Clear any stale session tokens when continuing registration
       localStorage.removeItem('accessToken');
       localStorage.removeItem('token');
       localStorage.removeItem('refreshToken');
       localStorage.removeItem('user');
-      localStorage.removeItem('pendingMobileVerified');
-      localStorage.removeItem('pendingEmailVerified');
-      localStorage.removeItem('pendingRegMobileOtpExpiresIn');
-      localStorage.removeItem('pendingRegEmailOtpExpiresIn');
-      if (!shouldPreserve) {
-        clearPendingRegistration();
+
+      if (!isMobileAlreadyVerified) {
+        localStorage.removeItem('pendingMobileVerified');
+        localStorage.removeItem('pendingRegMobileOtpExpiresIn');
+      }
+      if (!isEmailAlreadyVerified) {
+        localStorage.removeItem('pendingEmailVerified');
+        localStorage.removeItem('pendingRegEmailOtpExpiresIn');
       }
 
       // Store in localStorage for steps 2, 3, 4 (Account is NOT created yet until final submit)
-      localStorage.setItem('pendingAuthEmail', email.trim());
-      localStorage.setItem('pendingAuthMobile', mobile.trim());
+      localStorage.setItem('pendingAuthEmail', nextEmail);
+      localStorage.setItem('pendingAuthMobile', nextMobile);
       localStorage.setItem('pendingAuthName', accountType === 'individual' ? fullName.trim() : companyName.trim());
       localStorage.setItem('pendingAccountType', accountType);
       localStorage.setItem('pendingPassword', password);
       localStorage.setItem('pendingAddress', address.trim());
-      if (referralCode.trim()) localStorage.setItem('pendingReferralCode', referralCode.trim());
       localStorage.setItem('pendingTermsAccepted', 'true');
 
       if (accountType === 'individual') {
@@ -421,45 +477,56 @@ export default function Register() {
         if (contactPersonName.trim()) localStorage.setItem('pendingContactPersonName', contactPersonName.trim());
       }
 
-      // Trigger initial OTP send to mobile & email and align 1-minute (60s) countdown
-      try {
-        const [smsRes, emailRes] = await Promise.allSettled([
-          fetch(`${API_BASE_URL}/auth/web/otp/send`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              target: mobile.trim(),
-              channel: 'SMS',
-              purpose: 'REGISTRATION'
-            })
-          }),
-          fetch(`${API_BASE_URL}/auth/web/otp/send`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              target: email.trim(),
-              channel: 'EMAIL',
-              purpose: 'REGISTRATION'
-            })
-          })
-        ]);
+      // Trigger initial OTP send only for unverified/changed mobile or email
+      if (!isMobileAlreadyVerified || !isEmailAlreadyVerified) {
+        try {
+          const smsPromise = !isMobileAlreadyVerified
+            ? fetch(`${API_BASE_URL}/auth/web/otp/send`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  target: nextMobile,
+                  channel: 'SMS',
+                  purpose: 'REGISTRATION'
+                })
+              })
+            : Promise.resolve(null);
 
-        let smsExpires = 60;
-        if (smsRes.status === 'fulfilled') {
-          const smsBody = await smsRes.value.json().catch(() => ({}));
-          smsExpires = Number(smsBody?.data?.expiresInSeconds) || 60;
+          const emailPromise = !isEmailAlreadyVerified
+            ? fetch(`${API_BASE_URL}/auth/web/otp/send`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  target: nextEmail,
+                  channel: 'EMAIL',
+                  purpose: 'REGISTRATION'
+                })
+              })
+            : Promise.resolve(null);
+
+          const [smsRes, emailRes] = await Promise.allSettled([smsPromise, emailPromise]);
+
+          if (!isMobileAlreadyVerified) {
+            let smsExpires = 60;
+            if (smsRes.status === 'fulfilled' && smsRes.value) {
+              const smsBody = await smsRes.value.json().catch(() => ({}));
+              smsExpires = Number(smsBody?.data?.expiresInSeconds) || 60;
+            }
+            localStorage.setItem('pendingRegMobileOtpExpiresIn', String(smsExpires));
+          }
+          if (!isEmailAlreadyVerified) {
+            let emailExpires = 60;
+            if (emailRes.status === 'fulfilled' && emailRes.value) {
+              const emailBody = await emailRes.value.json().catch(() => ({}));
+              emailExpires = Number(emailBody?.data?.expiresInSeconds) || 60;
+            }
+            localStorage.setItem('pendingRegEmailOtpExpiresIn', String(emailExpires));
+          }
+        } catch (otpErr) {
+          console.warn('Initial registration OTP dispatch note:', otpErr);
+          if (!isMobileAlreadyVerified) localStorage.setItem('pendingRegMobileOtpExpiresIn', '60');
+          if (!isEmailAlreadyVerified) localStorage.setItem('pendingRegEmailOtpExpiresIn', '60');
         }
-        let emailExpires = 60;
-        if (emailRes.status === 'fulfilled') {
-          const emailBody = await emailRes.value.json().catch(() => ({}));
-          emailExpires = Number(emailBody?.data?.expiresInSeconds) || 60;
-        }
-        localStorage.setItem('pendingRegMobileOtpExpiresIn', String(smsExpires));
-        localStorage.setItem('pendingRegEmailOtpExpiresIn', String(emailExpires));
-      } catch (otpErr) {
-        console.warn('Initial registration OTP dispatch note:', otpErr);
-        localStorage.setItem('pendingRegMobileOtpExpiresIn', '60');
-        localStorage.setItem('pendingRegEmailOtpExpiresIn', '60');
       }
 
       navigate('/register-step2');
@@ -587,11 +654,7 @@ export default function Register() {
           <div className="account-type-container">
             <div
               className={`account-type-box ${accountType === 'individual' ? 'active' : ''}`}
-              onClick={() => {
-                setAccountType('individual');
-                setErrors({});
-                setApiError('');
-              }}
+              onClick={() => handleAccountTypeSwitch('individual')}
               style={{ cursor: 'pointer' }}
             >
               <div className="acc-radio">
@@ -612,11 +675,7 @@ export default function Register() {
 
             <div
               className={`account-type-box ${accountType === 'corporate' ? 'active' : ''}`}
-              onClick={() => {
-                setAccountType('corporate');
-                setErrors({});
-                setApiError('');
-              }}
+              onClick={() => handleAccountTypeSwitch('corporate')}
               style={{ cursor: 'pointer' }}
             >
               <div className="acc-radio">
@@ -763,17 +822,19 @@ export default function Register() {
                   {/* Incorporation Date */}
                   <div className="reg-input-group">
                     <label className="reg-input-label">Incorporation Date</label>
-                    <div className="input-wrapper">
+                    <div className={`input-wrapper ${errors.incorporationDate ? 'has-error' : ''}`}>
                       <Calendar className="input-icon" size={18} />
                       <input
                         type="date"
                         name="reg_user_inc_date"
                         autoComplete="off"
                         className="reg-input-field"
+                        max={new Date().toISOString().split('T')[0]}
                         value={incorporationDate}
-                        onChange={(e) => setIncorporationDate(e.target.value)}
+                        onChange={(e) => handleIncorporationDateChange(e.target.value)}
                       />
                     </div>
+                    {errors.incorporationDate && <span className="reg-error-text">{errors.incorporationDate}</span>}
                   </div>
                 </>
               )}
@@ -882,25 +943,6 @@ export default function Register() {
                 </div>
                 {errors.confirmPassword && <span className="reg-error-text">{errors.confirmPassword}</span>}
               </div>
-
-              {/* Referral Code */}
-              {accountType === 'individual' && (
-                <div className="reg-input-group full-width">
-                  <label className="reg-input-label">Referral Code (Optional)</label>
-                  <div className="input-wrapper">
-                    <Tag className="input-icon" size={18} />
-                    <input
-                      type="text"
-                      name="reg_user_referral"
-                      autoComplete="off"
-                      className="reg-input-field"
-                      placeholder="Enter referral code (optional)"
-                      value={referralCode}
-                      onChange={(e) => setReferralCode(e.target.value)}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
 
             <div className="terms-checkbox">

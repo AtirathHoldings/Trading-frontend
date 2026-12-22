@@ -476,19 +476,6 @@ const Profile: React.FC = () => {
                   )}
                 </div>
                 <div className="info-row">
-                  <span className="info-label">Nationality</span>
-                  {editingCard === TAB_PERSONAL ? (
-                    <input
-                      type="text"
-                      value={personalForm.nationality}
-                      onChange={(e) => setPersonalForm({ ...personalForm, nationality: e.target.value })}
-                      style={inputStyle}
-                    />
-                  ) : (
-                    <span className="info-val">{personalForm.nationality || '-'}</span>
-                  )}
-                </div>
-                <div className="info-row">
                   <span className="info-label">PAN Number</span>
                   {editingCard === TAB_PERSONAL ? (
                     <input
@@ -509,19 +496,6 @@ const Profile: React.FC = () => {
                       <span className="verified-sm">{personalForm.aadhaarStatus}</span>
                     )}
                   </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Occupation</span>
-                  {editingCard === TAB_PERSONAL ? (
-                    <input
-                      type="text"
-                      value={personalForm.occupation}
-                      onChange={(e) => setPersonalForm({ ...personalForm, occupation: e.target.value })}
-                      style={inputStyle}
-                    />
-                  ) : (
-                    <span className="info-val">{personalForm.occupation || '-'}</span>
-                  )}
                 </div>
                 <div className="info-row">
                   <span className="info-label">Company Name</span>

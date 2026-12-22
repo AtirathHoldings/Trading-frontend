@@ -402,6 +402,12 @@ export default function RegisterStep3() {
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
         setCapturedPhoto(dataUrl);
         saveKycSelfie(dataUrl);
+        setErrors(prev => {
+          if (!prev.livePhoto) return prev;
+          const next = { ...prev };
+          delete next.livePhoto;
+          return next;
+        });
         stopCamera();
       }
     } catch (err) {
@@ -426,6 +432,12 @@ export default function RegisterStep3() {
         setCapturedPhoto(dataUrl);
         if (dataUrl) {
           saveKycSelfie(dataUrl);
+          setErrors(prev => {
+            if (!prev.livePhoto) return prev;
+            const next = { ...prev };
+            delete next.livePhoto;
+            return next;
+          });
         }
       };
       reader.readAsDataURL(file);
@@ -765,6 +777,7 @@ export default function RegisterStep3() {
       return;
     }
 
+    setErrors({});
     setApiError('');
     setIsPreviewing(true);
     setTimeout(() => {
@@ -1235,7 +1248,7 @@ export default function RegisterStep3() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Registration Number / CIN</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingCin')}</strong></div>
                       )}
                       {localStorage.getItem('pendingIncorporationDate') && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Incorporation Date</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{localStorage.getItem('pendingIncorporationDate')}</strong></div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}><span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>Incorporation Date</span><strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{(localStorage.getItem('pendingIncorporationDate') || '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3-$2-$1')}</strong></div>
                       )}
                     </>
                   ) : (
@@ -1310,7 +1323,7 @@ export default function RegisterStep3() {
                     <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>
                       {isCorporate ? 'Incorporation Date' : 'Date of Birth'}
                     </span>
-                    <strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{formData.dob}</strong>
+                    <strong style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{(formData.dob || '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3-$2-$1')}</strong>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <span style={{ color: 'var(--grey-text)', fontSize: '0.85rem', fontWeight: 500 }}>
@@ -1881,7 +1894,7 @@ export default function RegisterStep3() {
                           <CheckCircle2 size={14} /> {uploadedDocs.addressProof.name}
                         </span>
                       ) : (
-                        'Upload Address Proof (Aadhaar / Passport / Voter ID)'
+                        isCorporate ? 'Upload Address Proof (CIN)' : 'Upload Address Proof (Aadhaar / Passport / Voter ID)'
                       )}
                     </div>
                     <div className="reg3-upload-formats">PDF, JPG or PNG (Max 5 MB)</div>
@@ -1912,7 +1925,7 @@ export default function RegisterStep3() {
                           <CheckCircle2 size={14} /> {uploadedDocs.identityProof.name}
                         </span>
                       ) : (
-                        'Upload Identity Proof (PAN / Passport / Voter ID)'
+                        isCorporate ? 'Upload Identity Proof (PAN / TAN)' : 'Upload Identity Proof (PAN / Passport / Voter ID)'
                       )}
                     </div>
                     <div className="reg3-upload-formats">PDF, JPG or PNG (Max 5 MB)</div>

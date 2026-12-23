@@ -119,6 +119,11 @@ export default function Register() {
 
     const domainLower = domainPart.toLowerCase();
 
+    // For Individual accounts, require @gmail.com
+    if (accountType === 'individual' && domainLower !== 'gmail.com') {
+      return 'Please enter a valid Gmail address (e.g., name@gmail.com)';
+    }
+
     // Catch common typos like admin@gmail.co or incomplete providers
     if (domainLower.startsWith('gmail.') && !domainLower.endsWith('.com') && !domainLower.endsWith('.in')) {
       return 'Please enter a valid email address (e.g., admin@gmail.com)';
@@ -264,12 +269,33 @@ export default function Register() {
     }
   };
 
+  const validatePasswordStrength = (val: string): string => {
+    if (!val || val.length < 8) {
+      return 'Password must be at least 8 characters';
+    }
+    if (val.length > 50) {
+      return 'Password cannot exceed 50 characters';
+    }
+    if (!/[A-Z]/.test(val)) {
+      return 'Password must include at least one uppercase letter';
+    }
+    if (!/[a-z]/.test(val)) {
+      return 'Password must include at least one lowercase letter';
+    }
+    if (!/\d/.test(val)) {
+      return 'Password must include at least one number';
+    }
+    if (!/[^A-Za-z0-9]/.test(val)) {
+      return 'Password must include at least one special character';
+    }
+    return '';
+  };
+
   const handlePasswordChange = (val: string) => {
     setPassword(val);
-    if (!val || val.length < 8) {
-      setErrors(prev => ({ ...prev, password: 'Password must be at least 8 characters' }));
-    } else if (val.length > 50) {
-      setErrors(prev => ({ ...prev, password: 'Password cannot exceed 50 characters' }));
+    const pwdErr = validatePasswordStrength(val);
+    if (pwdErr) {
+      setErrors(prev => ({ ...prev, password: pwdErr }));
     } else {
       setErrors(prev => {
         const next = { ...prev };
@@ -370,10 +396,9 @@ export default function Register() {
       err.mobile = 'Mobile number must be exactly 10 digits';
     }
 
-    if (!password || password.length < 8) {
-      err.password = 'Password must be at least 8 characters';
-    } else if (password.length > 50) {
-      err.password = 'Password cannot exceed 50 characters';
+    const passwordErr = validatePasswordStrength(password);
+    if (passwordErr) {
+      err.password = passwordErr;
     }
 
     if (!confirmPassword) {

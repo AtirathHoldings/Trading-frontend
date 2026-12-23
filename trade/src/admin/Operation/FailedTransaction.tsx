@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   ChevronDown,
@@ -58,6 +58,19 @@ const FailedTransaction: React.FC = () => {
   const [selectedCompany, setSelectedCompany] = useState<string>('All Companies');
   const [detailTab, setDetailTab] = useState<'details' | 'logs' | 'documents' | 'related'>('details');
   const [showCompanyMenu, setShowCompanyMenu] = useState<boolean>(false);
+  const [companySearch, setCompanySearch] = useState<string>('');
+  const companyMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyMenuRef.current && !companyMenuRef.current.contains(e.target as Node)) {
+        setShowCompanyMenu(false);
+        setCompanySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterCompany, setFilterCompany] = useState<string>('All Companies');
   const [filterType, setFilterType] = useState<string>('All Transaction Types');
@@ -301,22 +314,73 @@ const FailedTransaction: React.FC = () => {
             <p>View and manage failed trades, transfers, settlements and payment transactions.</p>
           </div>
 
-          <div className="ft-title-controls" style={{ position: 'relative' }}>
-            <button className="ft-company-picker-btn" onClick={() => setShowCompanyMenu(!showCompanyMenu)}>
+          <div className="ft-title-controls" ref={companyMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="ft-company-picker-btn"
+              onClick={() => {
+                setShowCompanyMenu((o) => {
+                  if (o) setCompanySearch('');
+                  return !o;
+                });
+              }}
+            >
               <span>{selectedCompany}</span>
               <ChevronDown size={12} color="#64748b" />
             </button>
             {showCompanyMenu && (
-              <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: '6px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', minWidth: '180px', zIndex: 50, overflow: 'hidden' }}>
-                {['All Companies', ...Array.from(new Set(failedListState.map((s) => s.company).filter(Boolean)))].map((c) => (
-                  <div
-                    key={c}
-                    onClick={() => { setSelectedCompany(c); setShowCompanyMenu(false); setCurrentPage(1); }}
-                    style={{ padding: '8px 12px', fontSize: '13px', fontWeight: selectedCompany === c ? 700 : 500, color: selectedCompany === c ? '#2563eb' : '#334155', backgroundColor: selectedCompany === c ? '#eff6ff' : '#ffffff', cursor: 'pointer' }}
-                  >
-                    {c}
+              <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', width: '250px', zIndex: 50, overflow: 'hidden' }}>
+                <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                    <input
+                      type="text"
+                      value={companySearch}
+                      onChange={(e) => setCompanySearch(e.target.value)}
+                      placeholder="Search company..."
+                      autoFocus
+                      style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                    />
+                    {companySearch && (
+                      <button
+                        type="button"
+                        onClick={() => setCompanySearch('')}
+                        aria-label="Clear search"
+                        style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
-                ))}
+                </div>
+                <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                  {(() => {
+                    const allCompanies = ['All Companies', ...Array.from(new Set(failedListState.map((s) => s.company).filter(Boolean)))];
+                    const filtered = allCompanies.filter((c) =>
+                      c.toLowerCase().includes(companySearch.trim().toLowerCase())
+                    );
+                    if (filtered.length === 0) {
+                      return (
+                        <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching companies</div>
+                      );
+                    }
+                    return filtered.map((c) => (
+                      <div
+                        key={c}
+                        onClick={() => {
+                          setSelectedCompany(c);
+                          setFilterCompany(c);
+                          setShowCompanyMenu(false);
+                          setCompanySearch('');
+                          setCurrentPage(1);
+                        }}
+                        style={{ padding: '7px 10px', fontSize: '12px', borderRadius: '6px', fontWeight: selectedCompany === c ? 600 : 500, color: selectedCompany === c ? '#2563eb' : '#334155', backgroundColor: selectedCompany === c ? '#eff6ff' : 'transparent', cursor: 'pointer' }}
+                      >
+                        {c}
+                      </div>
+                    ));
+                  })()}
+                </div>
               </div>
             )}
           </div>

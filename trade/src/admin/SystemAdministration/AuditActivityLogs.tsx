@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { adminSystemApi } from '../adminApi';
 import { 
   FileText, 
@@ -121,6 +121,21 @@ const AuditActivityLogs: React.FC = () => {
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [hoveredModule, setHoveredModule] = useState<{ label: string; count: number; pct: string; color: string } | null>(null);
+
+  const [showCompanyMenu, setShowCompanyMenu] = useState<boolean>(false);
+  const [companySearch, setCompanySearch] = useState<string>('');
+  const companyMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyMenuRef.current && !companyMenuRef.current.contains(e.target as Node)) {
+        setShowCompanyMenu(false);
+        setCompanySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -396,18 +411,77 @@ const AuditActivityLogs: React.FC = () => {
           </div>
 
           <div className="aal-header-actions">
-            <select 
-              className="aal-company-select"
-              value={selectedSubsidiary}
-              onChange={(e) => setSelectedSubsidiary(e.target.value)}
-            >
-              <option value="All">All Companies</option>
-              {Array.from(new Set(logs.map((l: any) => l.company).filter(Boolean))).map((comp: any) => (
-                <option key={comp} value={comp}>{comp}</option>
-              ))}
-              <option value="FinTech Subsidiary Corp">FinTech Subsidiary Corp</option>
-              <option value="Global Escrow Partners">Global Escrow Partners</option>
-            </select>
+            <div ref={companyMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="aal-company-select"
+                onClick={() => {
+                  setShowCompanyMenu((o) => {
+                    if (o) setCompanySearch('');
+                    return !o;
+                  });
+                }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', cursor: 'pointer' }}
+              >
+                <span>{selectedSubsidiary === 'All' ? 'All Companies' : selectedSubsidiary}</span>
+                <span style={{ fontSize: '10px', color: '#64748b' }}>▼</span>
+              </button>
+
+              {showCompanyMenu && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                  <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                      <input
+                        type="text"
+                        value={companySearch}
+                        onChange={(e) => setCompanySearch(e.target.value)}
+                        placeholder="Search company..."
+                        autoFocus
+                        style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                      />
+                      {companySearch && (
+                        <button
+                          type="button"
+                          onClick={() => setCompanySearch('')}
+                          aria-label="Clear search"
+                          style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {(() => {
+                      const allCompanies = Array.from(new Set(['All Companies', ...(logs.map((l: any) => l.company).filter(Boolean) as string[]), 'FinTech Subsidiary Corp', 'Global Escrow Partners']));
+                      const filtered = allCompanies.filter((c) =>
+                        c.toLowerCase().includes(companySearch.trim().toLowerCase())
+                      );
+                      if (filtered.length === 0) {
+                        return (
+                          <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching companies</div>
+                        );
+                      }
+                      return filtered.map((c) => (
+                        <div
+                          key={c}
+                          onClick={() => {
+                            setSelectedSubsidiary(c);
+                            setCurrentPage(1);
+                            setShowCompanyMenu(false);
+                            setCompanySearch('');
+                          }}
+                          style={{ padding: '7px 10px', fontSize: '12px', borderRadius: '6px', fontWeight: (selectedSubsidiary === c || (selectedSubsidiary === 'All' && c === 'All Companies')) ? 600 : 500, color: (selectedSubsidiary === c || (selectedSubsidiary === 'All' && c === 'All Companies')) ? '#2563eb' : '#334155', backgroundColor: (selectedSubsidiary === c || (selectedSubsidiary === 'All' && c === 'All Companies')) ? '#eff6ff' : 'transparent', cursor: 'pointer' }}
+                        >
+                          {c}
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <button 
               className="aal-export-btn"

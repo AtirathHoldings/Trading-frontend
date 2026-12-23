@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Building2,
@@ -9,6 +9,8 @@ import {
   ExternalLink,
   Edit3,
   ChevronDown,
+  Search,
+  X,
   PieChart as PieChartIcon,
   BarChart2,
   Users,
@@ -99,11 +101,25 @@ const CompanyProfile = () => {
   const location = useLocation();
   const initialSub = (location.state as any)?.subsidiary || 'All Subsidiaries';
   const [selectedSubsidiary, setSelectedSubsidiary] = useState(initialSub);
+  const [isSubsidiaryMenuOpen, setIsSubsidiaryMenuOpen] = useState(false);
+  const [subsidiarySearch, setSubsidiarySearch] = useState('');
+  const subsidiaryMenuRef = useRef<HTMLDivElement>(null);
   const [entityOptions, setEntityOptions] = useState<string[]>([]);
   const [subsidiariesList, setSubsidiariesList] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (subsidiaryMenuRef.current && !subsidiaryMenuRef.current.contains(e.target as Node)) {
+        setIsSubsidiaryMenuOpen(false);
+        setSubsidiarySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -115,6 +131,17 @@ const CompanyProfile = () => {
     return () => { isMounted = false; };
   }, []);
   const [profileData, setProfileData] = useState<any>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (subsidiaryMenuRef.current && !subsidiaryMenuRef.current.contains(e.target as Node)) {
+        setIsSubsidiaryMenuOpen(false);
+        setSubsidiarySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -242,17 +269,75 @@ const CompanyProfile = () => {
                 Back
               </button>
             )}
-            <div className="profile-select-btn">
-              <select
-                value={selectedSubsidiary}
-                onChange={(e) => setSelectedSubsidiary(e.target.value)}
-                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+            <div ref={subsidiaryMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="profile-select-btn"
+                onClick={() => {
+                  setIsSubsidiaryMenuOpen((o) => {
+                    if (o) setSubsidiarySearch('');
+                    return !o;
+                  });
+                }}
               >
-                <option value="All Subsidiaries">All Subsidiaries</option>
-                {entityOptions.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
+                <span>{selectedSubsidiary}</span>
+                <ChevronDown size={14} color="#64748b" />
+              </button>
+
+              {isSubsidiaryMenuOpen && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                  <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                      <input
+                        type="text"
+                        value={subsidiarySearch}
+                        onChange={(e) => setSubsidiarySearch(e.target.value)}
+                        placeholder="Search subsidiary..."
+                        autoFocus
+                        style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                      />
+                      {subsidiarySearch && (
+                        <button
+                          type="button"
+                          onClick={() => setSubsidiarySearch('')}
+                          aria-label="Clear search"
+                          style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {(() => {
+                      const allOptions = ['All Subsidiaries', ...entityOptions];
+                      const filtered = allOptions.filter((name) =>
+                        name.toLowerCase().includes(subsidiarySearch.trim().toLowerCase())
+                      );
+                      if (filtered.length === 0) {
+                        return (
+                          <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching subsidiaries</div>
+                        );
+                      }
+                      return filtered.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSubsidiary(name);
+                            setIsSubsidiaryMenuOpen(false);
+                            setSubsidiarySearch('');
+                          }}
+                          style={{ width: '100%', textAlign: 'left', padding: '7px 10px', border: 'none', borderRadius: '6px', backgroundColor: selectedSubsidiary === name ? '#eff6ff' : 'transparent', color: selectedSubsidiary === name ? '#2563eb' : '#334155', fontSize: '12px', fontWeight: selectedSubsidiary === name ? 600 : 500, cursor: 'pointer' }}
+                        >
+                          {name}
+                        </button>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{ position: 'relative' }}>

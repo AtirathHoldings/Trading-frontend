@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminComplianceApi, adminParentApi } from '../adminApi';
 import {
@@ -41,6 +41,20 @@ const KycReview: React.FC = () => {
 
   // State
   const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
+  const [isEntityMenuOpen, setIsEntityMenuOpen] = useState(false);
+  const [entitySearch, setEntitySearch] = useState('');
+  const entityMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (entityMenuRef.current && !entityMenuRef.current.contains(e.target as Node)) {
+        setIsEntityMenuOpen(false);
+        setEntitySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [dateRange] = useState('01 Apr 2026 - 30 Sep 2026');
   const [activeCategory, setActiveCategory] = useState('All Requests');
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,7 +75,21 @@ const KycReview: React.FC = () => {
     name: '',
     entityType: 'Individual Investor',
     panCin: '',
-    riskLevel: 'Low' as 'Low' | 'Medium' | 'High'
+    riskLevel: 'Low' as 'Low' | 'Medium' | 'High',
+    email: '',
+    phone: '',
+    address: '',
+    dob: '',
+    aadhaar: '',
+    occupation: '',
+    sourceOfFunds: '',
+    din: '',
+    designation: '',
+    employeeId: '',
+    authorizedSignatory: '',
+    companyPan: '',
+    relationshipCategory: '',
+    pepStatus: 'No',
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -217,17 +245,76 @@ const KycReview: React.FC = () => {
           </div>
 
           <div className="kyc-header-controls">
-            <div className="kyc-select-btn">
-              <select
-                value={selectedEntity}
-                onChange={(e) => setSelectedEntity(e.target.value)}
-                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+            <div ref={entityMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="kyc-select-btn"
+                onClick={() => {
+                  setIsEntityMenuOpen((o) => {
+                    if (o) setEntitySearch('');
+                    return !o;
+                  });
+                }}
               >
-                <option value="All Subsidiaries">All Subsidiaries</option>
-                {entityOptions.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
+                <span>{selectedEntity}</span>
+                <ChevronDown size={14} color="#64748b" />
+              </button>
+
+              {isEntityMenuOpen && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                  <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                      <input
+                        type="text"
+                        value={entitySearch}
+                        onChange={(e) => setEntitySearch(e.target.value)}
+                        placeholder="Search subsidiary..."
+                        autoFocus
+                        style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                      />
+                      {entitySearch && (
+                        <button
+                          type="button"
+                          onClick={() => setEntitySearch('')}
+                          aria-label="Clear search"
+                          style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {(() => {
+                      const allOptions = ['All Subsidiaries', ...entityOptions];
+                      const filtered = allOptions.filter((name) =>
+                        name.toLowerCase().includes(entitySearch.trim().toLowerCase())
+                      );
+                      if (filtered.length === 0) {
+                        return (
+                          <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching subsidiaries</div>
+                        );
+                      }
+                      return filtered.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEntity(name);
+                            setCurrentPage(1);
+                            setIsEntityMenuOpen(false);
+                            setEntitySearch('');
+                          }}
+                          style={{ width: '100%', textAlign: 'left', padding: '7px 10px', border: 'none', borderRadius: '6px', backgroundColor: selectedEntity === name ? '#eff6ff' : 'transparent', color: selectedEntity === name ? '#2563eb' : '#334155', fontSize: '12px', fontWeight: selectedEntity === name ? 600 : 500, cursor: 'pointer' }}
+                        >
+                          {name}
+                        </button>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
 
             <button className="kyc-new-request-btn" onClick={() => setShowNewKycModal(true)}>
@@ -853,42 +940,59 @@ const KycReview: React.FC = () => {
                   reqId: `KYC-${String(kycData.length + 1).padStart(4, '0')}`,
                   name: newKycForm.name.trim(),
                   entityType: newKycForm.entityType,
-                  panCin: newKycForm.panCin.trim(),
+                  panCin: newKycForm.panCin.trim().toUpperCase(),
                   reqDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
                   status: 'Pending',
                   riskLevel: newKycForm.riskLevel,
                   initials: newKycForm.name.trim().slice(0, 2).toUpperCase(),
-                  dob: '-',
-                  email: '-',
-                  phone: '-',
-                  address: '-',
+                  dob: newKycForm.dob || '-',
+                  email: newKycForm.email.trim() || '-',
+                  phone: newKycForm.phone.trim() || '-',
+                  address: newKycForm.address.trim() || '-',
+                  aadhaar: newKycForm.aadhaar.trim() || undefined,
                   nationality: 'Indian',
-                  occupation: '-',
-                  sourceOfFunds: '-',
-                  pepStatus: 'No',
+                  occupation:
+                    newKycForm.entityType === 'Director / KMP'
+                      ? newKycForm.designation.trim() || 'Director / KMP'
+                      : newKycForm.entityType === 'Employee'
+                        ? `${newKycForm.designation.trim() || 'Employee'}${newKycForm.employeeId ? ` (${newKycForm.employeeId})` : ''}`
+                        : newKycForm.entityType === 'Corporate Investor'
+                          ? newKycForm.authorizedSignatory.trim() || 'Corporate'
+                          : newKycForm.entityType === 'Other'
+                            ? newKycForm.relationshipCategory.trim() || 'Other'
+                            : newKycForm.occupation.trim() || '-',
+                  sourceOfFunds: newKycForm.sourceOfFunds.trim() || '-',
+                  pepStatus: newKycForm.pepStatus || 'No',
                   sanctionsCheck: 'Clear',
                   adverseMedia: 'None'
                 };
                 setKycData(prev => [created, ...prev]);
-                setNewKycForm({ name: '', entityType: 'Individual Investor', panCin: '', riskLevel: 'Low' });
+                setNewKycForm({
+                  name: '',
+                  entityType: 'Individual Investor',
+                  panCin: '',
+                  riskLevel: 'Low',
+                  email: '',
+                  phone: '',
+                  address: '',
+                  dob: '',
+                  aadhaar: '',
+                  occupation: '',
+                  sourceOfFunds: '',
+                  din: '',
+                  designation: '',
+                  employeeId: '',
+                  authorizedSignatory: '',
+                  companyPan: '',
+                  relationshipCategory: '',
+                  pepStatus: 'No',
+                });
                 setShowNewKycModal(false);
               }}
-              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '72vh', overflowY: 'auto', paddingRight: '4px' }}
             >
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Name / Entity *</label>
-                <input
-                  type="text"
-                  required
-                  value={newKycForm.name}
-                  onChange={(e) => setNewKycForm({ ...newKycForm, name: e.target.value })}
-                  placeholder="Enter investor or entity name..."
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity Type *</label>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Entity / Role Type *</label>
                 <select
                   required
                   value={newKycForm.entityType}
@@ -903,30 +1007,264 @@ const KycReview: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>PAN / CIN *</label>
-                <input
-                  type="text"
-                  required
-                  value={newKycForm.panCin}
-                  onChange={(e) => setNewKycForm({ ...newKycForm, panCin: e.target.value })}
-                  placeholder="Enter PAN or CIN..."
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    {newKycForm.entityType === 'Corporate Investor'
+                      ? 'Company / Entity Name *'
+                      : newKycForm.entityType === 'Director / KMP'
+                        ? 'Director / KMP Name *'
+                        : newKycForm.entityType === 'Employee'
+                          ? 'Employee Full Name *'
+                          : newKycForm.entityType === 'Other'
+                            ? 'Stakeholder / Entity Name *'
+                            : 'Full Name *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newKycForm.name}
+                    onChange={(e) => setNewKycForm({ ...newKycForm, name: e.target.value })}
+                    placeholder={newKycForm.entityType === 'Corporate Investor' ? 'Enter company name...' : 'Enter full name...'}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    {newKycForm.entityType === 'Corporate Investor' ? 'CIN / Registration No *' : 'PAN Number *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newKycForm.panCin}
+                    onChange={(e) => setNewKycForm({ ...newKycForm, panCin: e.target.value.toUpperCase() })}
+                    placeholder={newKycForm.entityType === 'Corporate Investor' ? 'e.g. U74900DL2015PTC282029' : 'e.g. ABCDE1234F'}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Risk Level *</label>
-                <select
-                  required
-                  value={newKycForm.riskLevel}
-                  onChange={(e) => setNewKycForm({ ...newKycForm, riskLevel: e.target.value as 'Low' | 'Medium' | 'High' })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Email Address</label>
+                  <input
+                    type="email"
+                    value={newKycForm.email}
+                    onChange={(e) => setNewKycForm({ ...newKycForm, email: e.target.value })}
+                    placeholder="Enter email..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Mobile Number</label>
+                  <input
+                    type="tel"
+                    value={newKycForm.phone}
+                    onChange={(e) => setNewKycForm({ ...newKycForm, phone: e.target.value })}
+                    placeholder="Enter 10-digit mobile..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic Role-Specific Fields */}
+              {newKycForm.entityType === 'Individual Investor' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Date of Birth *</label>
+                    <input
+                      type="date"
+                      required
+                      value={newKycForm.dob}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, dob: e.target.value })}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Aadhaar Number</label>
+                    <input
+                      type="text"
+                      maxLength={12}
+                      value={newKycForm.aadhaar}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, aadhaar: e.target.value.replace(/\D/g, '') })}
+                      placeholder="12-digit Aadhaar"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Occupation</label>
+                    <input
+                      type="text"
+                      value={newKycForm.occupation}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, occupation: e.target.value })}
+                      placeholder="e.g. Business, Salaried"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Source of Funds</label>
+                    <input
+                      type="text"
+                      value={newKycForm.sourceOfFunds}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, sourceOfFunds: e.target.value })}
+                      placeholder="e.g. Salary, Investments"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {newKycForm.entityType === 'Corporate Investor' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Authorized Signatory *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newKycForm.authorizedSignatory}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, authorizedSignatory: e.target.value })}
+                      placeholder="Signatory full name"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Company PAN</label>
+                    <input
+                      type="text"
+                      value={newKycForm.companyPan}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, companyPan: e.target.value.toUpperCase() })}
+                      placeholder="e.g. AAACA1234A"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Incorporation Date</label>
+                    <input
+                      type="date"
+                      value={newKycForm.dob}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, dob: e.target.value })}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Source of Funds</label>
+                    <input
+                      type="text"
+                      value={newKycForm.sourceOfFunds}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, sourceOfFunds: e.target.value })}
+                      placeholder="e.g. Corporate Treasury"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {newKycForm.entityType === 'Director / KMP' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>DIN Number *</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={8}
+                      value={newKycForm.din}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, din: e.target.value.replace(/\D/g, '') })}
+                      placeholder="8-digit DIN"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Designation *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newKycForm.designation}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, designation: e.target.value })}
+                      placeholder="e.g. Managing Director, CFO"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>PEP Status</label>
+                    <select
+                      value={newKycForm.pepStatus}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, pepStatus: e.target.value })}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    >
+                      <option value="No">No</option>
+                      <option value="Yes">Yes</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {newKycForm.entityType === 'Employee' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Employee ID *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newKycForm.employeeId}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, employeeId: e.target.value })}
+                      placeholder="e.g. EMP-1024"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Department / Role</label>
+                    <input
+                      type="text"
+                      value={newKycForm.designation}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, designation: e.target.value })}
+                      placeholder="e.g. Finance, Operations"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {newKycForm.entityType === 'Other' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Relationship / Category *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newKycForm.relationshipCategory}
+                      onChange={(e) => setNewKycForm({ ...newKycForm, relationshipCategory: e.target.value })}
+                      placeholder="e.g. Vendor, Advisor, Trustee"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Address</label>
+                  <input
+                    type="text"
+                    value={newKycForm.address}
+                    onChange={(e) => setNewKycForm({ ...newKycForm, address: e.target.value })}
+                    placeholder="Enter address..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Risk Level *</label>
+                  <select
+                    required
+                    value={newKycForm.riskLevel}
+                    onChange={(e) => setNewKycForm({ ...newKycForm, riskLevel: e.target.value as 'Low' | 'Medium' | 'High' })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                  </select>
+                </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>

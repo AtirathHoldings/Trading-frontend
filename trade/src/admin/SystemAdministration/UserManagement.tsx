@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Users, 
   UserCheck, 
@@ -91,7 +91,21 @@ export default function UserManagement() {
   const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('All Users');
-  const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string>('Atirath Holdings');
+  const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string>('All Companies');
+  const [showCompanyMenu, setShowCompanyMenu] = useState<boolean>(false);
+  const [companySearch, setCompanySearch] = useState<string>('');
+  const companyMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyMenuRef.current && !companyMenuRef.current.contains(e.target as Node)) {
+        setShowCompanyMenu(false);
+        setCompanySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [companyFilter, setCompanyFilter] = useState<string>('All Companies');
   const [deptFilter, setDeptFilter] = useState<string>('All Departments');
@@ -293,21 +307,78 @@ export default function UserManagement() {
 
         <div className="usr-header-actions">
           {/* Company Filter Dropdown */}
-          <select 
-            className="usr-company-select"
-            value={selectedCompanyFilter}
-            onChange={(e) => {
-              setSelectedCompanyFilter(e.target.value);
-              showToast(`Company filtered: ${e.target.value}`);
-            }}
-          >
-            <option value="Atirath Holdings">Atirath Holdings</option>
-            <option value="Atirath Traders">Atirath Traders</option>
-            <option value="Atirath Technologies">Atirath Technologies</option>
-            <option value="Farm Vantara">Farm Vantara</option>
-            <option value="Sunrise Ventures">Sunrise Ventures</option>
-            <option value="Green Future Fund">Green Future Fund</option>
-          </select>
+          <div ref={companyMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="usr-company-select"
+              onClick={() => {
+                setShowCompanyMenu((o) => {
+                  if (o) setCompanySearch('');
+                  return !o;
+                });
+              }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', cursor: 'pointer' }}
+            >
+              <span>{selectedCompanyFilter}</span>
+              <span style={{ fontSize: '10px', color: '#64748b' }}>▼</span>
+            </button>
+
+            {showCompanyMenu && (
+              <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                    <input
+                      type="text"
+                      value={companySearch}
+                      onChange={(e) => setCompanySearch(e.target.value)}
+                      placeholder="Search company..."
+                      autoFocus
+                      style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                    />
+                    {companySearch && (
+                      <button
+                        type="button"
+                        onClick={() => setCompanySearch('')}
+                        aria-label="Clear search"
+                        style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                  {(() => {
+                    const allCompanies = ['All Companies', 'Atirath Holdings', 'Atirath Traders', 'Atirath Technologies', 'Farm Vantara', 'Sunrise Ventures', 'Green Future Fund'];
+                    const filtered = allCompanies.filter((c) =>
+                      c.toLowerCase().includes(companySearch.trim().toLowerCase())
+                    );
+                    if (filtered.length === 0) {
+                      return (
+                        <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching companies</div>
+                      );
+                    }
+                    return filtered.map((c) => (
+                      <div
+                        key={c}
+                        onClick={() => {
+                          setSelectedCompanyFilter(c);
+                          setCompanyFilter(c);
+                          setShowCompanyMenu(false);
+                          setCompanySearch('');
+                          showToast(`Company filtered: ${c}`);
+                        }}
+                        style={{ padding: '7px 10px', fontSize: '12px', borderRadius: '6px', fontWeight: selectedCompanyFilter === c ? 600 : 500, color: selectedCompanyFilter === c ? '#2563eb' : '#334155', backgroundColor: selectedCompanyFilter === c ? '#eff6ff' : 'transparent', cursor: 'pointer' }}
+                      >
+                        {c}
+                      </div>
+                    ));
+                  })()}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Add User Button */}
           <button 

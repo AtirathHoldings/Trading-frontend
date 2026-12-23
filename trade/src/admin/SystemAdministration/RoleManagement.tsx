@@ -197,7 +197,21 @@ export default function RoleManagement() {
   const currentTabItem = roleTabItems.find(t => t.label === activeTab) || roleTabItems[0];
   const CurrentTabIcon = currentTabItem.icon;
 
-  const [selectedCompany, setSelectedCompany] = useState<string>('Atirath Holdings');
+  const [selectedCompany, setSelectedCompany] = useState<string>('All Companies');
+  const [showCompanyMenu, setShowCompanyMenu] = useState<boolean>(false);
+  const [companySearch, setCompanySearch] = useState<string>('');
+  const companyMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyMenuRef.current && !companyMenuRef.current.contains(e.target as Node)) {
+        setShowCompanyMenu(false);
+        setCompanySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const typeOptions = [
     { label: 'All Role Types', value: 'All Role Types' },
@@ -220,6 +234,7 @@ export default function RoleManagement() {
   ];
 
   const companyOptions = [
+    { label: 'All Companies', value: 'All Companies' },
     { label: 'Atirath Holdings', value: 'Atirath Holdings' },
     { label: 'Farm Vantara', value: 'Farm Vantara' },
     { label: 'Atirath Traders', value: 'Atirath Traders' },
@@ -368,15 +383,76 @@ export default function RoleManagement() {
           </div>
 
           <div className="role-header-actions">
-            <RoleCustomSelect
-              className="role-header-company-custom-select"
-              value={selectedCompany}
-              onChange={(val) => {
-                setSelectedCompany(val);
-                showToast(`Company changed to ${val}`);
-              }}
-              options={companyOptions}
-            />
+            <div ref={companyMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="role-header-company-custom-select"
+                onClick={() => {
+                  setShowCompanyMenu((o) => {
+                    if (o) setCompanySearch('');
+                    return !o;
+                  });
+                }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px 12px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px', fontWeight: 500, color: '#1e293b', cursor: 'pointer', minWidth: '165px' }}
+              >
+                <span>{selectedCompany}</span>
+                <span style={{ fontSize: '10px', color: '#64748b' }}>▼</span>
+              </button>
+
+              {showCompanyMenu && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                  <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                      <input
+                        type="text"
+                        value={companySearch}
+                        onChange={(e) => setCompanySearch(e.target.value)}
+                        placeholder="Search company..."
+                        autoFocus
+                        style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                      />
+                      {companySearch && (
+                        <button
+                          type="button"
+                          onClick={() => setCompanySearch('')}
+                          aria-label="Clear search"
+                          style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {(() => {
+                      const filtered = companyOptions.filter((opt) =>
+                        opt.label.toLowerCase().includes(companySearch.trim().toLowerCase())
+                      );
+                      if (filtered.length === 0) {
+                        return (
+                          <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching companies</div>
+                        );
+                      }
+                      return filtered.map((opt) => (
+                        <div
+                          key={opt.value}
+                          onClick={() => {
+                            setSelectedCompany(opt.value);
+                            setShowCompanyMenu(false);
+                            setCompanySearch('');
+                            showToast(`Company changed to ${opt.label}`);
+                          }}
+                          style={{ padding: '7px 10px', fontSize: '12px', borderRadius: '6px', fontWeight: selectedCompany === opt.value ? 600 : 500, color: selectedCompany === opt.value ? '#2563eb' : '#334155', backgroundColor: selectedCompany === opt.value ? '#eff6ff' : 'transparent', cursor: 'pointer' }}
+                        >
+                          {opt.label}
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

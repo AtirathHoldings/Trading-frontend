@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, Search, CheckCircle, MinusCircle, Filter,
@@ -44,6 +44,20 @@ const SuspiciousTransactions: React.FC = () => {
   // Control states
   const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
   const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [isEntityMenuOpen, setIsEntityMenuOpen] = useState(false);
+  const [entitySearch, setEntitySearch] = useState('');
+  const entityMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (entityMenuRef.current && !entityMenuRef.current.contains(e.target as Node)) {
+        setIsEntityMenuOpen(false);
+        setEntitySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState('All');
@@ -197,17 +211,76 @@ const SuspiciousTransactions: React.FC = () => {
           </div>
 
           <div className="st-header-controls">
-            <div className="st-select-btn">
-              <select
-                value={selectedEntity}
-                onChange={(e) => setSelectedEntity(e.target.value)}
-                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit', cursor: 'pointer' }}
+            <div ref={entityMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="st-select-btn"
+                onClick={() => {
+                  setIsEntityMenuOpen((o) => {
+                    if (o) setEntitySearch('');
+                    return !o;
+                  });
+                }}
               >
-                <option value="All Subsidiaries">All Subsidiaries</option>
-                {entityOptions.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
+                <span>{selectedEntity}</span>
+                <ChevronDown size={14} color="#64748b" />
+              </button>
+
+              {isEntityMenuOpen && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                  <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                      <input
+                        type="text"
+                        value={entitySearch}
+                        onChange={(e) => setEntitySearch(e.target.value)}
+                        placeholder="Search subsidiary..."
+                        autoFocus
+                        style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                      />
+                      {entitySearch && (
+                        <button
+                          type="button"
+                          onClick={() => setEntitySearch('')}
+                          aria-label="Clear search"
+                          style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {(() => {
+                      const allOptions = ['All Subsidiaries', ...entityOptions];
+                      const filtered = allOptions.filter((name) =>
+                        name.toLowerCase().includes(entitySearch.trim().toLowerCase())
+                      );
+                      if (filtered.length === 0) {
+                        return (
+                          <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching subsidiaries</div>
+                        );
+                      }
+                      return filtered.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEntity(name);
+                            setCurrentPage(1);
+                            setIsEntityMenuOpen(false);
+                            setEntitySearch('');
+                          }}
+                          style={{ width: '100%', textAlign: 'left', padding: '7px 10px', border: 'none', borderRadius: '6px', backgroundColor: selectedEntity === name ? '#eff6ff' : 'transparent', color: selectedEntity === name ? '#2563eb' : '#334155', fontSize: '12px', fontWeight: selectedEntity === name ? 600 : 500, cursor: 'pointer' }}
+                        >
+                          {name}
+                        </button>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
 
             <button

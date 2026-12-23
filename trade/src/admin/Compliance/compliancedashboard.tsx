@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminComplianceApi, adminParentApi } from '../adminApi';
 import {
   ShieldCheck, Users, AlertTriangle, FileText, BarChart2,
   PieChart, Calendar, ChevronDown, MoreVertical, ArrowUpRight,
-  Clock, ShieldAlert, Upload
+  Clock, ShieldAlert, Upload, Search, X
 } from 'lucide-react';
 import Header from '../../components/Header';
 import '../../adminstyle/Compliancestyle/compliancedashboard.css';
@@ -104,7 +104,21 @@ const ComplianceDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [selectedEntity, setSelectedEntity] = useState('All Subsidiaries');
   const [entityOptions, setEntityOptions] = useState<string[]>([]);
+  const [isEntityMenuOpen, setIsEntityMenuOpen] = useState(false);
+  const [entitySearch, setEntitySearch] = useState('');
+  const entityMenuRef = useRef<HTMLDivElement>(null);
   const [selectedDateRange] = useState('01 Apr 2026 - 30 Sep 2026');
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (entityMenuRef.current && !entityMenuRef.current.contains(e.target as Node)) {
+        setIsEntityMenuOpen(false);
+        setEntitySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -260,22 +274,76 @@ const ComplianceDashboard: React.FC = () => {
               <p>Monitor regulatory compliance, KYC status, transactions and risk alerts across all subsidiaries.</p>
             </div>
 
-            <div className="compliance-filters-group">
-              <div className="compliance-dropdown">
-                <select
-                  value={selectedEntity}
-                  onChange={(e) => setSelectedEntity(e.target.value)}
-                >
-                  {entityOptions.length === 0 ? (
-                    <option value="All Subsidiaries">All Subsidiaries</option>
-                  ) : (
-                    entityOptions.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))
-                  )}
-                </select>
+            <div className="compliance-filters-group" ref={entityMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="compliance-dropdown"
+                onClick={() => {
+                  setIsEntityMenuOpen((o) => {
+                    if (o) setEntitySearch('');
+                    return !o;
+                  });
+                }}
+                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: '180px' }}
+              >
+                <span>{selectedEntity}</span>
                 <ChevronDown size={14} color="#1d4ed8" />
-              </div>
+              </button>
+
+              {isEntityMenuOpen && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, width: '250px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)', zIndex: 50, overflow: 'hidden' }}>
+                  <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+                      <input
+                        type="text"
+                        value={entitySearch}
+                        onChange={(e) => setEntitySearch(e.target.value)}
+                        placeholder="Search subsidiary..."
+                        autoFocus
+                        style={{ width: '100%', padding: '6px 28px 6px 30px', fontSize: '12px', color: '#1e293b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                      />
+                      {entitySearch && (
+                        <button
+                          type="button"
+                          onClick={() => setEntitySearch('')}
+                          aria-label="Clear search"
+                          style={{ position: 'absolute', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ padding: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {(() => {
+                      const allOptions = entityOptions.length > 0 ? entityOptions : ['All Subsidiaries'];
+                      const filtered = allOptions.filter((opt) =>
+                        opt.toLowerCase().includes(entitySearch.trim().toLowerCase())
+                      );
+                      if (filtered.length === 0) {
+                        return (
+                          <div style={{ padding: '10px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>No matching subsidiaries</div>
+                        );
+                      }
+                      return filtered.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEntity(opt);
+                            setIsEntityMenuOpen(false);
+                            setEntitySearch('');
+                          }}
+                          style={{ width: '100%', textAlign: 'left', padding: '7px 10px', border: 'none', borderRadius: '6px', backgroundColor: selectedEntity === opt ? '#eff6ff' : 'transparent', color: selectedEntity === opt ? '#2563eb' : '#334155', fontSize: '12px', fontWeight: selectedEntity === opt ? 600 : 500, cursor: 'pointer' }}
+                        >
+                          {opt}
+                        </button>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -556,45 +624,45 @@ const ComplianceDashboard: React.FC = () => {
             </div>
 
             <div className="compliance-table-container">
-              <table className="compliance-custom-table">
+              <table className="compliance-custom-table" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                 <thead>
                   <tr>
-                    <th>Date & Time</th>
-                    <th>Entity</th>
-                    <th>Type</th>
-                    <th>Risk Level</th>
-                    <th>Description</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'center' }}>Actions</th>
+                    <th style={{ textAlign: 'left', padding: '12px 14px', width: '14%' }}>Date & Time</th>
+                    <th style={{ textAlign: 'left', padding: '12px 14px', width: '12%' }}>Entity</th>
+                    <th style={{ textAlign: 'left', padding: '12px 14px', width: '15%' }}>Type</th>
+                    <th style={{ textAlign: 'center', padding: '12px 14px', width: '9%' }}>Risk Level</th>
+                    <th style={{ textAlign: 'left', padding: '12px 14px', width: '32%' }}>Description</th>
+                    <th style={{ textAlign: 'center', padding: '12px 14px', width: '10%' }}>Status</th>
+                    <th style={{ textAlign: 'center', padding: '12px 14px', width: '8%' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recentAlerts.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
                         No recent compliance alerts found
                       </td>
                     </tr>
                   ) : (
                     recentAlerts.map((row: any) => (
                       <tr key={row.id}>
-                        <td style={{ whiteSpace: 'nowrap' }}>{row.dateTime}</td>
-                        <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
-                        <td>{row.type}</td>
-                        <td>
+                        <td style={{ textAlign: 'left', padding: '12px 14px', whiteSpace: 'nowrap' }}>{row.dateTime}</td>
+                        <td style={{ textAlign: 'left', padding: '12px 14px', fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
+                        <td style={{ textAlign: 'left', padding: '12px 14px' }}>{row.type}</td>
+                        <td style={{ textAlign: 'center', padding: '12px 14px' }}>
                           <span className={`comp-badge ${getRiskBadgeClass(row.risk)}`}>
                             {row.risk}
                           </span>
                         </td>
-                        <td style={{ color: '#1e293b' }}>
+                        <td style={{ textAlign: 'left', padding: '12px 14px', color: '#1e293b' }}>
                           {row.description}
                         </td>
-                        <td>
+                        <td style={{ textAlign: 'center', padding: '12px 14px' }}>
                           <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
                             {row.status}
                           </span>
                         </td>
-                        <td style={{ textAlign: 'center' }}>
+                        <td style={{ textAlign: 'center', padding: '12px 14px' }}>
                           <button className="table-more-action" title="More Actions">
                             <MoreVertical size={16} color="#1d4ed8" strokeWidth={2.5} />
                           </button>
@@ -734,29 +802,29 @@ const ComplianceDashboard: React.FC = () => {
               </div>
 
               <div className="compliance-table-container">
-                <table className="compliance-custom-table">
+                <table className="compliance-custom-table" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                   <thead>
                     <tr>
-                      <th>Request Type</th>
-                      <th>Entity</th>
-                      <th>Requested On</th>
-                      <th>Status</th>
+                      <th style={{ textAlign: 'left', padding: '12px 16px', width: '34%' }}>Request Type</th>
+                      <th style={{ textAlign: 'left', padding: '12px 16px', width: '28%' }}>Entity</th>
+                      <th style={{ textAlign: 'left', padding: '12px 16px', width: '20%' }}>Requested On</th>
+                      <th style={{ textAlign: 'center', padding: '12px 16px', width: '18%' }}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pendingApprovals.length === 0 ? (
                       <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                        <td colSpan={4} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
                           No pending approvals found
                         </td>
                       </tr>
                     ) : (
                       pendingApprovals.map((row: any) => (
                         <tr key={row.id}>
-                          <td style={{ fontWeight: 600 }}>{row.requestType}</td>
-                          <td style={{ fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
-                          <td>{row.requestedOn}</td>
-                          <td>
+                          <td style={{ textAlign: 'left', padding: '12px 16px', fontWeight: 600 }}>{row.requestType}</td>
+                          <td style={{ textAlign: 'left', padding: '12px 16px', fontWeight: 700, color: '#1e3a8a' }}>{row.entity}</td>
+                          <td style={{ textAlign: 'left', padding: '12px 16px' }}>{row.requestedOn}</td>
+                          <td style={{ textAlign: 'center', padding: '12px 16px' }}>
                             <span className={`comp-badge ${getStatusBadgeClass(row.status)}`}>
                               {row.status}
                             </span>

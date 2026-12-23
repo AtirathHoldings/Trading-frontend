@@ -329,15 +329,6 @@ const Profile: React.FC = () => {
                 : 'View and manage your organization profile information.'}
             </p>
           </div>
-          <button
-            className="btn-edit-profile"
-            onClick={() => {
-              setStatusMessage(null);
-              setEditingCard(activeTab);
-            }}
-          >
-            <Edit size={16} /> Edit Profile
-          </button>
         </div>
 
         {error && (

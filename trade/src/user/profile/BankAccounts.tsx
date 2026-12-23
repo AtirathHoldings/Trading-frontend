@@ -38,8 +38,60 @@ const BankAccounts: React.FC = () => {
     accountHolderName: '',
     accountNumber: '',
     ifscCode: '',
+    branchName: '',
     setAsPrimary: true,
   });
+  const [bankBookFile, setBankBookFile] = useState<File | null>(null);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const validateForm = () => {
+    const errs: Record<string, string> = {};
+    const lettersAndSpaces = /^[A-Za-z\s]+$/;
+    const accountNoRegex = /^\d{9,18}$/;
+    const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+
+    const bankName = form.bankName.trim();
+    if (!bankName) {
+      errs.bankName = 'Bank name is required.';
+    } else if (!lettersAndSpaces.test(bankName)) {
+      errs.bankName = 'Only letters and spaces are allowed.';
+    }
+
+    const holderName = form.accountHolderName.trim();
+    if (!holderName) {
+      errs.accountHolderName = 'Account holder name is required.';
+    } else if (!lettersAndSpaces.test(holderName)) {
+      errs.accountHolderName = 'Only letters and spaces are allowed.';
+    }
+
+    const accountNumber = form.accountNumber.trim();
+    if (!accountNumber) {
+      errs.accountNumber = 'Account number is required.';
+    } else if (!accountNoRegex.test(accountNumber)) {
+      errs.accountNumber = 'Enter a valid account number (9 to 18 digits).';
+    }
+
+    const ifscCode = form.ifscCode.trim().toUpperCase();
+    if (!ifscCode) {
+      errs.ifscCode = 'IFSC code is required.';
+    } else if (!ifscRegex.test(ifscCode)) {
+      errs.ifscCode = 'Enter a valid IFSC code (e.g. HDFC0001234).';
+    }
+
+    const branchName = form.branchName.trim();
+    if (branchName && !lettersAndSpaces.test(branchName)) {
+      errs.branchName = 'Only letters and spaces are allowed.';
+    }
+
+    if (!bankBookFile) {
+      errs.bankBookFile = 'Please upload your bank passbook or cancelled cheque.';
+    } else if (bankBookFile.size > 5 * 1024 * 1024) {
+      errs.bankBookFile = 'File size must be 5 MB or less.';
+    }
+
+    setFormErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
 
   const loadBankAccounts = useCallback(async () => {
     setError(null);
@@ -64,6 +116,9 @@ const BankAccounts: React.FC = () => {
 
   const handleAddAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) {
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setStatusMessage(null);
@@ -72,7 +127,14 @@ const BankAccounts: React.FC = () => {
         '/profile/bank-accounts',
         'Failed to add bank account.',
         'POST',
-        form
+        {
+          bankName: form.bankName.trim(),
+          accountHolderName: form.accountHolderName.trim(),
+          accountNumber: form.accountNumber.trim(),
+          ifscCode: form.ifscCode.trim().toUpperCase(),
+          branchName: form.branchName.trim(),
+          setAsPrimary: form.setAsPrimary,
+        }
       );
       setShowAddModal(false);
       setForm({
@@ -80,8 +142,11 @@ const BankAccounts: React.FC = () => {
         accountHolderName: data?.fullName || '',
         accountNumber: '',
         ifscCode: '',
+        branchName: '',
         setAsPrimary: false,
       });
+      setBankBookFile(null);
+      setFormErrors({});
       setStatusMessage('Bank account added successfully.');
       await loadBankAccounts();
     } catch (err) {
@@ -426,40 +491,95 @@ const BankAccounts: React.FC = () => {
               </button>
             </div>
             <div style={{ display: 'grid', gap: '12px' }}>
-              <input
-                required
-                placeholder="Bank Name (e.g. HDFC Bank)"
-                value={form.bankName}
-                onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-                style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
-              />
-              <input
-                required
-                placeholder="Account Holder Name"
-                value={form.accountHolderName}
-                onChange={(e) => setForm({ ...form, accountHolderName: e.target.value })}
-                style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
-              />
-              <input
-                required
-                placeholder="Account Number"
-                value={form.accountNumber}
-                onChange={(e) => setForm({ ...form, accountNumber: e.target.value })}
-                style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
-              />
-              <input
-                required
-                placeholder="IFSC Code (e.g. HDFC0001234)"
-                value={form.ifscCode}
-                onChange={(e) => setForm({ ...form, ifscCode: e.target.value.toUpperCase() })}
-                style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
-              />
-              <input
-                placeholder="Branch Name"
-                value={(form as { branchName?: string }).branchName || ''}
-                onChange={(e) => setForm({ ...form, branchName: e.target.value } as typeof form)}
-                style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
-              />
+              <div>
+                <input
+                  placeholder="Bank Name (e.g. HDFC Bank)"
+                  value={form.bankName}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/[^A-Za-z\s]/g, '');
+                    setForm({ ...form, bankName: val });
+                    if (formErrors.bankName) setFormErrors({ ...formErrors, bankName: '' });
+                  }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${formErrors.bankName ? '#EF4444' : '#cbd5e1'}`, borderRadius: '6px', fontSize: '13px' }}
+                />
+                {formErrors.bankName && <span style={{ color: '#DC2626', fontSize: '11px', marginTop: '3px', display: 'block' }}>{formErrors.bankName}</span>}
+              </div>
+              <div>
+                <input
+                  placeholder="Account Holder Name"
+                  value={form.accountHolderName}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/[^A-Za-z\s]/g, '');
+                    setForm({ ...form, accountHolderName: val });
+                    if (formErrors.accountHolderName) setFormErrors({ ...formErrors, accountHolderName: '' });
+                  }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${formErrors.accountHolderName ? '#EF4444' : '#cbd5e1'}`, borderRadius: '6px', fontSize: '13px' }}
+                />
+                {formErrors.accountHolderName && <span style={{ color: '#DC2626', fontSize: '11px', marginTop: '3px', display: 'block' }}>{formErrors.accountHolderName}</span>}
+              </div>
+              <div>
+                <input
+                  placeholder="Account Number (9-18 digits)"
+                  value={form.accountNumber}
+                  maxLength={18}
+                  inputMode="numeric"
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '');
+                    setForm({ ...form, accountNumber: val });
+                    if (formErrors.accountNumber) setFormErrors({ ...formErrors, accountNumber: '' });
+                  }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${formErrors.accountNumber ? '#EF4444' : '#cbd5e1'}`, borderRadius: '6px', fontSize: '13px' }}
+                />
+                {formErrors.accountNumber && <span style={{ color: '#DC2626', fontSize: '11px', marginTop: '3px', display: 'block' }}>{formErrors.accountNumber}</span>}
+              </div>
+              <div>
+                <input
+                  placeholder="IFSC Code (e.g. HDFC0001234)"
+                  value={form.ifscCode}
+                  maxLength={11}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    setForm({ ...form, ifscCode: val });
+                    if (formErrors.ifscCode) setFormErrors({ ...formErrors, ifscCode: '' });
+                  }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${formErrors.ifscCode ? '#EF4444' : '#cbd5e1'}`, borderRadius: '6px', fontSize: '13px' }}
+                />
+                {formErrors.ifscCode && <span style={{ color: '#DC2626', fontSize: '11px', marginTop: '3px', display: 'block' }}>{formErrors.ifscCode}</span>}
+              </div>
+              <div>
+                <input
+                  placeholder="Branch Name"
+                  value={form.branchName}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/[^A-Za-z\s]/g, '');
+                    setForm({ ...form, branchName: val });
+                    if (formErrors.branchName) setFormErrors({ ...formErrors, branchName: '' });
+                  }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${formErrors.branchName ? '#EF4444' : '#cbd5e1'}`, borderRadius: '6px', fontSize: '13px' }}
+                />
+                {formErrors.branchName && <span style={{ color: '#DC2626', fontSize: '11px', marginTop: '3px', display: 'block' }}>{formErrors.branchName}</span>}
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '4px', fontWeight: 500 }}>
+                  Upload Bank Book / Cancelled Cheque (PDF, JPG, PNG - Max 5 MB) *
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    setBankBookFile(file);
+                    if (formErrors.bankBookFile) setFormErrors({ ...formErrors, bankBookFile: '' });
+                  }}
+                  style={{ width: '100%', fontSize: '12.5px' }}
+                />
+                {bankBookFile && (
+                  <span style={{ color: '#059669', fontSize: '11px', marginTop: '3px', display: 'block' }}>
+                    Selected: {bankBookFile.name}
+                  </span>
+                )}
+                {formErrors.bankBookFile && <span style={{ color: '#DC2626', fontSize: '11px', marginTop: '3px', display: 'block' }}>{formErrors.bankBookFile}</span>}
+              </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155' }}>
                 <input
                   type="checkbox"

@@ -63,3 +63,60 @@ input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* Theme variables (Light / Dark / System) */
+:root,
+[data-theme='light'] {
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+}
+
+[data-theme='dark'] {
+  --bg-page: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-subtle: #0b1220;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+  --border-strong: #475569;
+  color-scheme: dark;
+  background-color: #0b1220;
+}
+
+/* Whole-website dark mode: invert light UI cleanly across all pages */
+html[data-theme='light'] {
+  filter: none;
+  background-color: #ffffff;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+/* Keep dark sidebar, theme previews, and media in their original colors */
+html[data-theme='dark'] .sidebar-container,
+html[data-theme='dark'] .theme-preview,
+html[data-theme='dark'] img,
+html[data-theme='dark'] video,
+html[data-theme='dark'] picture,
+html[data-theme='dark'] canvas,
+html[data-theme='dark'] [data-no-invert] {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Prevent double-canceling media inside already re-inverted containers */
+html[data-theme='dark'] .sidebar-container img,
+html[data-theme='dark'] .sidebar-container video,
+html[data-theme='dark'] .sidebar-container picture,
+html[data-theme='dark'] .sidebar-container canvas,
+html[data-theme='dark'] .theme-preview img {
+  filter: none;
+}

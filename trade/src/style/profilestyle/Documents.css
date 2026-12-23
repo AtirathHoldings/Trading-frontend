@@ -92,13 +92,24 @@
 /* Content Grid */
 .docs-content-grid {
   display: grid;
-  grid-template-columns: 2.2fr 1fr;
+  grid-template-columns: 1fr;
   gap: 24px;
 }
 
 .docs-left-col,
 .docs-right-col {
   min-width: 0;
+}
+
+.docs-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+
+.docs-bottom-grid .side-card {
+  margin-bottom: 0;
 }
 
 /* Common Card */
@@ -122,8 +133,9 @@
 .doc-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
 }
 
 .doc-card-title h3 {
@@ -512,6 +524,10 @@
   }
 }
 @media (max-width: 768px) {
+  .docs-bottom-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
   .docs-main {
     padding: 16px 14px;
   }

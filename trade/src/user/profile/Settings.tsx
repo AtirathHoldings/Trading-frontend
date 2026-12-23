@@ -32,6 +32,7 @@ import type {
   PlatformPreferencesDto,
   PlatformSettingsPageDto,
 } from './profileApi';
+import { applyTheme } from '../../utils/theme';
 
 const Settings: React.FC = () => {
   const navigate = useNavigate();
@@ -60,6 +61,9 @@ const Settings: React.FC = () => {
       );
       setData(response);
       setGeneralForm(response.general);
+      if (response.appearance?.selectedTheme) {
+        applyTheme(response.appearance.selectedTheme);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load platform settings.');
     }
@@ -114,18 +118,18 @@ const Settings: React.FC = () => {
   };
 
   const handleThemeSelect = async (selectedTheme: string) => {
-    if (!data) return;
     setError(null);
     setStatusMessage(null);
+    const applied = applyTheme(selectedTheme);
+    setData((prev) => (prev ? { ...prev, appearance: { selectedTheme: applied } } : prev));
     try {
       await fetchProfileJson(
         '/profile/settings/appearance',
         'Failed to update appearance theme.',
         'PUT',
-        { selectedTheme }
+        { selectedTheme: applied }
       );
-      setData({ ...data, appearance: { selectedTheme } });
-      setStatusMessage(`Theme updated to ${selectedTheme}.`);
+      setStatusMessage(`Theme updated to ${applied}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update appearance theme.');
     }
@@ -284,9 +288,6 @@ const Settings: React.FC = () => {
                       <h3>General</h3>
                       <p>Update your general account settings.</p>
                     </div>
-                    <button className="btn-outline-small" onClick={() => setShowEditGeneral(true)}>
-                      Edit Settings
-                    </button>
                   </div>
 
                   <div>
@@ -437,29 +438,34 @@ const Settings: React.FC = () => {
                 </div>
 
                 <div className="themes-grid">
-                  {(['Light', 'Dark', 'System'] as const).map((option) => (
-                    <div
-                      key={option}
-                      className={`theme-option ${theme === option ? 'selected' : ''}`}
-                      onClick={() => void handleThemeSelect(option)}
-                    >
-                      {theme === option && (
-                        <div className="theme-check">
-                          <Check size={12} />
-                        </div>
-                      )}
+                  {(['Light', 'Dark', 'System'] as const).map((option) => {
+                    const isSelected = theme.toLowerCase() === option.toLowerCase();
+                    return (
                       <div
-                        className={
-                          option === 'Light'
-                            ? 'theme-mock-light'
-                            : option === 'Dark'
-                              ? 'theme-mock-dark'
-                              : 'theme-mock-system'
-                        }
-                      ></div>
-                      <h4>{option}</h4>
-                    </div>
-                  ))}
+                        key={option}
+                        className={`theme-option ${isSelected ? 'selected' : ''}`}
+                        onClick={() => void handleThemeSelect(option)}
+                      >
+                        <div className={`theme-preview ${isSelected ? 'active' : ''}`}>
+                          {isSelected && (
+                            <div className="theme-check">
+                              <Check size={12} />
+                            </div>
+                          )}
+                          <div
+                            className={
+                              option === 'Light'
+                                ? 'theme-mock-light'
+                                : option === 'Dark'
+                                  ? 'theme-mock-dark'
+                                  : 'theme-mock-system'
+                            }
+                          ></div>
+                        </div>
+                        <span className={`theme-name ${isSelected ? 'active' : ''}`}>{option}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

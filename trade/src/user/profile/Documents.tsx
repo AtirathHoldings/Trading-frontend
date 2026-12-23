@@ -23,14 +23,79 @@ import type {
   DocumentsPageDto,
 } from './profileApi';
 
-const CATEGORIES = [
-  'All Documents',
-  'Identity',
-  'Organization',
-  'Bank',
-];
+const INDIVIDUAL_CATEGORIES = ['All Documents', 'Identity', 'Bank'];
+const CORPORATE_CATEGORIES = ['All Documents', 'Organization', 'Bank'];
+
+const detectEntityType = (data?: DocumentsPageDto | null): 'personal' | 'organization' => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const qType = params.get('type')?.toLowerCase();
+    if (qType === 'organization' || qType === 'corporate') return 'organization';
+    if (qType === 'personal' || qType === 'individual') return 'personal';
+  } catch {}
+
+  if (data) {
+    const payload = data as DocumentsPageDto & {
+      accountType?: string;
+      userType?: string;
+      investorType?: string;
+    };
+    const payloadAcc = (payload.accountType || payload.userType || payload.investorType || '')
+      .toString()
+      .toLowerCase();
+    if (payloadAcc === 'corporate' || payloadAcc === 'organization' || payloadAcc === 'company' || payloadAcc === 'institutional') {
+      return 'organization';
+    }
+    if (payloadAcc === 'individual' || payloadAcc === 'personal') {
+      return 'personal';
+    }
+  }
+
+  try {
+    const rawUser = localStorage.getItem('user');
+    if (rawUser) {
+      const u = JSON.parse(rawUser);
+      const acc = (u.accountType || u.userType || u.investorType || u.type || '').toString().toLowerCase();
+      if (acc === 'corporate' || acc === 'organization' || acc === 'company' || acc === 'institutional') {
+        return 'organization';
+      }
+      if (acc === 'individual' || acc === 'personal') {
+        return 'personal';
+      }
+    }
+  } catch {}
+
+  const storedAcc = (
+    localStorage.getItem('accountType') ||
+    localStorage.getItem('pendingAccountType') ||
+    localStorage.getItem('profileEntityType') ||
+    ''
+  ).toLowerCase();
+  if (storedAcc === 'corporate' || storedAcc === 'organization') {
+    return 'organization';
+  }
+  if (storedAcc === 'individual' || storedAcc === 'personal') {
+    return 'personal';
+  }
+
+  if (data) {
+    const badge = (data.memberBadge || '').toLowerCase();
+    if (badge.includes('corporate') || badge.includes('organization') || badge.includes('company')) {
+      return 'organization';
+    }
+    if (badge.includes('individual')) {
+      return 'personal';
+    }
+  }
+
+  return 'personal';
+};
 
 const Documents: React.FC = () => {
+  const [entityType, setEntityType] = useState<'personal' | 'organization'>(() => detectEntityType(null));
+  const categories = entityType === 'organization' ? CORPORATE_CATEGORIES : INDIVIDUAL_CATEGORIES;
+  const defaultUploadCategory = entityType === 'organization' ? 'Organization' : 'Identity';
+
   const [activeTab, setActiveTab] = useState('All Documents');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterOption, setFilterOption] = useState('ALL');
@@ -41,7 +106,7 @@ const Documents: React.FC = () => {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadForm, setUploadForm] = useState({
     name: '',
-    category: 'Identity',
+    category: defaultUploadCategory,
     fileName: '',
     fileUrl: '',
   });
@@ -60,6 +125,15 @@ const Documents: React.FC = () => {
         'Failed to load documents.'
       );
       setData(response);
+      const resolved = detectEntityType(response);
+      setEntityType(resolved);
+      const allowedCategories = resolved === 'organization' ? CORPORATE_CATEGORIES : INDIVIDUAL_CATEGORIES;
+      setActiveTab((prev) => (allowedCategories.includes(prev) ? prev : 'All Documents'));
+      setUploadForm((prev) => {
+        const nextDefault = resolved === 'organization' ? 'Organization' : 'Identity';
+        const validUploadCats = resolved === 'organization' ? ['Organization', 'Bank', 'Other'] : ['Identity', 'Bank', 'Other'];
+        return validUploadCats.includes(prev.category) ? prev : { ...prev, category: nextDefault };
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load documents.');
     }
@@ -87,7 +161,7 @@ const Documents: React.FC = () => {
         }
       );
       setShowUploadModal(false);
-      setUploadForm({ name: '', category: 'Identity', fileName: '', fileUrl: '' });
+      setUploadForm({ name: '', category: defaultUploadCategory, fileName: '', fileUrl: '' });
       setStatusMessage('Document uploaded successfully.');
       await loadDocuments();
     } catch (err) {
@@ -109,8 +183,6 @@ const Documents: React.FC = () => {
     if (filterOption === 'ALL') return true;
     return doc.status.toLowerCase() === filterOption.toLowerCase();
   });
-
-  const usedPct = data?.storageUsage?.usedPercentage ?? 0;
 
   return (
     <div className="docs-container">
@@ -157,7 +229,7 @@ const Documents: React.FC = () => {
 
         <div className="docs-tabs-row">
           <div className="docs-tabs">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 className={`doc-tab ${activeTab === cat ? 'active' : ''}`}
@@ -206,7 +278,6 @@ const Documents: React.FC = () => {
                       <th>Document Name</th>
                       <th>Category</th>
                       <th>Uploaded On</th>
-                      <th>Expiry Date</th>
                       <th>Status</th>
                       <th>Action</th>
                     </tr>
@@ -214,7 +285,7 @@ const Documents: React.FC = () => {
                   <tbody>
                     {visibleDocs.length === 0 ? (
                       <tr>
-                        <td colSpan={6} style={{ textAlign: 'center', color: '#64748B', padding: '24px' }}>
+                        <td colSpan={5} style={{ textAlign: 'center', color: '#64748B', padding: '24px' }}>
                           No documents found.
                         </td>
                       </tr>
@@ -236,7 +307,6 @@ const Documents: React.FC = () => {
                             <span className="badge-cat">{doc.category}</span>
                           </td>
                           <td>{doc.uploadedOn}</td>
-                          <td>{doc.expiryDate}</td>
                           <td>
                             {doc.status === 'Verified' ? (
                               <span className="status-verified">
@@ -262,54 +332,7 @@ const Documents: React.FC = () => {
             </div>
           </div>
 
-          <div className="docs-right-col">
-            <div className="side-card">
-              <div className="side-card-header">
-                <div className="side-title-left">
-                  <FileText size={18} color="#1A56DB" />
-                  <h4>Document Storage</h4>
-                </div>
-              </div>
-
-              <div className="storage-box">
-                <div
-                  className="chart-circle"
-                  style={{
-                    background: `conic-gradient(#1A56DB 0% ${usedPct}%, #E2E8F0 ${usedPct}% 100%)`,
-                  }}
-                >
-                  <div className="chart-inner">{usedPct}%</div>
-                </div>
-                <div className="storage-info">
-                  <div className="legend-item">
-                    <div className="dot blue"></div>
-                    <span>{data?.storageUsage?.usedMb || '0.00 MB'} Used</span>
-                  </div>
-                  <div className="legend-item">
-                    <div className="dot gray"></div>
-                    <span>{data?.storageUsage?.availableMb || '25.00 MB Available'}</span>
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
-                    {data?.storageUsage?.usedMb || '0.00 MB'} / {data?.storageUsage?.totalMb || '25.0 MB'} Used
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className="quick-upload-box"
-                onClick={() => setShowUploadModal(true)}
-                style={{ cursor: 'pointer' }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                  <Upload size={22} color="#1A56DB" />
-                  <h4 style={{ margin: 0, fontSize: '14px', color: '#0F172A' }}>Quick Upload Document</h4>
-                  <p style={{ margin: 0, fontSize: '12px', color: '#64748B' }}>
-                    Click to select a file or enter document details (Max 5 MB)
-                  </p>
-                </div>
-              </div>
-            </div>
-
+          <div className="docs-bottom-grid">
             <div className="side-card">
               <div className="side-card-header">
                 <div className="side-title-left">
@@ -433,8 +456,11 @@ const Documents: React.FC = () => {
                 onChange={(e) => setUploadForm({ ...uploadForm, category: e.target.value })}
                 style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
               >
-                <option value="Identity">Identity</option>
-                <option value="Organization">Organization</option>
+                {entityType === 'organization' ? (
+                  <option value="Organization">Organization</option>
+                ) : (
+                  <option value="Identity">Identity</option>
+                )}
                 <option value="Bank">Bank</option>
                 <option value="Other">Other</option>
               </select>
